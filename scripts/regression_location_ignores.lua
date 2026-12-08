@@ -1,5 +1,5 @@
 -- Live-safe ignore regressions: private frames and QuestTogether-owned seams only.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 local function Equal(actual, expected, message)
 	assert(actual == expected, (message or "values differ") .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
@@ -417,4 +417,4 @@ QT:RegisterTest("new allowed playback cancels deferred ignore cleanup on the reu
 	end)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_location_ignores.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_location_ignores.lua")

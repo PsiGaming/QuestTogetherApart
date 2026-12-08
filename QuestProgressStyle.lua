@@ -1,7 +1,7 @@
 -- Shared QT-owned detail-section artwork for the PQL and focused quest HUD.
 local CORNER_RADIUS = 6
-local CORNER_FILL = "Interface\\AddOns\\QuestTogether\\Media\\PanelCornerFill"
-local CORNER_BORDER = "Interface\\AddOns\\QuestTogether\\Media\\PanelCornerBorder"
+local CORNER_FILL = "Interface\\AddOns\\QuestTogetherApart\\Media\\PanelCornerFill"
+local CORNER_BORDER = "Interface\\AddOns\\QuestTogetherApart\\Media\\PanelCornerBorder"
 local CORNER_UV = { { 0, 0.5, 0, 0.5 }, { 0.5, 1, 0, 0.5 }, { 0, 0.5, 0.5, 1 }, { 0.5, 1, 0.5, 1 } }
 local STATUS_SYMBOLS = { Missing = "-", Absent = "?", Loading = "...", Unknown = "?" }
 
@@ -262,7 +262,7 @@ local function LayoutProgressBar(row, data, dark, x, y, width)
 	end
 end
 
-_G.QuestTogether.QuestProgressStyle = {
+_G.QuestTogetherApart.QuestProgressStyle = {
 	SetAtlas = SetAtlas,
 	ApplyQuestStatusIcon = ApplyQuestStatusIcon,
 	ShowPanel = ShowPanel,

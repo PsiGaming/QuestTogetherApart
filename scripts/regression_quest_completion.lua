@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, "expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -503,4 +503,4 @@ QT:RegisterTest("share and chain history context retain one bounded interest bud
 	assert(count <= 100)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_completion.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_completion.lua")

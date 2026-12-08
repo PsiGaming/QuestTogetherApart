@@ -1,6 +1,6 @@
 -- Own surface hosts and recycled markers. Projection, identity, interaction and
 -- artwork stay with each overlay feature; this module never reads player data.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 local function FocusState(addon)
 	local state = rawget(addon, "mapOverlayFocusState")

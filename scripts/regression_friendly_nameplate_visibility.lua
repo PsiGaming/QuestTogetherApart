@@ -1,5 +1,5 @@
 -- Private adapters and frames only; safe in the live /qt test runner.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local MODERN, LEGACY = "nameplateShowFriendlyPlayers", "nameplateShowFriends"
 local function Equal(actual, expected)
 	assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
@@ -161,7 +161,7 @@ local function Fixture()
 	end
 	QT.isEnabled = true
 	QT.db.profile.nameplatePlayerIconEnabled = true
-	QT.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = { ["Friend Othername"] = 100 } })
+	QT.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = { ["Friend Othername"] = 100 } })
 	QT.API = {
 		GetCVar = function(key)
 			state.reads[#state.reads + 1] = key
@@ -759,4 +759,4 @@ QT:RegisterTest("aura events never schedule quest scans for NPC or unrelated uni
 	Equal(state.invalid, 0)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_friendly_nameplate_visibility.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_friendly_nameplate_visibility.lua")

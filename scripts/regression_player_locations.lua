@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -1065,4 +1065,4 @@ QT:RegisterTest("v2 pong imports require explicit sharing and preserve public fi
 	Equal(a.playerLocationState.peers[name].mask, 0)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_player_locations.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_player_locations.lua")

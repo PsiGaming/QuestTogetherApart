@@ -1,6 +1,6 @@
 -- On-demand public metadata. Correlation, fragmentation and delivery are owned
 -- by the communications coordinator; this domain owns interest and cooldowns.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local TTL, COOLDOWN, LIMIT, HOVER_STALL = 15, 30, 128, 90
 local TOPICS = { QTVR = true, QTPG = true, QJST = true, QTLF = true, QTLQ = true, QTCI = true, QTHI = true }
 local FIELDS = { "QTVR", "QTPG", "QJST", "QTLF", "QTLQ", "QTCI", "QTHI" }

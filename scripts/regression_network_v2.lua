@@ -1,5 +1,5 @@
 -- End-to-end communication tests use only private peers and engine adapters.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected, detail)
 	assert(actual == expected, (detail or "values differ") .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -1175,4 +1175,4 @@ QT:RegisterTest("communication budget identifies an interrupted owner without re
 	Equal(a:GetCommunicationMetrics().runtimeInterruptedStep, "UpdateMeshNetwork")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_network_v2.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_network_v2.lua")

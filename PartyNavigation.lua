@@ -1,6 +1,6 @@
 -- One small-party snapshot owns focus, native waypoint and follow intent.
 -- No public-channel traffic or per-feature timers. Only follow intent persists.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local TTL = 90
 local function Now(a)

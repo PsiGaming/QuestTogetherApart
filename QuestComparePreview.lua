@@ -1,5 +1,5 @@
-local L = _G.QuestTogether.Translate
-local QuestTogether = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QuestTogether = _G.QuestTogetherApart
 
 -- A small group questing around the same coastal town. These are fictional
 -- quests; ownership and progress are explicit so the sample feels like a real

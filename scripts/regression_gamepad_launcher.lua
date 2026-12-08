@@ -5,7 +5,7 @@
 local root = arg[1] or "."
 local ICON = "Interface\\Icons\\INV_Misc_Book_09"
 local ICON_ID = 133469 -- representative shipped texture ID, resolved by the native API
-local BODY = "/qt pql"
+local BODY = "/qta pql"
 local unpackValues = unpack or table.unpack
 
 local function Harness()

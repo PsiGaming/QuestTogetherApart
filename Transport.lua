@@ -1,6 +1,6 @@
 -- Neutral outbound transport. Producers supply routing, currentness and encoded
 -- packets; admission never means delivery. Every native attempt shares a budget.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local CLASSES = { "control", "event", "active", "active", "active", "bulk", "bulk", "background" }
 local VALID_CLASSES = { control = true, event = true, active = true, bulk = true, background = true }
 local MAX_QUEUE, CONTROL_RESERVE, MAX_MESH_QUEUE = 96, 16, 24
@@ -200,7 +200,7 @@ local function ReportNativeFailure(a, s, context, route, nativeKey, nativeLabel)
 		.. distribution
 		.. ", result="
 		.. nativeLabel
-		.. "). Communication may be incomplete. Run /qt diagnostics for details."
+		.. "). Communication may be incomplete. Run /qta diagnostics for details."
 	a:RecordDiagnosticError("communication send", detail)
 end
 local function NativeSend(a, s, wire, context, route)

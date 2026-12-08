@@ -1,6 +1,6 @@
 -- One animation owner for the visible POT panel. Saved geometry stays on its
 -- parent window, and retiring model interests never depends on a fade ending.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local FADE_IN, FADE_OUT, MOVE_TIME, LEAVE_DELAY = 0.16, 0.12, 0.18, 0.25
 local function Ease(t) return 1 - (1 - t) ^ 3 end
 

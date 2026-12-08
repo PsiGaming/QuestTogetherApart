@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Private peers, SavedVariables tables and transport adapters only. Live-safe.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -625,4 +625,4 @@ QT:RegisterTest("compact version evidence cannot postpone missing full details o
 	Equal(a:GetPlayerAddonVersion("Friend-Realm"), "9.0.4", "a late Pong cannot replace a newer reported version")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_addon_updates.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_addon_updates.lua")

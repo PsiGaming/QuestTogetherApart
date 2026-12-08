@@ -1,6 +1,6 @@
 -- Private peers, frames, clocks and a queued network. Safe in live /qt test:
 -- no engine globals are patched and no live addon state is inherited.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Copy(value)
 	if type(value) ~= "table" then
 		return value
@@ -757,4 +757,4 @@ function QT:CreateTestNetwork(options)
 	return network
 end
 
-_G.QuestTogether:RecordTestModule("scripts/network_fixture.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/network_fixture.lua")

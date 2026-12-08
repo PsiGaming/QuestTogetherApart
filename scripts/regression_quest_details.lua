@@ -1,5 +1,5 @@
 -- Private data and frame fixtures only; safe for /qt test.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture()
 	local a = setmetatable({ pending = {}, db = { profile = {} }, frames = {}, reads = 0, requests = 0,
 		titles = {}, now = 100 }, { __index = QT })
@@ -202,7 +202,7 @@ end)
 QT:RegisterTest("quest details use owned parchment scrolling and reset when another quest opens", function()
 	local a = Fixture()
 	a.data = { dataInstanceID = 42, lines = { { leftText = string.rep("Quest story. ", 250) } } }
-	assert(a:ShowQuestDetails(12345, "|Hquesttogetherquest:12345|h[Wolf Hunt]|h"), a.error)
+	assert(a:ShowQuestDetails(12345, "|Hquesttogetherapartquest:12345|h[Wolf Hunt]|h"), a.error)
 	local frame, count = a.questDetailsWindow, #a.frames
 	assert(frame:IsVisible() and frame.title.text == "Wolf Hunt")
 	assert(frame.body.text == a.data.lines[1].leftText:match("^(.-)%s*$"))
@@ -325,4 +325,4 @@ QT:RegisterTest("quest details suspend under hidden parents and refresh safely o
 	Check(a, 2)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_details.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_details.lua")

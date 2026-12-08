@@ -1,8 +1,8 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 QuestTogether.SCROLL_DIALOG_INSET = 48
 QuestTogether.WINDOW_ACTION_BOTTOM = 64
-local TEXTURE = "Interface\\AddOns\\QuestTogether\\Media\\QuestCompareScroll"
+local TEXTURE = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestCompareScroll"
 local DARK = {
 	dark = true,
 	texture = TEXTURE,
@@ -475,7 +475,7 @@ function QuestTogether:DecorateScrollDialog(frame, title)
 		end
 	end
 	frame.logo = frame:CreateTexture(nil, "ARTWORK")
-	frame.logo:SetTexture(self.NAMEPLATE_PLAYER_ICON_TEXTURE or "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon")
+	frame.logo:SetTexture(self.NAMEPLATE_PLAYER_ICON_TEXTURE or "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon")
 	frame.logo:SetPoint("TOPLEFT", frame, "TOPLEFT", 24, -10)
 	frame.logo:SetSize(28, 28)
 	frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -555,7 +555,7 @@ function QuestTogether:CreateRoundedWindowBackground(frame)
 	local corners = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }
 	local uv = { {0,.5,0,.5}, {.5,1,0,.5}, {0,.5,.5,1}, {.5,1,.5,1} }
 	for i, point in ipairs(corners) do
-		pieces[i + 3]:SetTexture("Interface\\AddOns\\QuestTogether\\Media\\PanelCornerFill")
+		pieces[i + 3]:SetTexture("Interface\\AddOns\\QuestTogetherApart\\Media\\PanelCornerFill")
 		pieces[i + 3]:SetTexCoord(unpack(uv[i]))
 		pieces[i + 3]:SetSize(8, 8)
 		pieces[i + 3]:SetPoint(point, frame, point)

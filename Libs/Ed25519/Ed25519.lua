@@ -1,7 +1,7 @@
 -- Ed25519/SHA-512, adapted from public-domain TweetNaCl (20140427).
 -- https://tweetnacl.cr.yp.to/  See README.md for provenance and limitations.
 -- Lua 5.1 doubles: field limbs are 16 bits; SHA words are pairs of 32-bit limbs.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local E = {}
 QT.Ed25519 = E
 local floor, MOD = math.floor, 4294967296

@@ -1,5 +1,5 @@
 -- Private/addon-owned locale data only; never replaces GetLocale or other globals.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 QT:RegisterTest("localization falls back and preserves separate Spanish locales without changing the client", function()
 	local translate = QT.TranslateForLocale
 	assert(translate("Settings", "xxXX") == "Settings")
@@ -226,4 +226,4 @@ QT:RegisterTest("client locale renders minimap menus tooltip and settings status
 	assert(status:find(T("Active profile") .. ": ", 1, true))
 end, { locale = "client" })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_localization.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_localization.lua")

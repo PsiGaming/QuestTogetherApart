@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local MAX_INTEREST = 100
 local MAX_QUERY = 32
 local HISTORY_LIFETIME = 60

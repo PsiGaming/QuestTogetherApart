@@ -1,18 +1,18 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local Access = QuestTogether.NativeAccess
 local SafeText, SafeMatch = Access.Text, Access.Match
 local tostring = SafeText
 
-BINDING_HEADER_QUESTTOGETHER = "QuestTogether"
-BINDING_NAME_QUESTTOGETHER_PARTY_LOG = L("Toggle Party Quest Log")
-BINDING_NAME_QUESTTOGETHER_MENU = L("Open QuestTogether menu")
-BINDING_NAME_QUESTTOGETHER_QUEST_PARTNERS = L("Toggle Looking for Questing Partners")
-BINDING_NAME_QUESTTOGETHER_FOLLOW_TARGET = L("Follow target's quest focus")
-BINDING_NAME_QUESTTOGETHER_STOP_FOLLOW = L("Stop following quest focus")
-BINDING_NAME_QUESTTOGETHER_CHAT = L("Open QuestTogether chat")
-BINDING_NAME_QUESTTOGETHER_SETTINGS = L("Open QuestTogether settings")
+BINDING_HEADER_QUESTTOGETHERAPART = "QuestTogetherApart"
+BINDING_NAME_QUESTTOGETHERAPART_PARTY_LOG = L("Toggle Party Quest Log")
+BINDING_NAME_QUESTTOGETHERAPART_MENU = L("Open QuestTogether menu")
+BINDING_NAME_QUESTTOGETHERAPART_QUEST_PARTNERS = L("Toggle Looking for Questing Partners")
+BINDING_NAME_QUESTTOGETHERAPART_FOLLOW_TARGET = L("Follow target's quest focus")
+BINDING_NAME_QUESTTOGETHERAPART_STOP_FOLLOW = L("Stop following quest focus")
+BINDING_NAME_QUESTTOGETHERAPART_CHAT = L("Open QuestTogether chat")
+BINDING_NAME_QUESTTOGETHERAPART_SETTINGS = L("Open QuestTogether settings")
 
 function QuestTogether:OpenHudEditMode()
 	-- This explicit UI action must not initialize or open Blizzard panels while
@@ -51,16 +51,16 @@ function QuestTogether:OpenHudEditMode()
 end
 
 function QuestTogether:InitializeSlashCommands()
-	SLASH_QUESTTOGETHER1 = "/qt"
-	SLASH_QUESTTOGETHER2 = "/questtogether"
-	SLASH_QUESTTOGETHER3 = "/questogether"
+	SLASH_QUESTTOGETHERAPART1 = "/qta"
+	SLASH_QUESTTOGETHERAPART2 = "/questtogetherapart"
+	SLASH_QUESTTOGETHERAPART3 = "/questogetherapart"
 
-	SlashCmdList.QUESTTOGETHER = function(input)
+	SlashCmdList.QUESTTOGETHERAPART = function(input)
 		QuestTogether:HandleSlashCommand(input or "")
 	end
 
-	SLASH_QUESTTOGETHERDUMP1 = "/qtd"
-	SlashCmdList.QUESTTOGETHERDUMP = function(input)
+	SLASH_QUESTTOGETHERAPARTDUMP1 = "/qtad"
+	SlashCmdList.QUESTTOGETHERAPARTDUMP = function(input)
 		local normalizedInput = QuestTogether:SafeTrimString(input, "")
 		if normalizedInput ~= "" then
 			QuestTogether:HandleSlashCommand("dump " .. normalizedInput)
@@ -97,7 +97,7 @@ function QuestTogether:PrintHelp()
 	self:Print(L("/qt companions - Open your private recent companions list"))
 	self:Print(L("/qt vip - Learn about VIP rewards and activate your cosmetics"))
 	self:Print(L("/qt tip | hint - Show another QuestTogether tip"))
-	self:Print("/qt resetlayout - " .. L("Reset window layout"))
+	self:Print("/qta resetlayout - " .. L("Reset window layout"))
 	self:Print(L("/qt lfg [on|off|toggle|status] - Set or check Looking for Questing Partners (no argument toggles)"))
 	self:Print(L("/qt notes | changelog | patchnotes - Open the latest welcome and patch notes"))
 	self:Print(L("/qt scan - Rescan your quest log now"))

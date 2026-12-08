@@ -1,6 +1,6 @@
 -- Presentation-only state: narrowing a column never changes the roster or
 -- the snapshots used to compare, share, or calculate party progress.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Presenter = {}
 local FULL_WIDTH, COMPACT_WIDTH = 130, 64
 
@@ -190,4 +190,4 @@ function Presenter:UpdatePartyQuestKeyboardPresentation(frame)
 	end
 end
 
-_G.QuestTogether:RegisterPartyQuestPresentation(Presenter)
+_G.QuestTogetherApart:RegisterPartyQuestPresentation(Presenter)

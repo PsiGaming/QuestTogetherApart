@@ -1,5 +1,5 @@
 -- Private network/UI fixtures. Real issuer cryptography runs offline in services/vip.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local CERT = "QTVIP1." .. string.rep("1", 32) .. "." .. string.rep("2", 64) .. "." .. string.rep("3", 128)
 local function Peer(net, name)
 	local a = net:AddPeer(name)
@@ -380,4 +380,4 @@ QT:RegisterTest("VIP window offers contact claim and private activation with saf
 	assert(not a:OpenVIPWindow())
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_vip.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_vip.lua")

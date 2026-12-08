@@ -1,11 +1,11 @@
 -- Normal action-bar setup, not a controller binding override. A surviving
 -- launcher is never remapped. Deleting the macro permits setup in an empty
 -- default slot again; the native owner schedules bounded macro-change checks.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 -- The same Blizzard book icon used by PQL's quest-journal button. A loose
 -- addon texture can produce an iconless macro that native pickup refuses.
 local ICON = "Interface\\Icons\\INV_Misc_Book_09"
-local BODY = "/qt pql"
+local BODY = "/qta pql"
 local status, busy, stopped, finished = "waiting", false, false, false
 
 local function Accessible(value)

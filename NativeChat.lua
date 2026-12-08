@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local Access = QuestTogether.NativeAccess
 local CanAccessForeignValue, CanAccessForeignTable = Access.Value, Access.Table
 local Values = QuestTogether.NativeQuestValues
@@ -1202,7 +1202,7 @@ QuestTogether:RegisterNativeAPI("chat", {
 		end
 		-- Let Blizzard choose its edit box; pass only text, never the minimap
 		-- button as a chat frame. Opening a draft does not send a message.
-		local ok, result = pcall(openChat, "/qt ")
+		local ok, result = pcall(openChat, "/qta ")
 		return ok and CanAccessForeignValue(result) and result ~= false
 	end,
 	SendTell = function(name, chatFrame)

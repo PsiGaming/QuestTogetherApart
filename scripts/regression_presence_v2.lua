@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Typed domain regressions use only private addon instances and queued delivery.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Check(value, message)
 	assert(value, message)
 end
@@ -378,4 +378,4 @@ QT:RegisterTest("geographic density stays bounded within a same-tick discovery b
 	Check(a:GetGeographicZonePopulation(1) == 0, "cached density expires on original deadline")
 end, { offline = true })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_presence_v2.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_presence_v2.lua")

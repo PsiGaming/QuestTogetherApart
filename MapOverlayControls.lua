@@ -1,6 +1,6 @@
 -- The world-map switch owns presentation only. It never changes discovery,
 -- sharing, player filters, minimap markers, or accepted peer observations.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local function Call(a, frame, method, ...) return a:CallOwnedUI(frame, method, ...) end
 
@@ -92,7 +92,7 @@ local function DrawLegendSample(a, item, entry)
 	end
 	local function Texture(name, x, size)
 		local texture = Remember(Call(a, item.sampleFrame, "CreateTexture", nil, "ARTWORK"))
-		Call(a, texture, "SetTexture", "Interface\\AddOns\\QuestTogether\\Media\\" .. name)
+		Call(a, texture, "SetTexture", "Interface\\AddOns\\QuestTogetherApart\\Media\\" .. name)
 		Call(a, texture, "SetPoint", "CENTER", item.sampleFrame, "CENTER", x or 0, 0)
 		Call(a, texture, "SetSize", size or 20, size or 20)
 		return texture

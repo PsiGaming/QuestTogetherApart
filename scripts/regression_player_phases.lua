@@ -1,5 +1,5 @@
 -- Private peers/observations only: safe in live /qt test, no native API patches.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Eq(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -480,4 +480,4 @@ QT:RegisterTest("phase comparison uses typed multipart replies without truncatin
 	Eq(next(b.communicationState.requests), nil)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_player_phases.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_player_phases.lua")

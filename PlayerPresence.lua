@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Owns player recognition, partner streams and their bounded record stores.
-local L = _G.QuestTogether.Translate
-local QT = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QT = _G.QuestTogetherApart
 local HEARTBEAT, LIFETIME, MAX_PEERS = 20, 65, 256
 local MAX_KNOWN_PLAYERS = 512
 local PARTNER_ANNOUNCEMENT_COOLDOWN = 30
@@ -472,7 +472,7 @@ function QT:ResetQTPlayerPresence()
 	self.qtPlayerPresenceState = nil
 end
 
-function QuestTogether:RecordQuestPartnerPublication(record)
+function QuestTogetherApart:RecordQuestPartnerPublication(record)
 	if record.looking == true and self:GetOption("lookingForQuestPartners") == true then
 		self:GetQTPlayerPresenceState().lastPartnerOnAt = Now(self)
 	end
@@ -493,7 +493,7 @@ function QT:PruneQuestPartnerQuests(now)
 end
 
 
-function QuestTogether:RecordQuestPartnerQuestPublication(record)
+function QuestTogetherApart:RecordQuestPartnerQuestPublication(record)
 	if record.questID and record.questID > 0 and self:GetOption("lookingForQuestPartners") == true then
 		self:GetQTPlayerPresenceState().lastPartnerQuestOnAt = Now(self)
 	end

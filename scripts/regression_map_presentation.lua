@@ -1,5 +1,5 @@
 -- Pure model and adapter tests: never access native map/UI state.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b) assert(a == b, tostring(a) .. " ~= " .. tostring(b)) end
 local function Near(a, b) assert(math.abs(a - b) < 0.00001) end
 local function Fixture()
@@ -547,4 +547,4 @@ QT:RegisterTest("optional world map clustering defaults on and disabling restore
 	assert(markers[1].selected and #markers[2].members == 2)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_map_presentation.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_map_presentation.lua")

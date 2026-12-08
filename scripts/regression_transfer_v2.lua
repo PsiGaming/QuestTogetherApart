@@ -1,5 +1,5 @@
 -- Shared transfer tests use real framing, queues and asynchronous private peers.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b, message)
 	assert(a == b, (message or "values differ") .. ": " .. tostring(a) .. " ~= " .. tostring(b))
 end
@@ -771,4 +771,4 @@ QT:RegisterTest("transfer protocol 3 reentrant supersession keeps only the newes
 	Equal(b.dispatched[1].record.requestId, "newest")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_transfer_v2.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_transfer_v2.lua")

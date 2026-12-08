@@ -1,5 +1,5 @@
-local L = _G.QuestTogether.Translate
-local QuestTogether = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QuestTogether = _G.QuestTogetherApart
 local MAX_PINS, MAX_LOCATION_ROWS, DOT_SIZE = 128, 512, 12
 local GLOW_DOT_SIZE = 16
 local MARKER_GLOW_SCALE = 1.15
@@ -614,7 +614,7 @@ local function State(addon)
 	return state
 end
 
-local PARTY_MEDIA = "Interface\\AddOns\\QuestTogether\\Media\\"
+local PARTY_MEDIA = "Interface\\AddOns\\QuestTogetherApart\\Media\\"
 local function PartyTexture(addon, frame, name, width, height, point, relative, relativePoint, x, y)
 	local texture = Call(addon, frame, "CreateTexture", nil, "OVERLAY")
 	Call(addon, texture, "SetTexture", PARTY_MEDIA .. name)

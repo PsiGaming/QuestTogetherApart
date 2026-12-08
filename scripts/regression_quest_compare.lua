@@ -1,5 +1,5 @@
 -- All fixtures are private addon objects. Never replace game globals in /qt test.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	if actual ~= expected then
 		error("expected " .. tostring(expected) .. ", got " .. tostring(actual))
@@ -1043,7 +1043,7 @@ QuestTogether:RegisterTest(
 		a:PrintHelp()
 		assert(not table.concat(a.printed, "\n"):find("partychatpreview", 1, true))
 		a:PrintDebugHelp()
-		assert(table.concat(a.printed, "\n"):find("/qt preview share|join|partychat", 1, true))
+		assert(table.concat(a.printed, "\n"):find("/qta preview share|join|partychat", 1, true))
 		a.blocked = true
 		Equal(a:ShowPartyChatReminderPreview(), false)
 		Equal(frame:IsShown(), false)
@@ -4799,4 +4799,4 @@ QuestTogether:RegisterTest("shared objective requests retire stale consumers wit
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_compare.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_compare.lua")

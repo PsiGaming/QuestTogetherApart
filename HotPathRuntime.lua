@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local LibChev = QuestTogether.LibChev
 
 QuestTogether.runtimeRestrictionTypes = QuestTogether.runtimeRestrictionTypes

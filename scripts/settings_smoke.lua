@@ -5,10 +5,10 @@ local setup = file:read("*a")
 file:close()
 assert((loadstring or load)(assert(setup:match("^(.-)local clientChecks ="))))()
 local namespace = {}
-for line in io.lines(root .. "/QuestTogether.toc") do
+for line in io.lines(root .. "/QuestTogetherApart.toc") do
 	local name = line:match("^%s*(.-)%s*$")
 	if name:match("%.lua$") and name ~= "Tests.lua" and not name:match("^scripts/") then
-		assert(loadfile(root .. "/" .. name))("QuestTogether", namespace)
+		assert(loadfile(root .. "/" .. name))("QuestTogetherApart", namespace)
 	end
 end
 local regions, methods = {}, {}
@@ -282,25 +282,25 @@ Settings = {
 	RegisterAddOnCategory = function() end,
 }
 local tooltipRecords = {}
-local attachTooltip = QuestTogether.AttachSettingsTooltip
-QuestTogether.AttachSettingsTooltip = function(self, control, title, text)
+local attachTooltip = QuestTogetherApart.AttachSettingsTooltip
+QuestTogetherApart.AttachSettingsTooltip = function(self, control, title, text)
 	assert(type(text) == "string" and text ~= title and #text > #title,
 		"settings help must explain the control: " .. tostring(title))
 	tooltipRecords[control] = { title = title, text = text }
 	return attachTooltip(self, control, title, text)
 end
-QuestTogether:InitializeDatabase()
-local nativeSetOption, settingWrites = QuestTogether.SetOption, {}
-QuestTogether.SetOption = function(self, key, value)
+QuestTogetherApart:InitializeDatabase()
+local nativeSetOption, settingWrites = QuestTogetherApart.SetOption, {}
+QuestTogetherApart.SetOption = function(self, key, value)
 	settingWrites[key] = (settingWrites[key] or 0) + 1
 	return nativeSetOption(self, key, value)
 end
-QuestTogether:InitializeAccessibilityWindow({})
-QuestTogether:InitializeAnnouncementsWindow({})
-QuestTogether:InitializePlayerLocationsWindow({})
-QuestTogether:InitializeDeveloperWindow({})
-assert(QuestTogether.accessibilityFrame and QuestTogether.playerLocationsFrame)
-QuestTogether.accessibilityFrame.scripts.OnShow()
+QuestTogetherApart:InitializeAccessibilityWindow({})
+QuestTogetherApart:InitializeAnnouncementsWindow({})
+QuestTogetherApart:InitializePlayerLocationsWindow({})
+QuestTogetherApart:InitializeDeveloperWindow({})
+assert(QuestTogetherApart.accessibilityFrame and QuestTogetherApart.playerLocationsFrame)
+QuestTogetherApart.accessibilityFrame.scripts.OnShow()
 local scale, nearby, sliderCount
 sliderCount = 0
 for _, f in ipairs(regions) do
@@ -315,17 +315,17 @@ assert(nearby and nearby.Slider.minimum == 5 and nearby.Slider.maximum == 100 an
 assert(scale.RightText.text == "100%" and nearby.RightText.text == "25%")
 assert(not settingWrites.windowScale and not settingWrites.nearbyAnnouncementRange,
 	"initializing and showing settings must not persist slider values")
-local range = QuestTogether:GetOption("nearbyAnnouncementRange")
+local range = QuestTogetherApart:GetOption("nearbyAnnouncementRange")
 scale.Slider:SetValue(125) -- Native drag callback, not an addon-installed child script.
-assert(QuestTogether:GetOption("windowScale") == 125)
-assert(QuestTogether:GetOption("nearbyAnnouncementRange") == range)
+assert(QuestTogetherApart:GetOption("windowScale") == 125)
+assert(QuestTogetherApart:GetOption("nearbyAnnouncementRange") == range)
 assert(scale.RightText.text == "125%" and settingWrites.windowScale == 1)
 scale.Forward.scripts.OnClick()
-assert(QuestTogether:GetOption("windowScale") == 130 and scale.RightText.text == "130%")
+assert(QuestTogetherApart:GetOption("windowScale") == 130 and scale.RightText.text == "130%")
 nearby.Slider:SetValue(60)
 nearby.Back.scripts.OnClick()
-assert(QuestTogether:GetOption("nearbyAnnouncementRange") == 59 and nearby.RightText.text == "59%")
-assert(QuestTogether:GetOption("windowScale") == 130)
+assert(QuestTogetherApart:GetOption("nearbyAnnouncementRange") == 59 and nearby.RightText.text == "59%")
+assert(QuestTogetherApart:GetOption("windowScale") == 130)
 for _, control in ipairs({ scale, nearby }) do
 	assert(control.Slider.scripts.OnValueChanged == control.nativeOnValueChanged,
 		"addon configuration must preserve the native slider value handler")
@@ -341,35 +341,35 @@ for _, control in ipairs({ scale, nearby }) do
 		assert(region.scripts.OnEnter and region.scripts.OnLeave, "slider and both arrows require tooltips")
 	end
 end
-local savedProfile = QuestTogether.db.profile
+local savedProfile = QuestTogetherApart.db.profile
 local scaleWrites, rangeWrites = settingWrites.windowScale, settingWrites.nearbyAnnouncementRange
-QuestTogether.db.profile = QuestTogether:DeepCopy(savedProfile)
-QuestTogether.db.profile.windowScale, QuestTogether.db.profile.nearbyAnnouncementRange = 85, 10
-QuestTogether.accessibilityFrame.scripts.OnShow()
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(savedProfile)
+QuestTogetherApart.db.profile.windowScale, QuestTogetherApart.db.profile.nearbyAnnouncementRange = 85, 10
+QuestTogetherApart.accessibilityFrame.scripts.OnShow()
 nearby:RefreshNearbyRange()
 assert(scale.RightText.text == "85%" and nearby.RightText.text == "10%")
 assert(settingWrites.windowScale == scaleWrites and settingWrites.nearbyAnnouncementRange == rangeWrites,
 	"profile refresh must update values without saving them back")
-QuestTogether.db.profile = savedProfile
-QuestTogether.accessibilityFrame.scripts.OnShow()
+QuestTogetherApart.db.profile = savedProfile
+QuestTogetherApart.accessibilityFrame.scripts.OnShow()
 nearby:RefreshNearbyRange()
-local showTooltip, hideTooltip = QuestTogether.ShowSettingsTooltip, QuestTogether.HideSettingsTooltip
+local showTooltip, hideTooltip = QuestTogetherApart.ShowSettingsTooltip, QuestTogetherApart.HideSettingsTooltip
 local tooltipOwner
-QuestTogether.ShowSettingsTooltip = function(_, owner) tooltipOwner = owner end
-QuestTogether.HideSettingsTooltip = function(_, owner) assert(tooltipOwner == owner); tooltipOwner = nil end
+QuestTogetherApart.ShowSettingsTooltip = function(_, owner) tooltipOwner = owner end
+QuestTogetherApart.HideSettingsTooltip = function(_, owner) assert(tooltipOwner == owner); tooltipOwner = nil end
 for _, control in ipairs({ scale, nearby }) do
 	control.Slider.scripts.OnEnter(control.Slider)
 	assert(control.nativeHover and tooltipOwner == control.Slider, "tooltips must preserve native hover interaction")
 	control.Slider.scripts.OnLeave(control.Slider)
 	assert(not control.nativeHover and not tooltipOwner)
 end
-QuestTogether.ShowSettingsTooltip, QuestTogether.HideSettingsTooltip = showTooltip, hideTooltip
-QuestTogether.SetOption = nativeSetOption
+QuestTogetherApart.ShowSettingsTooltip, QuestTogetherApart.HideSettingsTooltip = showTooltip, hideTooltip
+QuestTogetherApart.SetOption = nativeSetOption
 print("Native settings sliders, stepper bounds, profile refresh, and tooltip interaction passed")
-assert(QuestTogether.playerLocationsControls.showPlayerLocations == nil)
-assert(QuestTogether.playerLocationsControls.mapAlwaysShowParty == nil)
-assert(QuestTogether:GetOption("sharePlayerLocation") == true)
-local filter = QuestTogether.playerLocationsControls.filterDropdown
+assert(QuestTogetherApart.playerLocationsControls.showPlayerLocations == nil)
+assert(QuestTogetherApart.playerLocationsControls.mapAlwaysShowParty == nil)
+assert(QuestTogetherApart:GetOption("sharePlayerLocation") == true)
+local filter = QuestTogetherApart.playerLocationsControls.filterDropdown
 assert(filter and filter.template == "SettingsDropdownWithButtonsTemplate")
 assert(filter.Dropdown.menuAnchor[1] == "TOPRIGHT" and filter.Dropdown.menuAnchor[2] == filter.Dropdown
 	and filter.Dropdown.menuAnchor[3] == "BOTTOMRIGHT")
@@ -392,15 +392,15 @@ for _, case in ipairs({
 }) do
 	filter.Dropdown.menu[case[1]].func()
 	assert(filter.Dropdown.text == case[2] and filter.Dropdown.menu[case[1]].selected())
-	assert(QuestTogether:GetOption("showPlayerLocations") == case[3])
-	assert(QuestTogether:GetOption("onlyShowQuestPartners") == case[4])
-	assert(QuestTogether:GetOption("mapPartyOnly") == nil and QuestTogether:GetOption("mapAlwaysShowParty") == nil)
-	assert(QuestTogether:GetOption("sharePlayerLocation") == true)
+	assert(QuestTogetherApart:GetOption("showPlayerLocations") == case[3])
+	assert(QuestTogetherApart:GetOption("onlyShowQuestPartners") == case[4])
+	assert(QuestTogetherApart:GetOption("mapPartyOnly") == nil and QuestTogetherApart:GetOption("mapAlwaysShowParty") == nil)
+	assert(QuestTogetherApart:GetOption("sharePlayerLocation") == true)
 end
 -- Native steppers use the same selection actions and stop at the ends.
 assert(not filter.DecrementButton:IsEnabled() and filter.IncrementButton:IsEnabled())
 filter.IncrementButton.scripts.OnClick()
-assert(filter.Dropdown.menu[2].selected() and QuestTogether:GetOption("onlyShowQuestPartners"))
+assert(filter.Dropdown.menu[2].selected() and QuestTogetherApart:GetOption("onlyShowQuestPartners"))
 filter.DecrementButton.scripts.OnClick()
 assert(filter.Dropdown.menu[1].selected())
 filter:SetEnabled(false)
@@ -409,36 +409,36 @@ filter.IncrementButton.scripts.OnClick()
 assert(filter.Dropdown.menu[1].selected())
 filter:SetEnabled(true)
 -- Existing preferences and profile changes map to the matching selection.
-QuestTogether:SetOption("onlyShowQuestPartners", true)
-QuestTogether:RefreshPlayerLocationsWindow()
+QuestTogetherApart:SetOption("onlyShowQuestPartners", true)
+QuestTogetherApart:RefreshPlayerLocationsWindow()
 assert(filter.Dropdown.menu[2].selected())
-QuestTogether:SetOption("showPlayerLocations", false)
-QuestTogether:RefreshPlayerLocationsWindow()
+QuestTogetherApart:SetOption("showPlayerLocations", false)
+QuestTogetherApart:RefreshPlayerLocationsWindow()
 assert(filter.Dropdown.text == "None" and filter.Dropdown.menu[3].selected())
-assert(QuestTogether:GetOption("reduceMotion"))
+assert(QuestTogetherApart:GetOption("reduceMotion"))
 print("Accessibility and player-location settings constructors and callbacks passed")
 
-assert(QuestTogether.playerLocationsControls.shareDeveloperDiagnostics == nil)
-local diagnostics = QuestTogether.developerControls.shareDeveloperDiagnostics
+assert(QuestTogetherApart.playerLocationsControls.shareDeveloperDiagnostics == nil)
+local diagnostics = QuestTogetherApart.developerControls.shareDeveloperDiagnostics
 assert(diagnostics.checked == true)
 diagnostics.checked = false
 diagnostics.scripts.OnClick(diagnostics)
-assert(QuestTogether:GetOption("shareDeveloperDiagnostics") == false)
-QuestTogether:SetOption("shareDeveloperDiagnostics", true)
-QuestTogether.developerFrame.scripts.OnShow()
+assert(QuestTogetherApart:GetOption("shareDeveloperDiagnostics") == false)
+QuestTogetherApart:SetOption("shareDeveloperDiagnostics", true)
+QuestTogetherApart.developerFrame.scripts.OnShow()
 assert(diagnostics.checked == true)
 print("Developer diagnostic preference and profile refresh passed")
 
-QuestTogether:InitializeProfilesWindow({})
-QuestTogether:InitializeAnnouncementsWindow({})
-QuestTogether:InitializeWhereToAnnounceWindow({})
-QuestTogether:InitializeQuestPlatesWindow({})
-QuestTogether:InitializeQuestPlatesWindow({}, true)
+QuestTogetherApart:InitializeProfilesWindow({})
+QuestTogetherApart:InitializeAnnouncementsWindow({})
+QuestTogetherApart:InitializeWhereToAnnounceWindow({})
+QuestTogetherApart:InitializeQuestPlatesWindow({})
+QuestTogetherApart:InitializeQuestPlatesWindow({}, true)
 local dropdownCount = 0
 
 -- Check the controls exposed by each initialized settings page, rather than
 -- pinning how many dropdowns happen to exist in this version of the addon.
-for name, controls in pairs(QuestTogether) do
+for name, controls in pairs(QuestTogetherApart) do
 	if type(name) == "string" and name:match("Controls$") and type(controls) == "table" then
 		for key, region in pairs(controls) do
 			if type(key) == "string" and key:match("Dropdown$") then
@@ -452,54 +452,54 @@ for name, controls in pairs(QuestTogether) do
 	end
 end
 assert(dropdownCount > 0, "settings pages must expose their dropdown controls")
-local profileControls = QuestTogether.profileControls
+local profileControls = QuestTogetherApart.profileControls
 assert(not profileControls.copyFromProfileDropdown.Dropdown:IsEnabled())
 assert(not profileControls.copyFromProfileDropdown.IncrementButton:IsEnabled())
 -- Profile persistence is real; keep gameplay services outside this UI harness.
-QuestTogether.ApplyActiveProfileState = function(self)
+QuestTogetherApart.ApplyActiveProfileState = function(self)
 	self:RefreshOptionsWindow()
 	self:RefreshProfilesWindow()
 end
-local firstProfile = QuestTogether:GetCurrentProfileKey()
-assert(QuestTogether:CreateProfile("Dropdown test profile"))
-QuestTogether:RefreshProfilesWindow()
+local firstProfile = QuestTogetherApart:GetCurrentProfileKey()
+assert(QuestTogetherApart:CreateProfile("Dropdown test profile"))
+QuestTogetherApart:RefreshProfilesWindow()
 local profiles = profileControls.currentProfileDropdown
 assert(#profiles.Dropdown.menu == 2)
 for _, entry in ipairs(profiles.Dropdown.menu) do
 	if entry.text == firstProfile then entry.func(); break end
 end
-assert(QuestTogether:GetCurrentProfileKey() == firstProfile)
+assert(QuestTogetherApart:GetCurrentProfileKey() == firstProfile)
 assert(profiles.Dropdown.text == firstProfile)
-local chat = QuestTogether.whereToAnnounceControls.chatLogDestinationDropdown
-QuestTogether:SetOption("showChatLogs", false)
-QuestTogether:RefreshWhereToAnnounceWindow()
+local chat = QuestTogetherApart.whereToAnnounceControls.chatLogDestinationDropdown
+QuestTogetherApart:SetOption("showChatLogs", false)
+QuestTogetherApart:RefreshWhereToAnnounceWindow()
 assert(not chat.Dropdown:IsEnabled() and not chat.IncrementButton:IsEnabled()
 	and not chat.DecrementButton:IsEnabled())
-QuestTogether:SetOption("showChatLogs", true)
-QuestTogether:RefreshWhereToAnnounceWindow()
+QuestTogetherApart:SetOption("showChatLogs", true)
+QuestTogetherApart:RefreshWhereToAnnounceWindow()
 assert(chat.Dropdown:IsEnabled())
-local scope = QuestTogether.whereToAnnounceControls.qtChatScopeDropdown
+local scope = QuestTogetherApart.whereToAnnounceControls.qtChatScopeDropdown
 scope.Dropdown.menu[2].func()
-assert(QuestTogether:GetOption("qtChatScope") == "global")
+assert(QuestTogetherApart:GetOption("qtChatScope") == "global")
 assert(scope.Dropdown.text == "Global")
 scope.DecrementButton.scripts.OnClick()
-assert(QuestTogether:GetOption("qtChatScope") == "zone_only")
+assert(QuestTogetherApart:GetOption("qtChatScope") == "zone_only")
 print("Native settings dropdowns, profile changes, and disabled controls passed")
 
-QuestTogether:InitializeEmotesWindow({})
-local autoThankBuffs = assert(QuestTogether.emotesControls.autoThankBuffs)
+QuestTogetherApart:InitializeEmotesWindow({})
+local autoThankBuffs = assert(QuestTogetherApart.emotesControls.autoThankBuffs)
 assert(autoThankBuffs.template == "MinimalCheckboxTemplate")
 assert(autoThankBuffs.Label.text == "Automatically thank helpful players")
 assert(autoThankBuffs:GetChecked() == true, "buff thanks starts enabled")
 autoThankBuffs:SetChecked(false)
 autoThankBuffs.scripts.OnClick(autoThankBuffs)
-assert(QuestTogether:GetOption("autoThankBuffs") == false, "the checkbox must persist the opt-out")
-assert(QuestTogether:SetActiveProfile("Dropdown test profile"))
+assert(QuestTogetherApart:GetOption("autoThankBuffs") == false, "the checkbox must persist the opt-out")
+assert(QuestTogetherApart:SetActiveProfile("Dropdown test profile"))
 assert(autoThankBuffs:GetChecked() == true, "buff thanks follows the newly selected profile")
-assert(QuestTogether:SetActiveProfile(firstProfile))
+assert(QuestTogetherApart:SetActiveProfile(firstProfile))
 assert(autoThankBuffs:GetChecked() == false, "returning to a profile preserves its buff-thanks choice")
 local autoThanksPoint = autoThankBuffs.points[#autoThankBuffs.points]
-assert(autoThankBuffs.parent == QuestTogether.emotesControls.emoteOnNearbyPlayerLevelUp.parent,
+assert(autoThankBuffs.parent == QuestTogetherApart.emotesControls.emoteOnNearbyPlayerLevelUp.parent,
 	"buff thanks belongs to the same native settings navigation container as the other emotes")
 assert(autoThankBuffs.parent:GetHeight() >= -autoThanksPoint[5] + 48,
 	"the emote settings content must leave space below the buff-thanks checkbox")
@@ -507,35 +507,35 @@ autoThankBuffs:SetChecked(true)
 autoThankBuffs.scripts.OnClick(autoThankBuffs)
 print("Buff-thanks opt-out, profile refresh, and scrollable native checkbox placement passed")
 
-local ownBubble = QuestTogether.whereToAnnounceControls.ownChatBubbleModeDropdown
-assert(QuestTogether.whereToAnnounceControls.hideMyOwnChatBubbles == nil)
+local ownBubble = QuestTogetherApart.whereToAnnounceControls.ownChatBubbleModeDropdown
+assert(QuestTogetherApart.whereToAnnounceControls.hideMyOwnChatBubbles == nil)
 assert(ownBubble.title.text == "My chat bubble")
 assert(ownBubble.Dropdown.text == "Show always")
 ownBubble.Dropdown.menu[2].func()
-assert(QuestTogether:GetOwnChatBubbleMode() == "solo")
+assert(QuestTogetherApart:GetOwnChatBubbleMode() == "solo")
 assert(ownBubble.Dropdown.text == "Show only when solo")
-QuestTogether:SetOption("showChatBubbles", false)
-QuestTogether:RefreshWhereToAnnounceWindow()
+QuestTogetherApart:SetOption("showChatBubbles", false)
+QuestTogetherApart:RefreshWhereToAnnounceWindow()
 assert(ownBubble:IsShown() and ownBubble.title:IsShown())
 assert(not ownBubble.Dropdown:IsEnabled() and not ownBubble.DecrementButton:IsEnabled()
 	and not ownBubble.IncrementButton:IsEnabled())
-assert(QuestTogether:GetOwnChatBubbleMode() == "solo")
-QuestTogether:SetOption("showChatBubbles", true)
-QuestTogether:RefreshWhereToAnnounceWindow()
+assert(QuestTogetherApart:GetOwnChatBubbleMode() == "solo")
+QuestTogetherApart:SetOption("showChatBubbles", true)
+QuestTogetherApart:RefreshWhereToAnnounceWindow()
 assert(ownBubble.Dropdown:IsEnabled() and ownBubble.Dropdown.menu[2].selected())
-assert(QuestTogether:SetActiveProfile("Dropdown test profile"))
+assert(QuestTogetherApart:SetActiveProfile("Dropdown test profile"))
 assert(ownBubble.Dropdown.text == "Show always")
-assert(QuestTogether:SetActiveProfile(firstProfile))
+assert(QuestTogetherApart:SetActiveProfile(firstProfile))
 assert(ownBubble.Dropdown.text == "Show only when solo")
 ownBubble.IncrementButton.scripts.OnClick()
-assert(QuestTogether:GetOwnChatBubbleMode() == "party" and ownBubble.Dropdown.text == "Show only when in a party")
+assert(QuestTogetherApart:GetOwnChatBubbleMode() == "party" and ownBubble.Dropdown.text == "Show only when in a party")
 ownBubble.IncrementButton.scripts.OnClick()
-assert(QuestTogether:GetOwnChatBubbleMode() == "hidden" and ownBubble.Dropdown.text == "Hide always")
+assert(QuestTogetherApart:GetOwnChatBubbleMode() == "hidden" and ownBubble.Dropdown.text == "Hide always")
 ownBubble.Dropdown.menu[1].func()
-assert(QuestTogether:GetOwnChatBubbleMode() == "always")
+assert(QuestTogetherApart:GetOwnChatBubbleMode() == "always")
 print("Personal bubble dropdown preserves profile choices and follows the bubble master switch")
 
-local playerTooltip = QuestTogether.playerPlateControls.playerTooltipIdentifierDropdown
+local playerTooltip = QuestTogetherApart.playerPlateControls.playerTooltipIdentifierDropdown
 assert(playerTooltip.title.text == "QuestTogether tooltip")
 assert(playerTooltip.Dropdown.text == "Hide for friends")
 local tooltipChoices = {
@@ -547,18 +547,18 @@ assert(#playerTooltip.Dropdown.menu == #tooltipChoices)
 for index, choice in ipairs(tooltipChoices) do
 	assert(playerTooltip.Dropdown.menu[index].text == choice[2])
 	playerTooltip.Dropdown.menu[index].func()
-	assert(QuestTogether:GetPlayerTooltipIdentifierMode() == choice[1])
+	assert(QuestTogetherApart:GetPlayerTooltipIdentifierMode() == choice[1])
 	assert(playerTooltip.Dropdown.text == choice[2] and playerTooltip.Dropdown.menu[index].selected())
 end
-QuestTogether:SetOption("nameplatePlayerIconEnabled", false)
-QuestTogether:RefreshQuestPlatesWindow(true)
+QuestTogetherApart:SetOption("nameplatePlayerIconEnabled", false)
+QuestTogetherApart:RefreshQuestPlatesWindow(true)
 assert(playerTooltip.Dropdown:IsEnabled(), "tooltip visibility is independent of nameplate icons")
-assert(QuestTogether:SetActiveProfile("Dropdown test profile"))
+assert(QuestTogetherApart:SetActiveProfile("Dropdown test profile"))
 assert(playerTooltip.Dropdown.text == "Hide for friends")
-assert(QuestTogether:SetActiveProfile(firstProfile))
+assert(QuestTogetherApart:SetActiveProfile(firstProfile))
 assert(playerTooltip.Dropdown.text == "Hide for everyone")
 playerTooltip.Dropdown.menu[2].func()
-QuestTogether:SetOption("nameplatePlayerIconEnabled", true)
+QuestTogetherApart:SetOption("nameplatePlayerIconEnabled", true)
 print("Player tooltip identifier controls preserve profile choices independently of nameplate visibility")
 
 local checkboxCount, scrollbarCount, swatch = 0, 0
@@ -595,20 +595,20 @@ local scrollFrame
 for _, region in ipairs(regions) do
 	if region.kind == "ScrollFrame" then scrollFrame = region; break end
 end
-local isRestricted, schedule = QuestTogether.IsRuntimeRestricted, QuestTogether.ScheduleRuntimeWork
+local isRestricted, schedule = QuestTogetherApart.IsRuntimeRestricted, QuestTogetherApart.ScheduleRuntimeWork
 local pending
-QuestTogether.IsRuntimeRestricted = function() return true end
-QuestTogether.ScheduleRuntimeWork = function(_, kind, key, run, options)
+QuestTogetherApart.IsRuntimeRestricted = function() return true end
+QuestTogetherApart.ScheduleRuntimeWork = function(_, kind, key, run, options)
 	assert(kind == "foreign_frame_mutation" and type(key) == "string" and options.lifetime == "ui")
 	pending = run
 end
 scrollFrame:SetWidth(1000)
 scrollFrame.scripts.OnSizeChanged(scrollFrame)
 assert(pending and scrollFrame.child.width == 892, "restricted resize must defer native layout changes")
-QuestTogether.IsRuntimeRestricted, QuestTogether.ScheduleRuntimeWork = isRestricted, schedule
+QuestTogetherApart.IsRuntimeRestricted, QuestTogetherApart.ScheduleRuntimeWork = isRestricted, schedule
 pending()
 assert(scrollFrame.child.width == 992, "deferred refresh must use the latest settings panel width")
-local previous = QuestTogether:DeepCopy(QuestTogether:GetOption("nameplateQuestHealthColor"))
+local previous = QuestTogetherApart:DeepCopy(QuestTogetherApart:GetOption("nameplateQuestHealthColor"))
 local picker
 ColorPickerFrame = {
 	SetupColorPickerAndShow = function(_, info) picker = info end,
@@ -619,40 +619,40 @@ picker.swatchFunc()
 assert(swatch.color.r == 0.2 and swatch.color.g == 0.4 and swatch.color.b == 0.6)
 picker.cancelFunc()
 assert(swatch.color.r == previous.r and swatch.color.g == previous.g and swatch.color.b == previous.b)
-local activeProfile = QuestTogether.db.profile
+local activeProfile = QuestTogetherApart.db.profile
 swatch.scripts.OnClick(swatch)
-QuestTogether.db.profile = QuestTogether:DeepCopy(activeProfile)
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(activeProfile)
 picker.swatchFunc()
-assert(QuestTogether:GetOption("nameplateQuestHealthColor").r == previous.r,
+assert(QuestTogetherApart:GetOption("nameplateQuestHealthColor").r == previous.r,
 	"an old color picker must not write to a newly selected profile")
-QuestTogether.db.profile = activeProfile
-QuestTogether.ShowSettingsTooltip = function(_, owner) tooltipOwner = owner end
-QuestTogether.HideSettingsTooltip = function() tooltipOwner = nil end
+QuestTogetherApart.db.profile = activeProfile
+QuestTogetherApart.ShowSettingsTooltip = function(_, owner) tooltipOwner = owner end
+QuestTogetherApart.HideSettingsTooltip = function() tooltipOwner = nil end
 swatch.scripts.OnEnter(swatch)
 assert(swatch.nativeHover and tooltipOwner == swatch)
 swatch.scripts.OnLeave(swatch)
 assert(not swatch.nativeHover and not tooltipOwner)
-QuestTogether.ShowSettingsTooltip, QuestTogether.HideSettingsTooltip = showTooltip, hideTooltip
+QuestTogetherApart.ShowSettingsTooltip, QuestTogetherApart.HideSettingsTooltip = showTooltip, hideTooltip
 print("Native checkboxes, swatch cancel/profile safety, and settings scrollbar resize/wheel behavior passed")
 
-QuestTogether:InitializeOptionsWindow()
-QuestTogether.optionsFrame.scripts.OnShow()
-local startupTips = assert(QuestTogether.homeControls.showStartupTips)
+QuestTogetherApart:InitializeOptionsWindow()
+QuestTogetherApart.optionsFrame.scripts.OnShow()
+local startupTips = assert(QuestTogetherApart.homeControls.showStartupTips)
 startupTips:SetChecked(false)
 startupTips.scripts.OnClick(startupTips)
-assert(QuestTogether:GetOption("showStartupTips") == false)
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-QuestTogether.optionsFrame.scripts.OnShow()
+assert(QuestTogetherApart:GetOption("showStartupTips") == false)
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+QuestTogetherApart.optionsFrame.scripts.OnShow()
 assert(startupTips:GetChecked() == true, "the home checkbox must refresh from the current profile")
 print("Startup tip opt-out and profile refresh passed")
 
-local home = QuestTogether.homeControls
-local launchers = QuestTogether.launcherSettingsControls
-local broker = QuestTogether.dataBrokerControls
-local appearance = QuestTogether.accessibilityControls
-local maps = QuestTogether.playerLocationsControls
-local trackerSettings = QuestTogether.trackerSettingsControls
-local groups = QuestTogether.groupsControls
+local home = QuestTogetherApart.homeControls
+local launchers = QuestTogetherApart.launcherSettingsControls
+local broker = QuestTogetherApart.dataBrokerControls
+local appearance = QuestTogetherApart.accessibilityControls
+local maps = QuestTogetherApart.playerLocationsControls
+local trackerSettings = QuestTogetherApart.trackerSettingsControls
+local groups = QuestTogetherApart.groupsControls
 local featureControls = {
 	showAutomaticReleaseNotes = home.showAutomaticReleaseNotes,
 	showUpdateNotifications = home.showUpdateNotifications,
@@ -664,59 +664,59 @@ local featureControls = {
 	automaticLeaderFocus = trackerSettings.automaticLeaderFocus,
 }
 assert(home.featureControls == nil and home.themeDropdown == nil and home.audience == nil)
-assert(QuestTogether.groupsControls.questTrackerHideSolo == nil)
-assert(QuestTogether.whereToAnnounceControls.autoThankBuffs == nil)
+assert(QuestTogetherApart.groupsControls.questTrackerHideSolo == nil)
+assert(QuestTogetherApart.whereToAnnounceControls.autoThankBuffs == nil)
 assert(maps.sharePartyWaypoint and maps.showPartyWaypoints and maps.showWorldMapData)
 assert(trackerSettings.sharePartyFocus and trackerSettings.skipPartyFocusFollowConfirmation)
 assert(launchers.showMinimapButton and launchers.nativeGamepadNavigation)
 assert(appearance.themeDropdown and appearance.reduceMotion)
-assert(QuestTogether.whereToAnnounceControls.hidePartyChatReminder)
-assert(QuestTogether.launcherSettingsCategory.name == "Controls & Launchers")
-assert(QuestTogether.trackerSettingsCategory.name == "Party Tracker & Focus")
-assert(QuestTogether.playerLocationsCategory.name == "Maps & Minimap")
+assert(QuestTogetherApart.whereToAnnounceControls.hidePartyChatReminder)
+assert(QuestTogetherApart.launcherSettingsCategory.name == "Controls & Launchers")
+assert(QuestTogetherApart.trackerSettingsCategory.name == "Party Tracker & Focus")
+assert(QuestTogetherApart.playerLocationsCategory.name == "Maps & Minimap")
 local featureCount = 0
-local featureDefaults = QuestTogether.db.profile
-local featureWrites, featureSetOption = 0, QuestTogether.SetOption
-QuestTogether.SetOption = function(self, key, value)
+local featureDefaults = QuestTogetherApart.db.profile
+local featureWrites, featureSetOption = 0, QuestTogetherApart.SetOption
+QuestTogetherApart.SetOption = function(self, key, value)
 	featureWrites = featureWrites + 1
 	return featureSetOption(self, key, value)
 end
-QuestTogether:RefreshOptionsWindow()
+QuestTogetherApart:RefreshOptionsWindow()
 for key, control in pairs(featureControls) do
 	featureCount = featureCount + 1
-	assert(type(QuestTogether:GetOption(key)) == "boolean")
-	assert(control:GetChecked() == QuestTogether:GetOption(key), key .. " must display its saved value on first show")
+	assert(type(QuestTogetherApart:GetOption(key)) == "boolean")
+	assert(control:GetChecked() == QuestTogetherApart:GetOption(key), key .. " must display its saved value on first show")
 end
 assert(featureCount == 8)
-QuestTogether.db.profile = QuestTogether:DeepCopy(featureDefaults)
-for key in pairs(featureControls) do QuestTogether.db.profile[key] = not featureDefaults[key] end
-QuestTogether:RefreshOptionsWindow()
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(featureDefaults)
+for key in pairs(featureControls) do QuestTogetherApart.db.profile[key] = not featureDefaults[key] end
+QuestTogetherApart:RefreshOptionsWindow()
 for key, control in pairs(featureControls) do
-	assert(control:GetChecked() == QuestTogether:GetOption(key), key .. " must refresh both true and false values")
+	assert(control:GetChecked() == QuestTogetherApart:GetOption(key), key .. " must refresh both true and false values")
 end
-QuestTogether.db.profile = featureDefaults
-QuestTogether:RefreshOptionsWindow()
+QuestTogetherApart.db.profile = featureDefaults
+QuestTogetherApart:RefreshOptionsWindow()
 for key, control in pairs(featureControls) do
-	assert(control:GetChecked() == QuestTogether:GetOption(key), key .. " must follow profile replacement")
+	assert(control:GetChecked() == QuestTogetherApart:GetOption(key), key .. " must follow profile replacement")
 end
 assert(featureWrites == 0, "displaying feature settings must never write options or apply a preset")
-QuestTogether.SetOption = featureSetOption
-local reloadRequired = QuestTogether.dataBrokerReloadRequired
-QuestTogether.dataBrokerReloadRequired = false
-QuestTogether:RefreshDataBrokerWindow()
+QuestTogetherApart.SetOption = featureSetOption
+local reloadRequired = QuestTogetherApart.dataBrokerReloadRequired
+QuestTogetherApart.dataBrokerReloadRequired = false
+QuestTogetherApart:RefreshDataBrokerWindow()
 assert(not broker.reload:IsShown(), "reload action must stay hidden unless a registered broker needs it")
-QuestTogether.dataBrokerReloadRequired = true
-QuestTogether:RefreshDataBrokerWindow()
+QuestTogetherApart.dataBrokerReloadRequired = true
+QuestTogetherApart:RefreshDataBrokerWindow()
 assert(broker.reload:IsShown())
-QuestTogether.dataBrokerReloadRequired = reloadRequired
-QuestTogether:RefreshDataBrokerWindow()
+QuestTogetherApart.dataBrokerReloadRequired = reloadRequired
+QuestTogetherApart:RefreshDataBrokerWindow()
 print("Organized feature settings reflect defaults and custom profiles without changing settings")
 -- The native adapter must not treat disabled-addon SavedVariables as a theme.
 local savedAddons, savedDB = C_AddOns, DialogueUI_DB
 local loaded = false
 C_AddOns = { IsAddOnLoaded = function(name) assert(name == "DialogueUI"); return loaded end }
 DialogueUI_DB = { Theme = 2 }
-local readTheme = QuestTogether.NativeAdapters.ui.GetDialogueUITheme
+local readTheme = QuestTogetherApart.NativeAdapters.ui.GetDialogueUITheme
 assert(readTheme() == nil)
 loaded = true
 assert(readTheme() == 2)
@@ -740,56 +740,56 @@ assert(home.lightMode == nil, "the old Light mode checkbox must not remain besid
 assert(theme.template == "SettingsDropdownWithButtonsTemplate" and theme.title.text == "Theme")
 assert(theme.Dropdown.menuAnchor[1] == "TOPRIGHT" and theme.Dropdown.menuAnchor[3] == "BOTTOMRIGHT")
 assert(#theme.Dropdown.menu == 3 and theme.Dropdown.menu[1].text == "QT Dark" and theme.Dropdown.menu[2].text == "QT Light")
-local noticeCount, showNotice = 0, QuestTogether.ShowDialogueUIThemeNotice
-QuestTogether.ShowDialogueUIThemeNotice = function() noticeCount = noticeCount + 1 end
+local noticeCount, showNotice = 0, QuestTogetherApart.ShowDialogueUIThemeNotice
+QuestTogetherApart.ShowDialogueUIThemeNotice = function() noticeCount = noticeCount + 1 end
 theme.Dropdown.menu[3].func()
-assert(noticeCount == 1 and QuestTogether:GetWindowThemeChoice() == "qt_dark")
+assert(noticeCount == 1 and QuestTogetherApart:GetWindowThemeChoice() == "qt_dark")
 assert(theme.Dropdown.text == "QT Dark" and not appearance.dialogueUIHint:IsShown())
-QuestTogether.ShowDialogueUIThemeNotice = showNotice
-local themesRefreshed, refreshThemes = 0, QuestTogether.RefreshWindowThemes
-QuestTogether.RefreshWindowThemes = function() themesRefreshed = themesRefreshed + 1 end
-assert(QuestTogether:SetOption("lightMode", "true") == false, "theme preference requires a boolean")
-assert(QuestTogether:GetOption("lightMode") == false and themesRefreshed == 0,
+QuestTogetherApart.ShowDialogueUIThemeNotice = showNotice
+local themesRefreshed, refreshThemes = 0, QuestTogetherApart.RefreshWindowThemes
+QuestTogetherApart.RefreshWindowThemes = function() themesRefreshed = themesRefreshed + 1 end
+assert(QuestTogetherApart:SetOption("lightMode", "true") == false, "theme preference requires a boolean")
+assert(QuestTogetherApart:GetOption("lightMode") == false and themesRefreshed == 0,
 	"invalid theme values must not change the preference or refresh windows")
-local themeWrites, setOptions = 0, QuestTogether.SetOptions
-QuestTogether.SetOptions = function(self, values, key)
+local themeWrites, setOptions = 0, QuestTogetherApart.SetOptions
+QuestTogetherApart.SetOptions = function(self, values, key)
 	if values.lightMode ~= nil then themeWrites = themeWrites + 1 end
 	return setOptions(self, values, key)
 end
 theme.Dropdown.menu[2].func()
-assert(QuestTogether:GetOption("lightMode") == true and theme.Dropdown.text == "QT Light")
+assert(QuestTogetherApart:GetOption("lightMode") == true and theme.Dropdown.text == "QT Light")
 assert(theme.Dropdown.menu[2].selected() and theme.IncrementButton:IsEnabled())
 assert(themeWrites == 1 and themesRefreshed > 0)
 local firstRefreshes = themesRefreshed
 theme.DecrementButton.scripts.OnClick()
-assert(QuestTogether:GetOption("lightMode") == false and theme.Dropdown.text == "QT Dark")
+assert(QuestTogetherApart:GetOption("lightMode") == false and theme.Dropdown.text == "QT Dark")
 assert(theme.Dropdown.menu[1].selected() and not theme.DecrementButton:IsEnabled())
 assert(themeWrites == 2 and themesRefreshed > firstRefreshes, "each selection must save once and apply theme effects")
-QuestTogether.RefreshWindowThemes = refreshThemes
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-QuestTogether.db.profile.lightMode = true
+QuestTogetherApart.RefreshWindowThemes = refreshThemes
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+QuestTogetherApart.db.profile.lightMode = true
 local writesBeforeRefresh = themeWrites
-QuestTogether.accessibilityFrame.scripts.OnShow()
+QuestTogetherApart.accessibilityFrame.scripts.OnShow()
 assert(theme.Dropdown.text == "QT Light" and theme.Dropdown.menu[2].selected())
 assert(themeWrites == writesBeforeRefresh, "profile refresh must not write the theme selection back")
-QuestTogether.SetOptions = setOptions
-local wasEnabled = QuestTogether.isEnabled
-QuestTogether.isEnabled = not wasEnabled
-QuestTogether.optionsFrame.scripts.OnUpdate(QuestTogether.optionsFrame, 1)
-assert(home.statusText.text:find("QuestTogether: " .. (QuestTogether.isEnabled and "Enabled" or "Disabled"), 1, true))
-QuestTogether.isEnabled = wasEnabled
+QuestTogetherApart.SetOptions = setOptions
+local wasEnabled = QuestTogetherApart.isEnabled
+QuestTogetherApart.isEnabled = not wasEnabled
+QuestTogetherApart.optionsFrame.scripts.OnUpdate(QuestTogetherApart.optionsFrame, 1)
+assert(home.statusText.text:find("QuestTogether: " .. (QuestTogetherApart.isEnabled and "Enabled" or "Disabled"), 1, true))
+QuestTogetherApart.isEnabled = wasEnabled
 print("Home runtime status and native Theme dropdown/profile effects passed")
 
 local brokerChoices = {
 	{ "pql", "Party Quest Log" }, { "menu", "Menu" },
 	{ "partners", "Looking for Questing Partners" }, { "settings", "Settings" }, { "none", "None" },
 }
-assert(QuestTogether.dataBrokerCategory.name == "Data Broker" and not launchers.showDataBrokerLauncher)
+assert(QuestTogetherApart.dataBrokerCategory.name == "Data Broker" and not launchers.showDataBrokerLauncher)
 assert(broker.description.text:find("LibDataBroker", 1, true))
 assert(broker.brokerLeftClickDropdown.Dropdown.text == "Party Quest Log")
 assert(broker.brokerRightClickDropdown.Dropdown.text == "Menu")
-local brokerWrites, brokerSetOption = { brokerLeftClick = 0, brokerRightClick = 0 }, QuestTogether.SetOption
-QuestTogether.SetOption = function(self, key, value)
+local brokerWrites, brokerSetOption = { brokerLeftClick = 0, brokerRightClick = 0 }, QuestTogetherApart.SetOption
+QuestTogetherApart.SetOption = function(self, key, value)
 	if brokerWrites[key] then brokerWrites[key] = brokerWrites[key] + 1 end
 	return brokerSetOption(self, key, value)
 end
@@ -805,96 +805,96 @@ for _, key in ipairs({ "brokerLeftClick", "brokerRightClick" }) do
 		local writes = brokerWrites[key]
 		assert(control.Dropdown.menu[index].text == choice[2])
 		control.Dropdown.menu[index].func()
-		assert(QuestTogether:GetOption(key) == choice[1] and control.Dropdown.text == choice[2])
+		assert(QuestTogetherApart:GetOption(key) == choice[1] and control.Dropdown.text == choice[2])
 		assert(control.Dropdown.menu[index].selected() and brokerWrites[key] == writes + 1,
 			"a broker action selection must save once and refresh the native control")
 	end
 end
-local brokerProfile = QuestTogether.db.profile
+local brokerProfile = QuestTogetherApart.db.profile
 local leftWrites, rightWrites = brokerWrites.brokerLeftClick, brokerWrites.brokerRightClick
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-QuestTogether.db.profile.brokerLeftClick = "settings"
-QuestTogether.db.profile.brokerRightClick = "partners"
-QuestTogether.dataBrokerFrame.scripts.OnShow()
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+QuestTogetherApart.db.profile.brokerLeftClick = "settings"
+QuestTogetherApart.db.profile.brokerRightClick = "partners"
+QuestTogetherApart.dataBrokerFrame.scripts.OnShow()
 assert(broker.brokerLeftClickDropdown.Dropdown.text == "Settings"
 	and broker.brokerRightClickDropdown.Dropdown.text == "Looking for Questing Partners")
 assert(broker.brokerLeftClickDropdown.Dropdown.menu[4].selected()
 	and broker.brokerRightClickDropdown.Dropdown.menu[3].selected())
 assert(brokerWrites.brokerLeftClick == leftWrites and brokerWrites.brokerRightClick == rightWrites,
 	"profile refresh must not persist broker click selections")
-QuestTogether.SetOption = brokerSetOption
-QuestTogether.db.profile = brokerProfile
-QuestTogether:RefreshDataBrokerWindow()
+QuestTogetherApart.SetOption = brokerSetOption
+QuestTogetherApart.db.profile = brokerProfile
+QuestTogetherApart:RefreshDataBrokerWindow()
 assert(broker.brokerLeftClickDropdown.Dropdown.text == "None" and broker.brokerRightClickDropdown.Dropdown.text == "None")
 print("Optional Data Broker native click settings and profile refresh passed")
 
-local tracker = QuestTogether.questTrackerModeDropdown
+local tracker = QuestTogetherApart.questTrackerModeDropdown
 assert(tracker)
-assert(QuestTogether:GetQuestTrackerMode() == "hover")
-QuestTogether:RefreshTrackerSettingsWindow()
+assert(QuestTogetherApart:GetQuestTrackerMode() == "hover")
+QuestTogetherApart:RefreshTrackerSettingsWindow()
 assert(tracker.Dropdown.text == "Hovered Quest")
 assert(#tracker.Dropdown.menu == 4)
 tracker.Dropdown.menu[1].func()
-assert(QuestTogether:GetQuestTrackerMode() == "hidden")
-QuestTogether:RefreshTrackerSettingsWindow()
+assert(QuestTogetherApart:GetQuestTrackerMode() == "hidden")
+QuestTogetherApart:RefreshTrackerSettingsWindow()
 assert(tracker.Dropdown.text == "Hidden")
-assert(QuestTogether:ValidateSetting("questTrackerMode", "invalid") == nil)
+assert(QuestTogetherApart:ValidateSetting("questTrackerMode", "invalid") == nil)
 for _, mode in ipairs({ "hidden", "focus", "hover", "both" }) do
-	QuestTogether.db.profile.questTrackerMode = mode
-	QuestTogether:NormalizeSettingsProfile()
-	assert(QuestTogether:GetQuestTrackerMode() == mode, "saved display choices must survive normalization")
+	QuestTogetherApart.db.profile.questTrackerMode = mode
+	QuestTogetherApart:NormalizeSettingsProfile()
+	assert(QuestTogetherApart:GetQuestTrackerMode() == mode, "saved display choices must survive normalization")
 end
 for _, value in ipairs({ false, "invalid" }) do
-	QuestTogether.db.profile.questTrackerMode = value or nil
-	assert(QuestTogether:GetQuestTrackerMode() == "hover", "missing or invalid modes fall back to hover")
-	QuestTogether:NormalizeSettingsProfile()
-	assert(QuestTogether:GetQuestTrackerMode() == "hover")
+	QuestTogetherApart.db.profile.questTrackerMode = value or nil
+	assert(QuestTogetherApart:GetQuestTrackerMode() == "hover", "missing or invalid modes fall back to hover")
+	QuestTogetherApart:NormalizeSettingsProfile()
+	assert(QuestTogetherApart:GetQuestTrackerMode() == "hover")
 end
-QuestTogether.db.profile.showQuestFocusWindow = false
-QuestTogether.db.profile.questTrackerMode = "both"
-QuestTogether:NormalizeSettingsProfile()
-assert(QuestTogether:GetQuestTrackerMode() == "hidden")
-assert(QuestTogether.db.profile.showQuestFocusWindow == nil)
-QuestTogether:SetOption("questTrackerMode", "hover")
-QuestTogether:NormalizeSettingsProfile()
-assert(QuestTogether:GetQuestTrackerMode() == "hover")
-QuestTogether:SetOption("questTrackerMode", "both")
+QuestTogetherApart.db.profile.showQuestFocusWindow = false
+QuestTogetherApart.db.profile.questTrackerMode = "both"
+QuestTogetherApart:NormalizeSettingsProfile()
+assert(QuestTogetherApart:GetQuestTrackerMode() == "hidden")
+assert(QuestTogetherApart.db.profile.showQuestFocusWindow == nil)
+QuestTogetherApart:SetOption("questTrackerMode", "hover")
+QuestTogetherApart:NormalizeSettingsProfile()
+assert(QuestTogetherApart:GetQuestTrackerMode() == "hover")
+QuestTogetherApart:SetOption("questTrackerMode", "both")
 print("Party Objective Tracker display choices, invalid values and checkbox migration passed")
 
-local hideSolo = assert(QuestTogether.trackerSettingsControls.questTrackerHideSolo)
-QuestTogether:RefreshTrackerSettingsWindow()
+local hideSolo = assert(QuestTogetherApart.trackerSettingsControls.questTrackerHideSolo)
+QuestTogetherApart:RefreshTrackerSettingsWindow()
 assert(hideSolo:GetChecked() == true, "new profiles hide POT while solo")
 hideSolo:SetChecked(false)
 hideSolo.scripts.OnClick(hideSolo)
-assert(QuestTogether:GetOption("questTrackerHideSolo") == false)
-QuestTogether:SetOption("questTrackerHideSolo", true)
-QuestTogether:RefreshTrackerSettingsWindow()
+assert(QuestTogetherApart:GetOption("questTrackerHideSolo") == false)
+QuestTogetherApart:SetOption("questTrackerHideSolo", true)
+QuestTogetherApart:RefreshTrackerSettingsWindow()
 assert(hideSolo:GetChecked() == true, "settings reflects changes from Edit Mode")
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-QuestTogether.db.profile.questTrackerHideSolo = false
-QuestTogether.trackerSettingsFrame.scripts.OnShow()
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+QuestTogetherApart.db.profile.questTrackerHideSolo = false
+QuestTogetherApart.trackerSettingsFrame.scripts.OnShow()
 assert(hideSolo:GetChecked() == false, "checkbox follows the active profile")
 print("Party Objective Tracker solo visibility uses the shared setting and refreshes across profiles")
 
-assert(QuestTogether.trackerSettingsControls.questTrackerHideBlizzardTooltip == nil)
-assert(QuestTogether.questTrackerTooltipPlacementDropdown == nil)
-QuestTogether.db.profile.questTrackerHideBlizzardTooltip = false
-QuestTogether.db.profile.questTrackerTooltipPlacement = "side"
-QuestTogether:NormalizeSettingsProfile()
-assert(QuestTogether.db.profile.questTrackerHideBlizzardTooltip == nil)
-assert(QuestTogether.db.profile.questTrackerTooltipPlacement == nil)
+assert(QuestTogetherApart.trackerSettingsControls.questTrackerHideBlizzardTooltip == nil)
+assert(QuestTogetherApart.questTrackerTooltipPlacementDropdown == nil)
+QuestTogetherApart.db.profile.questTrackerHideBlizzardTooltip = false
+QuestTogetherApart.db.profile.questTrackerTooltipPlacement = "side"
+QuestTogetherApart:NormalizeSettingsProfile()
+assert(QuestTogetherApart.db.profile.questTrackerHideBlizzardTooltip == nil)
+assert(QuestTogetherApart.db.profile.questTrackerTooltipPlacement == nil)
 print("Retired Party Objective Tracker tooltip options are removed at the profile boundary")
 
-local audio = assert(QuestTogether.audioControls)
-assert(QuestTogether.audioCategory and #audio.rows == 9)
-local audioWasEnabled = QuestTogether.isEnabled
-QuestTogether.isEnabled = true
-local supportsAudioVolume, previewAudioCue = QuestTogether.SupportsAudioVolume, QuestTogether.PreviewAudioCue
-QuestTogether.SupportsAudioVolume = function() return true end
+local audio = assert(QuestTogetherApart.audioControls)
+assert(QuestTogetherApart.audioCategory and #audio.rows == 9)
+local audioWasEnabled = QuestTogetherApart.isEnabled
+QuestTogetherApart.isEnabled = true
+local supportsAudioVolume, previewAudioCue = QuestTogetherApart.SupportsAudioVolume, QuestTogetherApart.PreviewAudioCue
+QuestTogetherApart.SupportsAudioVolume = function() return true end
 local previewed
-QuestTogether.PreviewAudioCue = function(_, key) previewed = key end
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-QuestTogether.audioFrame.scripts.OnShow()
+QuestTogetherApart.PreviewAudioCue = function(_, key) previewed = key end
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+QuestTogetherApart.audioFrame.scripts.OnShow()
 assert(audio.master:GetChecked() and not audio.muteCombat:GetChecked())
 assert(audio.volume.Slider.value == 50 and audio.volume.RightText.text == "50%")
 assert(audio.interval.Slider.value == 0.75 and audio.interval.RightText.text == "0.75 sec")
@@ -902,22 +902,22 @@ for _, row in ipairs(audio.rows) do
 	assert(row.enabled:GetChecked() == true)
 	assert(row.preview:IsEnabled() and row.volume.Slider:IsEnabled() and row.sound.Dropdown:IsEnabled(),
 		"disabled events remain configurable and can be previewed")
-	assert(#row.sound.Dropdown.menu == #QuestTogether:GetAudioSoundOptions())
+	assert(#row.sound.Dropdown.menu == #QuestTogetherApart:GetAudioSoundOptions())
 end
 local row = audio.rows[#audio.rows]
 row.enabled:SetChecked(false)
 row.enabled.scripts.OnClick(row.enabled)
 row.volume.Slider:SetValue(35)
-assert(QuestTogether:GetAudioVolume(row.cue.volumeKey) == 35)
+assert(QuestTogetherApart:GetAudioVolume(row.cue.volumeKey) == 35)
 row.sound.Dropdown.menu[2].func()
-assert(QuestTogether:GetAudioSound(row.cue.key) == QuestTogether:GetAudioSoundOptions()[2].value)
+assert(QuestTogetherApart:GetAudioSound(row.cue.key) == QuestTogetherApart:GetAudioSoundOptions()[2].value)
 row.preview.scripts.OnClick()
 assert(previewed == row.cue.key)
-QuestTogether.isEnabled = false
-QuestTogether:RefreshOptionsWindow()
+QuestTogetherApart.isEnabled = false
+QuestTogetherApart:RefreshOptionsWindow()
 assert(not row.preview:IsEnabled(), "disabling QuestTogether disables Audio previews")
-QuestTogether.isEnabled = true
-QuestTogether:RefreshOptionsWindow()
+QuestTogetherApart.isEnabled = true
+QuestTogetherApart:RefreshOptionsWindow()
 assert(row.preview:IsEnabled(), "enabling QuestTogether restores Audio previews")
 audio.master:SetChecked(false)
 audio.master.scripts.OnClick(audio.master)
@@ -925,40 +925,40 @@ assert(not row.preview:IsEnabled() and row.volume.Slider:IsEnabled())
 audio.master:SetChecked(true)
 audio.master.scripts.OnClick(audio.master)
 audio.interval.Forward.scripts.OnClick()
-assert(QuestTogether:GetOption("audioInterval") == 1 and audio.interval.RightText.text == "1.00 sec")
+assert(QuestTogetherApart:GetOption("audioInterval") == 1 and audio.interval.RightText.text == "1.00 sec")
 audio.volume.Slider:SetValue(65)
-QuestTogether.SupportsAudioVolume = function() return false end
-QuestTogether:RefreshAudioWindow()
+QuestTogetherApart.SupportsAudioVolume = function() return false end
+QuestTogetherApart:RefreshAudioWindow()
 assert(audio.unavailable:IsShown() and not audio.volume.Slider:IsEnabled()
 	and not audio.volume.Back:IsEnabled() and not audio.volume.Forward:IsEnabled())
 assert(not row.volume.Slider:IsEnabled() and not row.preview:IsEnabled(), "unavailable playback disables preview and volume controls")
 audio.volume.Slider:SetValue(25)
-assert(QuestTogether:GetAudioVolume("audioVolume") == 65, "unavailable volume controls cannot persist changes")
-QuestTogether.SupportsAudioVolume = function() return true end
-QuestTogether:RefreshAudioWindow()
+assert(QuestTogetherApart:GetAudioVolume("audioVolume") == 65, "unavailable volume controls cannot persist changes")
+QuestTogetherApart.SupportsAudioVolume = function() return true end
+QuestTogetherApart:RefreshAudioWindow()
 assert(audio.volume.Slider.value == 65 and not audio.unavailable:IsShown())
-QuestTogether:SetOption("windowScale", 120)
+QuestTogetherApart:SetOption("windowScale", 120)
 audio.reset.scripts.OnClick()
-assert(QuestTogether:GetOption("windowScale") == 120, "audio reset leaves other settings alone")
+assert(QuestTogetherApart:GetOption("windowScale") == 120, "audio reset leaves other settings alone")
 assert(audio.volume.Slider.value == 50 and audio.interval.Slider.value == 0.75)
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-QuestTogether.db.profile.audioEnabled = false
-QuestTogether.db.profile.audioVolume = 80
-QuestTogether.db.profile[row.cue.volumeKey] = 45
-QuestTogether.audioFrame.scripts.OnShow()
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+QuestTogetherApart.db.profile.audioEnabled = false
+QuestTogetherApart.db.profile.audioVolume = 80
+QuestTogetherApart.db.profile[row.cue.volumeKey] = 45
+QuestTogetherApart.audioFrame.scripts.OnShow()
 assert(not audio.master:GetChecked() and audio.volume.Slider.value == 80 and row.volume.Slider.value == 45)
 assert(not row.preview:IsEnabled(), "audio controls follow the active profile")
 assert(audio.content:GetHeight() > audio.scroll:GetHeight(), "all cue controls remain in scrollable settings content")
-QuestTogether.SupportsAudioVolume, QuestTogether.PreviewAudioCue = supportsAudioVolume, previewAudioCue
-QuestTogether.isEnabled = audioWasEnabled
+QuestTogetherApart.SupportsAudioVolume, QuestTogetherApart.PreviewAudioCue = supportsAudioVolume, previewAudioCue
+QuestTogetherApart.isEnabled = audioWasEnabled
 print("Audio settings use native controls, respect volume support and master previews, and preserve unrelated preferences")
 
 -- Exercise actual owned preview constructors and their refresh path. No native
 -- nameplate templates, live unit frames, or shared client tables are involved.
-local originalCVar, originalRegional, originalLevel = QuestTogether.API.GetCVar,
-	QuestTogether.API.RegionalUniqueNamesEnabled, QuestTogether.API.UnitLevel
-local previewProfile = QuestTogether.db.profile
-QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
+local originalCVar, originalRegional, originalLevel = QuestTogetherApart.API.GetCVar,
+	QuestTogetherApart.API.RegionalUniqueNamesEnabled, QuestTogetherApart.API.UnitLevel
+local previewProfile = QuestTogetherApart.db.profile
+QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
 local foreverPreview, previewCVarReads = true, 0
 local thinStyle = Enum and Enum.NamePlateStyle and Enum.NamePlateStyle.Thin or 1
 local modernStyle = Enum and Enum.NamePlateStyle and Enum.NamePlateStyle.Modern or 0
@@ -968,21 +968,21 @@ local previewCVars = {
 	nameplateInfoDisplay = 3,
 	nameplateShowOnlyNameForFriendlyPlayerUnits = 0,
 }
-QuestTogether.API.GetCVar = function(key)
+QuestTogetherApart.API.GetCVar = function(key)
 	previewCVarReads = previewCVarReads + 1
 	if previewCVars[key] ~= nil then return tostring(previewCVars[key]) end
 	return originalCVar and originalCVar(key)
 end
-QuestTogether.API.RegionalUniqueNamesEnabled = function() return foreverPreview end
-QuestTogether.API.UnitLevel = function(unit) assert(unit == "player"); return 31 end
-local playerPreview, questPreview = QuestTogether.playerPlateControls, QuestTogether.questPlateControls
-local playerSettings, questSettings = QuestTogether.playerPlatesFrame, QuestTogether.questPlatesFrame
+QuestTogetherApart.API.RegionalUniqueNamesEnabled = function() return foreverPreview end
+QuestTogetherApart.API.UnitLevel = function(unit) assert(unit == "player"); return 31 end
+local playerPreview, questPreview = QuestTogetherApart.playerPlateControls, QuestTogetherApart.questPlateControls
+local playerSettings, questSettings = QuestTogetherApart.playerPlatesFrame, QuestTogetherApart.questPlatesFrame
 assert(playerPreview and questPreview and playerSettings and questSettings)
 local namesOnlyNotice = assert(playerPreview.namesOnlyNotice)
 assert(not questPreview.namesOnlyNotice, "the names-only explanation belongs only on Player Plates")
 local function RefreshPlatePreviews()
-	QuestTogether:RefreshQuestPlatesWindow(false)
-	QuestTogether:RefreshQuestPlatesWindow(true)
+	QuestTogetherApart:RefreshQuestPlatesWindow(false)
+	QuestTogetherApart:RefreshQuestPlatesWindow(true)
 end
 local function LatestPoint(region)
 	assert(region.points and #region.points > 0, "preview region must have an anchor")
@@ -1030,7 +1030,7 @@ for _, controls in ipairs({ playerPreview, questPreview }) do
 		assert(point[4] == 5 and point[5] == anchor[3], "badge should use native health-bar offsets")
 	end
 end
-QuestTogether.API.UnitLevel = function() return 35 end
+QuestTogetherApart.API.UnitLevel = function() return 35 end
 for _, frame in ipairs({ playerSettings, questSettings }) do
 	assert(frame.events.PLAYER_LEVEL_UP, "visible previews must refresh their level sample")
 	frame.scripts.OnEvent(frame, "PLAYER_LEVEL_UP", 35)
@@ -1038,15 +1038,15 @@ end
 for _, controls in ipairs({ playerPreview, questPreview }) do
 	assert(tostring(controls.previewUnitFrame.PlayerLevelDiffFrame.playerLevelDiffText.text) == "35")
 end
-QuestTogether.API.UnitLevel = function() return nil end
+QuestTogetherApart.API.UnitLevel = function() return nil end
 RefreshPlatePreviews()
 for _, controls in ipairs({ playerPreview, questPreview }) do
 	local levelText = controls.previewUnitFrame.PlayerLevelDiffFrame.playerLevelDiffText.text
 	assert(tonumber(levelText) and tonumber(levelText) > 0, "unavailable native levels need a readable preview sample")
 end
-QuestTogether.API.UnitLevel = function() return 31 end
-QuestTogether.db.profile.nameplatePlayerIconStyle = "right"
-QuestTogether.db.profile.nameplateQuestIconStyle = "right"
+QuestTogetherApart.API.UnitLevel = function() return 31 end
+QuestTogetherApart.db.profile.nameplatePlayerIconStyle = "right"
+QuestTogetherApart.db.profile.nameplateQuestIconStyle = "right"
 RefreshPlatePreviews()
 for _, controls in ipairs({ playerPreview, questPreview }) do
 	assert(LatestPoint(controls.previewIconFrame)[2] == controls.previewUnitFrame.PlayerLevelDiffFrame,
@@ -1068,44 +1068,44 @@ assert(LatestPoint(playerPreview.playerTooltipHeader)[5] < normalTooltipY)
 local noteHeight, contentHeight = namesOnlyNotice:GetHeight(), playerPreview.content:GetHeight()
 local bodyHeight = namesOnlyNotice.body:GetStringHeight()
 namesOnlyNotice.body.GetStringHeight = function() return bodyHeight + 48 end
-QuestTogether:RefreshQuestPlatesWindow(true)
+QuestTogetherApart:RefreshQuestPlatesWindow(true)
 assert(namesOnlyNotice:GetHeight() == noteHeight + 48 and playerPreview.content:GetHeight() == contentHeight + 48,
 	"wrapped translations must grow the note and move following controls out of the way")
 namesOnlyNotice.body.GetStringHeight = nil
-local savedOpenNameplates, opens = QuestTogether.API.OpenNativeFriendlyNameplateSettings, 0
-QuestTogether.API.OpenNativeFriendlyNameplateSettings = function() opens = opens + 1; return true end
+local savedOpenNameplates, opens = QuestTogetherApart.API.OpenNativeFriendlyNameplateSettings, 0
+QuestTogetherApart.API.OpenNativeFriendlyNameplateSettings = function() opens = opens + 1; return true end
 namesOnlyNotice.settingsButton.scripts.OnClick()
 assert(opens == 1 and previewCVars.nameplateShowOnlyNameForFriendlyPlayerUnits == 1,
 	"the note's button opens native settings without changing the player's names-only choice")
 local nameOnlyLeft
 for _, style in ipairs({ "left", "right", "top", "prefix" }) do
-	QuestTogether.db.profile.nameplatePlayerIconStyle = style
-	QuestTogether:RefreshQuestPlatesWindow(true)
+	QuestTogetherApart.db.profile.nameplatePlayerIconStyle = style
+	QuestTogetherApart:RefreshQuestPlatesWindow(true)
 	local point = LatestPoint(playerPreview.previewIconFrame)
 	assert(point[2] == playerUnit.name, "every name-only position must use the same live name-layout path")
 	assert(point[1] == (style == "right" and "LEFT" or style == "top" and "BOTTOM" or "RIGHT"))
-	assert(QuestTogether:GetNameplatePlayerIconStyle() == style, "preview refresh must preserve the chosen setting")
+	assert(QuestTogetherApart:GetNameplatePlayerIconStyle() == style, "preview refresh must preserve the chosen setting")
 	if style == "left" then nameOnlyLeft = point elseif style == "prefix" then SamePoint(nameOnlyLeft, point) end
 end
 previewCVars.nameplateStyle = modernStyle
 playerSettings.scripts.OnEvent(playerSettings, "CVAR_UPDATE", "nameplateStyle", tostring(modernStyle))
 assert(playerUnit.name:GetJustifyH() == "CENTER" and not playerUnit.healthBar:IsVisible())
 previewCVars.nameplateShowOnlyNameForFriendlyPlayerUnits = 0
-local prepareHide = QuestTogether.PrepareGamepadControlHide
-QuestTogether.PrepareGamepadControlHide = function(_, control, fallback)
+local prepareHide = QuestTogetherApart.PrepareGamepadControlHide
+QuestTogetherApart.PrepareGamepadControlHide = function(_, control, fallback)
 	assert(control == namesOnlyNotice and fallback == playerPreview.nameplatePlayerIconEnabled)
 	return false
 end
 playerSettings.scripts.OnEvent(playerSettings, "CVAR_UPDATE", "nameplateShowOnlyNameForFriendlyPlayerUnits", "0")
 assert(namesOnlyNotice:IsShown(), "a selected controller control must not disappear before safe focus handoff")
-QuestTogether.PrepareGamepadControlHide = prepareHide
+QuestTogetherApart.PrepareGamepadControlHide = prepareHide
 playerSettings.scripts.OnEvent(playerSettings, "CVAR_UPDATE", "nameplateShowOnlyNameForFriendlyPlayerUnits", "0")
 assert(not namesOnlyNotice:IsShown() and playerPreview.content:GetHeight() == normalContentHeight
 	and LatestPoint(playerPreview.playerTooltipHeader)[5] == normalTooltipY,
 	"disabling names-only must remove the note and restore the compact layout")
 namesOnlyNotice.settingsButton.scripts.OnClick()
 assert(opens == 1, "a hidden settings link must not dispatch a stale click")
-QuestTogether.API.OpenNativeFriendlyNameplateSettings = savedOpenNameplates
+QuestTogetherApart.API.OpenNativeFriendlyNameplateSettings = savedOpenNameplates
 assert(playerUnit.healthBar:IsVisible() and playerUnit.PlayerLevelDiffFrame:IsVisible())
 assert(playerUnit.name:GetJustifyH() == "LEFT", "Modern keeps Blizzard's normal inside-bar name layout")
 previewCVars.nameplateInfoDisplay = 0
@@ -1117,8 +1117,8 @@ playerSettings.scripts.OnEvent(playerSettings, "CVAR_UPDATE", "nameplateInfoDisp
 assert(playerUnit.questPreviewHealthText:IsVisible() and playerUnit.name:GetWidth() < nameWithoutHealthText,
 	"inside-bar names reserve space only for visible native health text")
 assert(playerUnit.questPreviewHealthText.fontObject == "SystemFont_NamePlate_Outlined")
-QuestTogether.db.profile.nameplatePlayerIconStyle = "right"
-QuestTogether:RefreshQuestPlatesWindow(true)
+QuestTogetherApart.db.profile.nameplatePlayerIconStyle = "right"
+QuestTogetherApart:RefreshQuestPlatesWindow(true)
 assert(LatestPoint(playerPreview.previewIconFrame)[2] == playerUnit.PlayerLevelDiffFrame)
 
 -- Older saved styles can still select Classic even though Forever's current
@@ -1154,7 +1154,7 @@ for _, controls in ipairs({ playerPreview, questPreview }) do
 	assert(unit.questPreviewHealthBackground.atlas == "UI-HUD-CoolDownManager-Bar-BG"
 		and unit.questPreviewHealthBackground.texCoord[3] == 0
 		and unit.questPreviewHealthBackground.drawLayer == "BACKGROUND")
-	assert(unit.questPreviewBaseFillTexture.atlas == (QuestTogether.NAMEPLATE_HEALTH_FILL_ATLAS or "UI-HUD-CoolDownManager-Bar"))
+	assert(unit.questPreviewBaseFillTexture.atlas == (QuestTogetherApart.NAMEPLATE_HEALTH_FILL_ATLAS or "UI-HUD-CoolDownManager-Bar"))
 	assert(not unit.questPreviewClassicLevel:IsVisible() and unit.questPreviewDeselectedOverlay:IsVisible())
 	assert(unit.healthBar.allPoints == unit.HealthBarsContainer and #unit.healthBar.points == 0,
 		"returning from Classic must clear its health-bar offsets")
@@ -1197,12 +1197,12 @@ do
 		end
 		return false
 	end
-	local savedClassColor = QuestTogether.API.GetPlayerNameplatePreviewClassColor
-	QuestTogether.API.GetPlayerNameplatePreviewClassColor = function() return 0.25, 0.5, 0.75 end
+	local savedClassColor = QuestTogetherApart.API.GetPlayerNameplatePreviewClassColor
+	QuestTogetherApart.API.GetPlayerNameplatePreviewClassColor = function() return 0.25, 0.5, 0.75 end
 	previewCVars.nameplateShowFriendlyClassColor = 0
 	previewCVars.nameplateUseClassColorForFriendlyPlayerUnitNames = 0
-	QuestTogether.db.profile.nameplatePlayerIconStyle = "right"
-	QuestTogether.db.profile.nameplateQuestIconStyle = "right"
+	QuestTogetherApart.db.profile.nameplatePlayerIconStyle = "right"
+	QuestTogetherApart.db.profile.nameplateQuestIconStyle = "right"
 	-- Include a final Modern pass so stale Classic artwork is exercised too.
 	for _, style in ipairs({ 0, 1, 2, 3, 4, 5, 6, 0 }) do
 		local classic, inside, large = style == 6, style == 0 or style == 2, style == 0 or style == 2 or style == 3
@@ -1287,14 +1287,14 @@ do
 			"Retail friendly names-only must not change Quest Plates")
 		local left
 		for _, position in ipairs({ "left", "right", "top", "prefix" }) do
-			QuestTogether.db.profile.nameplatePlayerIconStyle = position
-			QuestTogether:RefreshQuestPlatesWindow(true)
+			QuestTogetherApart.db.profile.nameplatePlayerIconStyle = position
+			QuestTogetherApart:RefreshQuestPlatesWindow(true)
 			local anchor = LatestPoint(playerPreview.previewIconFrame)
 			assert(anchor[2] == playerUnit.name, "Retail names-only icon positions must use the rendered name")
 			assert(anchor[1] == (position == "right" and "LEFT" or position == "top" and "BOTTOM" or "RIGHT"))
 			if position == "left" then left = anchor elseif position == "prefix" then SamePoint(left, anchor) end
 		end
-		QuestTogether.db.profile.nameplatePlayerIconStyle = "right"
+		QuestTogetherApart.db.profile.nameplatePlayerIconStyle = "right"
 		previewCVars.nameplateShowOnlyNameForFriendlyPlayerUnits = 0
 		RefreshPlatePreviews()
 		assert(not namesOnlyNotice:IsShown() and playerUnit.healthBar:IsVisible())
@@ -1324,24 +1324,24 @@ do
 	RefreshPlatePreviews()
 	assert(playerUnit.name:IsVisible() and not playerUnit.healthBar:IsVisible())
 	ColorMatches(playerUnit.name.textColor, classColor, "names-only must retain its chosen class color")
-	QuestTogether.API.GetPlayerNameplatePreviewClassColor = function() return nil end
+	QuestTogetherApart.API.GetPlayerNameplatePreviewClassColor = function() return nil end
 	previewCVars.nameplateShowOnlyNameForFriendlyPlayerUnits = 0
 	previewCVars.nameplateShowFriendlyClassColor = 1
 	RefreshPlatePreviews()
 	ColorMatches(playerUnit.name.textColor, white, "unavailable class data must restore the normal name color")
 	ColorMatches(playerUnit.questPreviewBaseFillTexture.vertexColor, friendlyColor, "unavailable class data must restore friendly health")
-	QuestTogether.API.GetPlayerNameplatePreviewClassColor = function() return 0.25, 0.5, 0.75 end
+	QuestTogetherApart.API.GetPlayerNameplatePreviewClassColor = function() return 0.25, 0.5, 0.75 end
 	previewCVars.nameplateShowFriendlyClassColor = 0
 	previewCVars.nameplateUseClassColorForFriendlyPlayerUnitNames = 0
 	previewCVars.nameplateStyle = 5
 	RefreshPlatePreviews()
 	ColorMatches(playerUnit.name.textColor, friendlyColor, "Legacy restores native friendly reaction name coloring")
 	ColorMatches(questUnit.name.textColor, { 1, 0, 0 }, "Legacy restores native hostile reaction name coloring")
-	QuestTogether.API.GetPlayerNameplatePreviewClassColor = savedClassColor
+	QuestTogetherApart.API.GetPlayerNameplatePreviewClassColor = savedClassColor
 end
-QuestTogether.API.GetCVar, QuestTogether.API.RegionalUniqueNamesEnabled, QuestTogether.API.UnitLevel =
+QuestTogetherApart.API.GetCVar, QuestTogetherApart.API.RegionalUniqueNamesEnabled, QuestTogetherApart.API.UnitLevel =
 	originalCVar, originalRegional, originalLevel
-QuestTogether.db.profile = previewProfile
+QuestTogetherApart.db.profile = previewProfile
 RefreshPlatePreviews()
 print("Forever and Retail player/quest previews match native style, size, fonts, level artwork, health text, names-only positions and CVar lifecycle")
 
@@ -1359,28 +1359,28 @@ for _, control in ipairs(regions) do
 	end
 end
 assert(helpCount > 100)
-QuestTogether.AttachSettingsTooltip = attachTooltip
+QuestTogetherApart.AttachSettingsTooltip = attachTooltip
 print("Every settings action has explanatory hover help, including profile and utility controls")
 
 -- Exhaustive real-control binding audit. Game services are replaced only in this
 -- offline harness; all constructors, refreshers and validators remain real.
-local auditProfile = QuestTogether.db.profile
-local auditSetter, auditSetters = QuestTogether.SetOption, QuestTogether.SetOptions
+local auditProfile = QuestTogetherApart.db.profile
+local auditSetter, auditSetters = QuestTogetherApart.SetOption, QuestTogetherApart.SetOptions
 local auditWrites = {}
-local auditVolume = QuestTogether.SupportsAudioVolume
-QuestTogether.SupportsAudioVolume = function() return true end
-local auditDestination = QuestTogether.GetResolvedChatLogDestination
+local auditVolume = QuestTogetherApart.SupportsAudioVolume
+QuestTogetherApart.SupportsAudioVolume = function() return true end
+local auditDestination = QuestTogetherApart.GetResolvedChatLogDestination
 -- Native chat-window adoption has its own regression coverage; model the
 -- successful destination here so this pass can check every dropdown choice.
-QuestTogether.GetResolvedChatLogDestination = function(self) return self.db.profile.chatLogDestination end
-QuestTogether.SetOption = function(self, key, value)
+QuestTogetherApart.GetResolvedChatLogDestination = function(self) return self.db.profile.chatLogDestination end
+QuestTogetherApart.SetOption = function(self, key, value)
 	local validated = self:ValidateSetting(key, value)
 	assert(validated ~= nil, "invalid UI write: " .. tostring(key))
 	auditWrites[#auditWrites + 1] = { key, validated }
 	self.db.profile[key] = self:DeepCopy(validated)
 	return true
 end
-QuestTogether.SetOptions = function(self, values)
+QuestTogetherApart.SetOptions = function(self, values)
 	for key, value in pairs(values) do self:SetOption(key, value) end
 	return true
 end
@@ -1388,24 +1388,24 @@ local checkboxes, menus, sliders = {}, {}, {}
 for _, control in ipairs(regions) do
 	if control.qtOptionKey then checkboxes[#checkboxes + 1] = control end
 	if control.template == "SettingsDropdownWithButtonsTemplate"
-		and control ~= QuestTogether.profileControls.currentProfileDropdown
-		and control ~= QuestTogether.profileControls.copyFromProfileDropdown
-		and control ~= QuestTogether.profileControls.deleteProfileDropdown then menus[#menus + 1] = control end
+		and control ~= QuestTogetherApart.profileControls.currentProfileDropdown
+		and control ~= QuestTogetherApart.profileControls.copyFromProfileDropdown
+		and control ~= QuestTogetherApart.profileControls.deleteProfileDropdown then menus[#menus + 1] = control end
 	if control.RefreshValue then sliders[#sliders + 1] = control end
 end
 for _, invert in ipairs({ false, true }) do
-	QuestTogether.db.profile = QuestTogether:DeepCopy(QuestTogether.DEFAULTS.profile)
-	for key, value in pairs(QuestTogether.db.profile) do
-		if type(value) == "boolean" and invert then QuestTogether.db.profile[key] = not value end
+	QuestTogetherApart.db.profile = QuestTogetherApart:DeepCopy(QuestTogetherApart.DEFAULTS.profile)
+	for key, value in pairs(QuestTogetherApart.db.profile) do
+		if type(value) == "boolean" and invert then QuestTogetherApart.db.profile[key] = not value end
 	end
 	local before = #auditWrites
-	QuestTogether:RefreshOptionsWindow()
+	QuestTogetherApart:RefreshOptionsWindow()
 	for _, control in ipairs(checkboxes) do
 		local key = control.qtOptionKey
-		assert(control:GetChecked() == QuestTogether:GetOption(key), "checkbox value mismatch: " .. key)
-		control:SetChecked(not QuestTogether:GetOption(key))
+		assert(control:GetChecked() == QuestTogetherApart:GetOption(key), "checkbox value mismatch: " .. key)
+		control:SetChecked(not QuestTogetherApart:GetOption(key))
 		control.scripts.OnShow(control)
-		assert(control:GetChecked() == QuestTogether:GetOption(key), "checkbox reopen mismatch: " .. key)
+		assert(control:GetChecked() == QuestTogetherApart:GetOption(key), "checkbox reopen mismatch: " .. key)
 	end
 	assert(#auditWrites == before, "rendering saved values must not write options")
 end
@@ -1414,21 +1414,21 @@ for _, control in ipairs(checkboxes) do
 		local before = #auditWrites
 		control:SetChecked(value); control.scripts.OnClick(control)
 		assert(#auditWrites == before + 1 and auditWrites[#auditWrites][1] == control.qtOptionKey)
-		assert(QuestTogether:GetOption(control.qtOptionKey) == value and control:GetChecked() == value)
+		assert(QuestTogetherApart:GetOption(control.qtOptionKey) == value and control:GetChecked() == value)
 	end
 end
-local savedThemeAdapter = QuestTogether.API.GetDialogueUITheme
-QuestTogether.API.GetDialogueUITheme = function() return 1 end
-QuestTogether:RefreshAccessibilityWindow()
+local savedThemeAdapter = QuestTogetherApart.API.GetDialogueUITheme
+QuestTogetherApart.API.GetDialogueUITheme = function() return 1 end
+QuestTogetherApart:RefreshAccessibilityWindow()
 for _, control in ipairs(menus) do
 	for index = 1, #control.Dropdown.menu do
 		local entry = control.Dropdown.menu[index]
-		entry.func(); QuestTogether:RefreshOptionsWindow()
+		entry.func(); QuestTogetherApart:RefreshOptionsWindow()
 		assert(control.Dropdown.text == entry.text and control.Dropdown.menu[index].selected(),
-			"dropdown value mismatch: " .. control.title.text .. " / " .. entry.text .. " actual=" .. tostring(control.Dropdown.text) .. " restricted=" .. tostring(QuestTogether:IsRuntimeRestricted()))
+			"dropdown value mismatch: " .. control.title.text .. " / " .. entry.text .. " actual=" .. tostring(control.Dropdown.text) .. " restricted=" .. tostring(QuestTogetherApart:IsRuntimeRestricted()))
 	end
 end
-QuestTogether.API.GetDialogueUITheme = savedThemeAdapter
+QuestTogetherApart.API.GetDialogueUITheme = savedThemeAdapter
 for _, control in ipairs(sliders) do
 	local inner = control.Slider
 	for _, value in ipairs({ inner.minimum, inner.maximum }) do
@@ -1439,10 +1439,10 @@ for _, control in ipairs(sliders) do
 			"slider refresh must preserve zero/bounds without a write: " .. control.title.text)
 	end
 end
-QuestTogether.db.profile = auditProfile
-QuestTogether.SetOption, QuestTogether.SetOptions = auditSetter, auditSetters
-QuestTogether.GetResolvedChatLogDestination = auditDestination
-QuestTogether.SupportsAudioVolume = auditVolume
-QuestTogether:RefreshOptionsWindow()
+QuestTogetherApart.db.profile = auditProfile
+QuestTogetherApart.SetOption, QuestTogetherApart.SetOptions = auditSetter, auditSetters
+QuestTogetherApart.GetResolvedChatLogDestination = auditDestination
+QuestTogetherApart.SupportsAudioVolume = auditVolume
+QuestTogetherApart:RefreshOptionsWindow()
 assert(#checkboxes > 45 and #menus > 15 and #sliders > 10)
 print(string.format("All settings bindings audited: %d checkboxes, %d dropdowns, %d sliders, plus color/profile controls", #checkboxes, #menus, #sliders))

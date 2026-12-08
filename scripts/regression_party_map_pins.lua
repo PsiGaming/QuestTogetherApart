@@ -1,7 +1,7 @@
 -- Private native adapters and QT-owned frames only. No live map/global writes.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
-local MEDIA = "Interface\\AddOns\\QuestTogether\\Media\\"
+local MEDIA = "Interface\\AddOns\\QuestTogetherApart\\Media\\"
 local function Row(unit, name, class, subgroup)
 	return { unit = unit, name = name, classFile = class, inSubgroup = subgroup ~= false, nativeParty = true }
 end
@@ -347,4 +347,4 @@ QT:RegisterTest("native party non-QT tooltip renders an empty body without reque
 	Equal(#a.errors, 0)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_map_pins.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_map_pins.lua")

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- See LICENSING.md for scope and preserved third-party notices.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local nativeAPI = QT.API
 local function WithNative(callback)
@@ -115,4 +115,4 @@ QT:RegisterTest("native chain membership expands progressively without inventing
 	Equal(expanded.lineID, graph.lineID); Equal(expanded.key, graph.key)
 	Equal(#expanded.edges, 0)
 end, { offline = true })
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_chain_boundaries.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_chain_boundaries.lua")

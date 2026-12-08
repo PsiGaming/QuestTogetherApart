@@ -1,6 +1,6 @@
 -- Native group identities for the world map only. These rows are presentation
 -- data, never peer observations, discovery evidence or shared coordinates.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true,
 	DEATHKNIGHT = true, SHAMAN = true, MAGE = true, WARLOCK = true, MONK = true,
 	DRUID = true, DEMONHUNTER = true, EVOKER = true }

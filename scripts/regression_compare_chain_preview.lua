@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- See LICENSING.md for scope and preserved third-party notices.
 -- All preview fixtures are private. Never replace a provider global in /qt test.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, "expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -347,4 +347,4 @@ QT:RegisterTest("chain preview preserves deferred delays and shared coalescing",
 	a:ClosePartyQuestComparePreview()
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_compare_chain_preview.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_compare_chain_preview.lua")

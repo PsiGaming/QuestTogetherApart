@@ -1,5 +1,5 @@
 -- Private buttons only. Never execute a macro or touch secure client globals.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b) assert(a == b, tostring(a) .. " ~= " .. tostring(b)) end
 local function Fixture()
 	local a = setmetatable({ isEnabled = true, valid = true }, { __index = QT })
@@ -193,4 +193,4 @@ QT:RegisterTest("target geometry callbacks cannot position an overlay after poli
 	Equal(b.shown, false)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_location_targeting.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_location_targeting.lua")

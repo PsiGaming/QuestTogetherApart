@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local Emotes = QuestTogether.FriendlyEmotes
 local Access = QuestTogether.NativeAccess
 local CanAccessForeignValue, CanAccessForeignTable = Access.Value, Access.Table

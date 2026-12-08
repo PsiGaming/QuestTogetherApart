@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 QuestTogether.NameplateServices = {}
 local Services = QuestTogether.NameplateServices
@@ -10,7 +10,7 @@ local QUEST_STATE_SETTLE_SECONDS = 1.0
 
 -- Original icon used by this addon's first nameplate implementation.
 QuestTogether.NAMEPLATE_QUEST_ICON_TEXTURE = "Interface\\OPTIONSFRAME\\UI-OptionsFrame-NewFeatureIcon"
-QuestTogether.NAMEPLATE_PLAYER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon"
+QuestTogether.NAMEPLATE_PLAYER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon"
 QuestTogether.NAMEPLATE_QUEST_ICON_ATLAS = nil
 QuestTogether.NAMEPLATE_QUEST_ICON_TEX_COORDS = nil
 QuestTogether.NAMEPLATE_QUEST_ICON_WIDTH = 21

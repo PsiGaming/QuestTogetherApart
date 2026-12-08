@@ -1,5 +1,5 @@
 -- This module runs in /qt test too: all regions and adapters are private.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local activeFixtures
 local function Register(name, callback, options)
 	QuestTogether:RegisterTest(name, function()
@@ -890,4 +890,4 @@ Register("release notes controller history parks disappearing selections and ref
 	assert(not frame:IsShown())
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_release_notes_window.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_release_notes_window.lua")

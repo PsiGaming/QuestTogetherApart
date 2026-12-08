@@ -1,5 +1,5 @@
 -- Real QT policy, private playback adapters: never invoke the live sound engine.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local function Fixture()
 	local a = setmetatable({ isEnabled = true, now = 10, plays = {}, stops = {},
@@ -220,4 +220,4 @@ QT:RegisterTest("audio defaults fill missing cues without replacing saved opt ou
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_audio.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_audio.lua")

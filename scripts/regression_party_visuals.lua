@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Pure addon-owned peers, clocks and transports. No live native API substitution.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Eq(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -25,7 +25,7 @@ local function Peer(name)
 		wire = {},
 		known = {},
 		count = 0,
-		qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = {} }),
+		qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = {} }),
 	}, { __index = QT })
 	a.API = {
 		GetTime = function()
@@ -941,4 +941,4 @@ QT:RegisterTest("party visual roster data remains usable during UI restrictions"
 	assert(a:GetPlayerPartyVisualInfo(b.name))
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_visuals.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_visuals.lua")

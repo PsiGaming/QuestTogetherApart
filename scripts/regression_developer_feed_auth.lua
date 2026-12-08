@@ -1,5 +1,5 @@
 -- Private fixtures share the production verifier without changing live APIs.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local PUBLIC_KEY = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
 local function Fixture(name, realCrypto)
 	local a = setmetatable({
@@ -223,4 +223,4 @@ QT:RegisterTest("developer feed real signatures bind action session target sende
 	assert(not called, "a signed diagnostic ping cannot authorize announcement mirroring")
 end, { offline = true })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_developer_feed_auth.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_developer_feed_auth.lua")

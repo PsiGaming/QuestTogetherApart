@@ -1,6 +1,6 @@
 -- Optional developer feed. Normal announcements retain their routes and
 -- identity; signed, consent-bound audiences also receive private snapshots.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local LEASE_SECONDS, RENEW_SECONDS, REOFFER_SECONDS = 240, 90, 10
 local LOCATION_INTERVAL_MIN, LOCATION_INTERVAL_MAX = 30, 45
 local MAX_SUBSCRIBERS, MAX_COPIES = 4, 4

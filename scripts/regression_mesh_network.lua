@@ -1,6 +1,6 @@
 -- Mesh contracts run real coordinators on independent peers. Directory rows
 -- remain untrusted addresses; accepted native sends and delivery are separate.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Count(values)
 	local n = 0
 	for _ in pairs(values or {}) do
@@ -2847,4 +2847,4 @@ QT:RegisterTest("mesh silent timeouts share exhausted history with preexisting c
 	assert(metrics.failureHistory == 1 and metrics.candidatesExhausted == 2 and metrics.candidatesCoolingDown == 0)
 end, { offline = true })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_mesh_network.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_mesh_network.lua")

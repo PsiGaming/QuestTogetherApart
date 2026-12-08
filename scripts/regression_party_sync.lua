@@ -1,6 +1,6 @@
 -- Party-owned data must outlive the windows that happen to display it. These
 -- scenarios use real coordinators, native outcomes and asynchronous delivery.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 
 local function Await(net, seconds, predicate, message)
@@ -571,4 +571,4 @@ QT:RegisterTest("unchanged party names still rebind PQL when converting to and f
 		"returning to a party must reattach PQL to the new shared cache")
 end, { offline = true })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_sync.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_sync.lua")

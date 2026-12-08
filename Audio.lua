@@ -1,6 +1,6 @@
 -- QT owns this catalog, playback policy and handles. Native sound settings and
 -- other addons' audio are untouched. No delayed notification queue is retained.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local definitions = {
 	{ key = "attention", sound = "chime", enabled = true, volume = 60, cooldown = 1, priority = 2 },
@@ -181,7 +181,7 @@ local function Play(a, key, identity, preview)
 	if sound == "selection" then play = a.API and a.API.PlayFocusClick end
 	if type(play) ~= "function" then return false end
 	a:StopQTAudio()
-	local path = sound ~= "selection" and ("Interface\\AddOns\\QuestTogether\\Media\\Audio\\" .. sound .. "\\" .. string.format("%03d", level) .. ".ogg") or nil
+	local path = sound ~= "selection" and ("Interface\\AddOns\\QuestTogetherApart\\Media\\Audio\\" .. sound .. "\\" .. string.format("%03d", level) .. ".ogg") or nil
 	local ok, accepted, handle = pcall(play, path)
 	if not ok or not a:CanAccessValue(accepted) or accepted ~= true then
 		state.counters.failed = (state.counters.failed or 0) + 1

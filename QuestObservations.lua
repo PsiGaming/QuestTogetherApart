@@ -1,7 +1,7 @@
 -- Owns native quest-log acquisition and confirmed classification history.
 -- A complete scan publishes atomically; consumers never independently re-read
 -- live classification. Event-time captures use ObserveQuestClassification.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local COMPLETION_RETENTION_SECONDS = 60
 local MAX_COMPLETION_CLASSIFICATIONS = 256
 

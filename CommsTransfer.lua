@@ -1,6 +1,6 @@
 -- Bounded, addon-owned object delivery. The runtime ticks this service; no
 -- packet owns a timer. Domains retain correlation, consent and state admission.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local MAX_OUT, MAX_IN, RESERVED = 16, 64, 16
 local MAX_BYTES, MAX_OBJECT, MAX_PARTS = 524288, 131072, 1024
 local MAX_UNSOLICITED_PER_SENDER, MAX_TOMBSTONES = 4, 128

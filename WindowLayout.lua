@@ -1,6 +1,6 @@
 -- Only QT-owned windows are registered here. Saved anchors are screen-relative;
 -- every restoration fits the current display, never the display that saved it.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local function Number(v, fallback)
 	if type(v) ~= "number" or v ~= v or math.abs(v) == math.huge then

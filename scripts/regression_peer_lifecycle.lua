@@ -1,6 +1,6 @@
 -- Real serializers, receive handlers and world-lifetime senders on private peers.
 -- Native adapters are per fixture; these tests never modify live Blizzard state.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -302,4 +302,4 @@ QT:RegisterTest("world reentry immediately republishes fresh join metadata after
 	assert(sender.geographicCommsState.latest.QJST, "same-tick reentry cannot lose staged join metadata")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_peer_lifecycle.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_peer_lifecycle.lua")

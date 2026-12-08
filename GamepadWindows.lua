@@ -1,5 +1,5 @@
 -- Explicit presentation policies for ordinary QT windows. No HUD is registered.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 function QT:GetGamepadLauncherAnchor()
     if not self.gamepadLauncherAnchor then

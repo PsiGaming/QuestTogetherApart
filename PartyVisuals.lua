@@ -1,6 +1,6 @@
 -- Party identity is advertised with paced presence. Full small-party rosters are
 -- fetched only on hover; native group state and received data stay addon-owned.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local TTL, REQUEST_TTL = 180, 60
 local function Now(a)
 	return a:SafeToNumber(a.API.GetTime and a.API.GetTime()) or 0

@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Live-safe: only addon-owned adapters and private frames are replaced.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -166,7 +166,7 @@ QT:RegisterTest(
 	function()
 		local a = Peer()
 		local logo = a.NAMEPLATE_PLAYER_ICON_TEXTURE
-		local glow = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherPartnerIcon"
+		local glow = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherPartnerIcon"
 		local function Prefix(name, expected, event, asset, kind)
 			local message =
 				a:BuildConsoleAnnouncementMessage(name, "hello", "MAGE", event or "SCAN_STATUS", asset, kind)
@@ -185,7 +185,7 @@ QT:RegisterTest(
 		Prefix(remote, glow)
 		Prefix(remote, glow, "SCAN_STATUS", logo:gsub("\\", "/"), "texture")
 		Prefix(remote, glow, "SCAN_STATUS", a.NAMEPLATE_QUEST_ICON_TEXTURE, "texture")
-		Prefix(remote, "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon", "QT_CHAT")
+		Prefix(remote, "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon", "QT_CHAT")
 		Prefix(remote, "UI-QuestIcon-TurnIn-Normal", "QUEST_COMPLETED", "UI-QuestIcon-TurnIn-Normal", "atlas")
 		Prefix(
 			remote,
@@ -249,7 +249,7 @@ QT:RegisterTest("developer and VIP chat logos follow the speaker's verified iden
 	assert(ObserveState(a, "HandleQuestPartnerStatusMessage", "QTLF", PartnerPayload(a, true), remote))
 	Prefix(remote, developerGlow)
 	Prefix(remote, developerGlow, "LOOKING_FOR_QUEST_PARTNERS")
-	Prefix(remote, "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon", "QT_CHAT")
+	Prefix(remote, "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon", "QT_CHAT")
 	Prefix(remote, "UI-QuestIcon-TurnIn-Normal", "QUEST_COMPLETED", "UI-QuestIcon-TurnIn-Normal", "atlas")
 	Prefix(remote, "Interface/GossipFrame/AvailableQuestIcon", "QUEST_ACCEPTED",
 		"Interface/GossipFrame/AvailableQuestIcon", "texture")
@@ -828,7 +828,7 @@ local function WithPlate(run)
 	state.plate, state.frame = plate, frame
 	QT.isEnabled = true
 	QT.db.profile.nameplatePlayerIconEnabled = true
-	QT.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = { [state.name] = state.now } })
+	QT.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = { [state.name] = state.now } })
 	QT.peerSnapshotState = nil
 	QT.qtPlayerIconStateByFrame = {}
 	Patch({
@@ -936,7 +936,7 @@ QT:RegisterTest("all QT communications identify players before or after their fr
 						QT.API.RegionalUniqueNamesEnabled = function()
 							return regional
 						end
-						QT.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = {} })
+						QT.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = {} })
 						QT.recentCommMessageSignatures = {}
 						QT.playerLocationState = nil
 						QT.nameplateRegisteredEvents.NAME_PLATE_UNIT_ADDED = true
@@ -1820,4 +1820,4 @@ QT:RegisterTest("partner quest titles preserve UTF-8 and framing within the addo
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_player_plates.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_player_plates.lua")

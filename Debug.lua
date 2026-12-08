@@ -1,7 +1,7 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 -- QT supplies private stores, SavedVariables migration, and domain policies.
 -- libchev owns the console, filters, commands, and test-result presentation.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local LibChev = QuestTogether.LibChev
 
 function QuestTogether:EnsureTestSuiteLoaded()
@@ -60,7 +60,7 @@ function QuestTogether:GetDebugController()
 	end
 	local owner = self
 	local controller = LibChev.NewDebugController({
-		addonName = "QuestTogether",
+		addonName = "QuestTogetherApart",
 		translate = owner.Translate,
 		failureDetails = true,
 		getLog = function()

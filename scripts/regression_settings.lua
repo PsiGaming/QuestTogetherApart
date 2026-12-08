@@ -1,5 +1,5 @@
 -- Settings transactions use private services and never touch live frames.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 QT:RegisterTest("focus suggestions preserve existing prompt opt-outs only at profile migration", function()
 	local disabled = { allowIncomingShareRequests = false }
@@ -438,4 +438,4 @@ QT:RegisterTest("own bubble conditional policy reads current native membership a
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_settings.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_settings.lua")

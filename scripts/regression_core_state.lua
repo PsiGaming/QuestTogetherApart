@@ -1,6 +1,6 @@
 -- Private-fixture regressions for quest snapshots, observation lifetimes, and
 -- waypoint work. No Blizzard globals or shared UI/API tables are replaced.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected, message)
 	assert(actual == expected, (message or "values differ") .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -1588,4 +1588,4 @@ QT:RegisterTest("PQL presenter instances cannot borrow live sessions or mutable 
 	assert(type(first.RenderPartyQuestCompare) == "function")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_core_state.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_core_state.lua")

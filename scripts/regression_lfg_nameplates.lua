@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Live-safe fixtures: only QT-owned adapters and private regions are replaced.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -155,7 +155,7 @@ local function Fixture()
 	s.plate.UnitFrame = s.unitFrame
 	QT.isEnabled = true
 	QT.db.profile.nameplatePlayerIconEnabled = true
-	QT.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = { [s.name] = 100 } })
+	QT.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = { [s.name] = 100 } })
 	QT.peerSnapshotState = nil
 	QT.recentCommMessageSignatures = {}
 	QT.nameplateRegisteredEvents.NAME_PLATE_UNIT_ADDED = true
@@ -522,4 +522,4 @@ QT:RegisterTest("unsupported native animation keeps the partner logo bright and 
 	Equal(s.invalid, 0)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_lfg_nameplates.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_lfg_nameplates.lua")

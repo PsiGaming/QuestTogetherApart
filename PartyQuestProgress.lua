@@ -1,7 +1,7 @@
 -- Party membership owns cached objective data; views only own subscriptions.
 -- Incoming events are applied before display filters. Paced snapshots warm the
 -- cache and repair missed updates even when neither quest view is open.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local progress = { QUEST_PROGRESS = true, WORLD_QUEST_PROGRESS = true, BONUS_OBJECTIVE_PROGRESS = true }
 local completed = { QUEST_COMPLETED = true, WORLD_QUEST_COMPLETED = true, BONUS_OBJECTIVE_COMPLETED = true }
 local function Now(a)

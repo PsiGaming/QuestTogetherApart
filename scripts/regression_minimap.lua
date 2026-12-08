@@ -1,5 +1,5 @@
 -- Private fixtures only: this module also runs inside a live /qt test session.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local activeFrames
 local function Register(name, callback)
 	QuestTogether:RegisterTest(name, function()
@@ -401,7 +401,7 @@ Register(
 		Equal(#a.frames, 2)
 		local button = a.minimapButton
 		assert(button.shown and button.parent == a.anchor)
-		Equal(button.textures[1].texture, "Interface\\AddOns\\QuestTogether\\Media\\MinimapButton")
+		Equal(button.textures[1].texture, "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapButton")
 		Equal(a.anchor.layouts, 0)
 		Equal(next(a.anchor.scripts), nil)
 		Equal(button.clicks[1], "LeftButtonUp")
@@ -752,7 +752,7 @@ Register(
 		Equal(refreshed, 1)
 		Equal(#a.messages, 1)
 		assert(a.messages[1]:find("Settings > General > Show minimap icon", 1, true))
-		assert(a.messages[1]:find("/qt options", 1, true))
+		assert(a.messages[1]:find("/qta options", 1, true))
 		-- Restoring through the same option used by the settings checkbox reuses the button.
 		assert(a:SetOption("showMinimapButton", true))
 		assert(a.minimapButton.shown)
@@ -1131,7 +1131,7 @@ Register("minimap VIP logo follows activation cosmetics and restriction recovery
 	local normal = icon.texture
 	a.vipActive = true
 	a:RefreshMinimapIdentityIcon()
-	local vip = "Interface\\AddOns\\QuestTogether\\Media\\MinimapVIPButton"
+	local vip = "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapVIPButton"
 	Equal(icon.texture, vip)
 	Equal(a.minimapButton.highlight, vip .. "Highlight")
 	a:SetOption("lookingForQuestPartners", true)
@@ -1144,7 +1144,7 @@ Register("minimap VIP logo follows activation cosmetics and restriction recovery
 	Equal(icon.texture, vip)
 	a.developerActive = true
 	a:RefreshMinimapIdentityIcon()
-	local developer = "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton"
+	local developer = "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton"
 	Equal(icon.texture, developer)
 	Equal(a.minimapButton.highlight, developer .. "Highlight")
 	Equal(a.minimapButton.qtRingGlow.texture, developer .. "Glow")
@@ -1170,7 +1170,7 @@ Register("minimap developer identity does not depend on a readable character nam
 	a.SignDeveloperRequest = function() error("painting a local icon must not sign") end
 	function a:GetPlayerFullName() error("local developer icon must not query a name") end
 	a:InitializeMinimapLauncher()
-	Equal(a.minimapButton.qtLogoTexture.texture, "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton")
+	Equal(a.minimapButton.qtLogoTexture.texture, "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton")
 end)
 
 Register("minimap identity refreshes after late companion load and defers restricted repaint", function()
@@ -1192,7 +1192,7 @@ Register("minimap identity refreshes after late companion load and defers restri
 	Equal(icon.texture, normal)
 	a.blocked = false
 	events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-	Equal(icon.texture, "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton")
+	Equal(icon.texture, "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton")
 	layouts = a.minimapButton.layouts
 	a.isLocalDeveloper = false
 	events.scripts.OnEvent(events, "UNIT_NAME_UPDATE", "player")
@@ -1200,7 +1200,7 @@ Register("minimap identity refreshes after late companion load and defers restri
 	Equal(a.minimapButton.layouts, layouts) -- Identity-only events preserve dragging/layout.
 	a.isLocalDeveloper = true
 	events.scripts.OnEvent(events, "ADDON_LOADED", "QuestTogetherDev")
-	Equal(icon.texture, "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton")
+	Equal(icon.texture, "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton")
 end)
 
 Register("minimap installs recovery events before its anchor becomes available", function()
@@ -1212,7 +1212,7 @@ Register("minimap installs recovery events before its anchor becomes available",
 	a.anchor, a.developerActive = anchor, true
 	a.minimapLauncherFrame.scripts.OnEvent(nil, "PLAYER_ENTERING_WORLD")
 	assert(a.minimapButton.shown)
-	Equal(a.minimapButton.qtLogoTexture.texture, "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton")
+	Equal(a.minimapButton.qtLogoTexture.texture, "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton")
 end)
 
 Register("minimap developer identity survives both loading screen event orders", function()
@@ -1237,7 +1237,7 @@ Register("minimap developer identity survives both loading screen event orders",
 		local function LauncherEvent() a.minimapLauncherFrame.scripts.OnEvent(nil, "PLAYER_ENTERING_WORLD") end
 		if launcherFirst then LauncherEvent(); a:PLAYER_ENTERING_WORLD()
 		else a:PLAYER_ENTERING_WORLD(); LauncherEvent() end
-		local developer = "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton"
+		local developer = "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton"
 		Equal(a.minimapButton.qtLogoTexture.texture, developer)
 		Equal(a.brokerTexture, developer)
 		assert(a:IsDeveloperAnnouncementReceiver())
@@ -1252,4 +1252,4 @@ Register("minimap developer identity survives both loading screen event orders",
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_minimap.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_minimap.lua")

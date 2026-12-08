@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- See LICENSING.md for scope and preserved third-party notices.
 -- Contract-level UI fixtures use prepared rows only: no provider or engine input.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	if actual ~= expected then error("expected " .. tostring(expected) .. ", got " .. tostring(actual), 2) end
 end
@@ -680,7 +680,7 @@ end)
 
 QT:RegisterTest("chain UI toggle labels follow expansion and stale menu actions cannot reverse later choices", function()
 	local a, frame = Open(false)
-	Equal(Row(frame, "quest:1").chainIcon.texture, "Interface\\AddOns\\QuestTogether\\Media\\QuestChain.tga")
+	Equal(Row(frame, "quest:1").chainIcon.texture, "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestChain.tga")
 	local function Menu()
 		local row, actions = assert(Row(frame, "quest:1")), {}
 		a:PopulatePartyQuestContextMenu(frame, { rowId = row.data.rowId, questId = 1, data = row.data }, {
@@ -911,4 +911,4 @@ QT:RegisterTest("PQL explains missing Forever QuestieDB without replacing quests
 	Equal(a.invalidCalls, nil)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_compare_chains_ui.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_compare_chains_ui.lua")

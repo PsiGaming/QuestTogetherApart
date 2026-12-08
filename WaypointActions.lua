@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 function QuestTogether:CreateTomTomWaypoint(mapID, coordX, coordY)
 	if self:IsPartyFocusChangeLocked() then

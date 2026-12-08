@@ -1,6 +1,6 @@
 -- Party membership owns accepted quest data and background refreshes. Views
 -- subscribe to these records; opening or closing a view does not own the sync.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local REFRESH_SECONDS, MAX_QUESTS = 30, 100
 local FORCE_REFRESH_SECONDS = 5
 local lifecycle = {

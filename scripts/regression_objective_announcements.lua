@@ -1,5 +1,5 @@
 -- Local producer, real publication boundary and shared scheduler, private sinks.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 local function Equal(actual, expected, message)
 	assert(actual == expected, (message or "values differ") .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
@@ -334,4 +334,4 @@ QT:RegisterTest("manual unknown and invalid objective facts never receive guesse
 	Equal(a.objectiveAnnouncementState, nil)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_objective_announcements.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_objective_announcements.lua")

@@ -1,5 +1,5 @@
 -- Private frames and adapters only: safe in the live /qt test command.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local activeFixtures
 local function Register(name, callback, options)
 	QuestTogether:RegisterTest(name, function()
@@ -806,7 +806,7 @@ Register("remote dot and chat tooltips show fresh party size without tracked que
 		return 100, 200
 	end
 	local row = Row("Friend-Realm")
-	a.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({
+	a.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({
 		peers = { [row.name] = now },
 		peerTooltipStats = { [row.name] = { count = 12, partySize = 4, at = now } },
 	})
@@ -817,7 +817,7 @@ Register("remote dot and chat tooltips show fresh party size without tracked que
 	Equal(text:find("Tracked quests:", 1, true), nil)
 	assert(a.locationPinState.tooltipIntro.text:find("Party of 4", 1, true))
 	local chat = Frame(a, a.tooltipParent)
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm"))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm"))
 	Equal(a.chatLogPlayerTooltipState.tooltipLabel.text, text)
 	now = 280
 	a:UpdateChatLogPlayerTooltip()
@@ -911,7 +911,7 @@ Register("own chat tooltip reads live super tracking without a received peer rec
 		return 100, 100
 	end
 	local chat = Frame(a, a.tooltipParent)
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Me-Realm"))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Me-Realm"))
 	local state = a.chatLogPlayerTooltipState
 	assert(state.tooltipLabel.text:find("Tracked quest: Local quest 42", 1, true))
 	assert(state.tooltipIntro.text:find("Level 60 Human", 1, true))
@@ -967,7 +967,7 @@ Register("quest hover shows local status and objectives at the cursor and clears
 	end
 	a:InitializeChatLogPlayerTooltips()
 	local chat = Frame(a, a.tooltipParent)
-	a.enter(nil, chat, "questtogetherquest:42", "|Hquesttogetherquest:42|h[Wolf Hunt]|h")
+	a.enter(nil, chat, "questtogetherapartquest:42", "|Hquesttogetherapartquest:42|h[Wolf Hunt]|h")
 	local state = a.chatLogPlayerTooltipState
 	assert(state.tooltip.shown)
 	assert(state.tooltipTitle.text:find("Wolf Hunt", 1, true))
@@ -991,27 +991,27 @@ Register("quest hover shows local status and objectives at the cursor and clears
 	a:UpdateChatLogPlayerTooltip()
 	assert(state.tooltipLabel.text:find("Your quest status: Not Started", 1, true))
 	Equal(state.tooltipLabel.text:find("Wolves", 1, true), nil)
-	a.enter(nil, chat, "questtogetherlog:Friend-Realm")
+	a.enter(nil, chat, "questtogetherapartlog:Friend-Realm")
 	Equal(state.tooltipLabel.text:find("Your quest status", 1, true), nil)
 	Equal(state.tooltipLabel.text:find("Quest ID:", 1, true), nil)
 	Equal(state.tooltipLabel.text:find("Tracked quests:", 1, true), nil)
 	assert(state.tooltipIntro.text:find("Party status unknown", 1, true))
-	a.enter(nil, chat, "questtogetherquest:42", "[Wolf Hunt]")
+	a.enter(nil, chat, "questtogetherapartquest:42", "[Wolf Hunt]")
 	a.blocked = true
 	a:UpdateChatLogPlayerTooltip()
 	Equal(state.tooltip.shown, false)
 	a.blocked = false
 	for _, link in ipairs({
 		"item:42",
-		"questtogetherquest:0",
-		"questtogetherquest:-1",
-		"questtogetherquest:abc",
-		"questtogetherquest:1.5",
-		"questtogetherquest:1e999",
+		"questtogetherapartquest:0",
+		"questtogetherapartquest:-1",
+		"questtogetherapartquest:abc",
+		"questtogetherapartquest:1.5",
+		"questtogetherapartquest:1e999",
 	}) do
 		Equal(a:ShowChatLogPlayerTooltip(chat, link), false)
 	end
-	a.enter(nil, chat, "questtogetherquest:42", "[Wolf Hunt]")
+	a.enter(nil, chat, "questtogetherapartquest:42", "[Wolf Hunt]")
 	a.leave()
 	Equal(state.tooltip.shown, false)
 	Equal(printCalls, 0)
@@ -1139,7 +1139,7 @@ Register("location hover refreshes explicit quest partner status without replaci
 	function a:GetPlayerFullName()
 		return "Me-Realm"
 	end
-	a.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({
+	a.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({
 		peers = { ["Friend-Realm"] = 100 },
 		questPartners = { ["Friend-Realm"] = { receivedAt = 100, looking = true } },
 	})
@@ -1174,7 +1174,7 @@ Register("quest partner dots gain a gold glow and return to normal on expiry or 
 	function a:GetPlayerFullName()
 		return "Me-Realm"
 	end
-	a.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = {}, questPartners = {} })
+	a.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = {}, questPartners = {} })
 	for _, surface in ipairs({ "map", "minimap" }) do
 		a.rows[surface] = { Row() }
 	end
@@ -1339,7 +1339,7 @@ Register("partner dot tooltips show localized super-tracking and clear it on new
 			return self.title
 		end
 		a.title = "Une quête |cffff0000test"
-		a.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({
+		a.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({
 			peers = {},
 			questPartners = {
 				["Friend-Realm"] = { session = "10-1234", sequence = 1, receivedAt = 100, looking = true },
@@ -1442,7 +1442,7 @@ Register("chat speaker hover reuses dot tooltip content and cleans up independen
 	a:InitializeChatLogPlayerTooltips()
 	a:InitializeChatLogPlayerTooltips()
 	Equal(registrations, 1)
-	enter(nil, chat, "questtogetherlog:Friend-Realm")
+	enter(nil, chat, "questtogetherapartlog:Friend-Realm")
 	local state = a.chatLogPlayerTooltipState
 	Equal(state.tooltipLabel.text, expected)
 	Equal(state.tooltipTitle.font, "GameFontNormalLarge")
@@ -1458,23 +1458,23 @@ Register("chat speaker hover reuses dot tooltip content and cleans up independen
 	leave()
 	assert(not state.tooltip.shown)
 	Equal(a:ShowChatLogPlayerTooltip(chat, "item:123"), false)
-	Equal(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm"), true)
+	Equal(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm"), true)
 	a.ignored = row.name
 	a:UpdateChatLogPlayerTooltip()
 	assert(not state.tooltip.shown)
 	a.ignored = nil
-	a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm")
+	a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm")
 	a.blocked = true
 	a:UpdateChatLogPlayerTooltip()
 	assert(not state.tooltip.shown)
 	a.blocked = false
-	a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm")
+	a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm")
 	chat:Hide()
 	a:UpdateChatLogPlayerTooltip()
 	assert(not state.tooltip.shown)
 	chat:Show()
 	a.isEnabled = false
-	Equal(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm"), false)
+	Equal(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm"), false)
 end)
 
 local function VisualParty(a)
@@ -1688,7 +1688,7 @@ Register("party tooltip reserves aligned QT icon slots and updates recognition o
 	function a:NormalizeMemberName(name)
 		return name
 	end
-	a.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = { ["Leader-Realm"] = 90 } })
+	a.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = { ["Leader-Realm"] = 90 } })
 	a.rows.map = { Row("Friend-Realm") }
 	a:RefreshPlayerLocationPins()
 	Pin(a, "map").frame.scripts.OnEnter()
@@ -1700,7 +1700,7 @@ Register("party tooltip reserves aligned QT icon slots and updates recognition o
 		Equal(row.label.points[1][2], rows[1].label.points[1][2])
 	end
 	local allocated = #a.regions
-	local glow = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherPartnerIcon"
+	local glow = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherPartnerIcon"
 	a.qtPlayerPresenceState.questPartners = { ["Leader-Realm"] = { looking = true, receivedAt = 99, lifetime = 10 } }
 	a:RefreshPlayerLocationPins()
 	Equal(rows[1].qtIcon.texture, glow)
@@ -1722,12 +1722,12 @@ Register("party tooltip reserves aligned QT icon slots and updates recognition o
 		return 200, 100
 	end
 	a.playerLocationState = { peers = { ["Friend-Realm"] = a.rows.map[1] } }
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm"))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm"))
 	local chatRows = a.chatLogPlayerTooltipState.partyRows
 	assert(not chatRows[1].qtIcon.shown and chatRows[2].qtIcon.shown and not chatRows[3].qtIcon.shown)
 	Equal(chatRows[2].qtIcon.texture, glow)
 	a.qtPlayerPresenceState.questPartners["Friend-Realm"].looking = false
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm"))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm"))
 	Equal(chatRows[2].qtIcon.texture, a.NAMEPLATE_PLAYER_ICON_TEXTURE)
 end)
 
@@ -1771,7 +1771,7 @@ Register("restored map evidence immediately identifies both roster members and a
 	Icons(a.locationPinState, true)
 	Pin(a, "map", 2).frame.scripts.OnLeave()
 	Pin(a, "map").frame.scripts.OnEnter()
-	assert(a:ShowChatLogPlayerTooltip(Frame(a), "questtogetherlog:Leader-Realm"))
+	assert(a:ShowChatLogPlayerTooltip(Frame(a), "questtogetherapartlog:Leader-Realm"))
 	Icons(a.chatLogPlayerTooltipState, true)
 	local requests = #a.requests
 	assert(not a:IsKnownQTPlayer("Friend-Realm") and not a:IsKnownQTPlayer("Leader-Realm"))
@@ -1922,7 +1922,7 @@ Register("client locale paints quest hover labels and local native title", funct
 	end
 	a:InitializeChatLogPlayerTooltips()
 	local chat = Frame(a, a.tooltipParent)
-	a.enter(nil, chat, "questtogetherquest:42", "|Hquesttogetherquest:42|h[Foreign title]|h")
+	a.enter(nil, chat, "questtogetherapartquest:42", "|Hquesttogetherapartquest:42|h[Foreign title]|h")
 	local state = a.chatLogPlayerTooltipState
 	assert(state.tooltip.shown)
 	assert(state.tooltipTitle.text:find("Local title " .. locale, 1, true))
@@ -1959,7 +1959,7 @@ Register(
 		end
 		Equal(#a.requests, 1)
 		local chat = Frame(a)
-		assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:Friend-Realm"))
+		assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:Friend-Realm"))
 		Equal(#a.requests, 2)
 		a.playerDetailsState.identities = {
 			[row.name] = { receivedAt = 100, level = 42, classFile = "MAGE", race = "Dwarf", faction = "Alliance" },
@@ -2213,7 +2213,7 @@ Register("hover interests follow visible owners across Alt Z recycled pins chat 
 	assert(original.isCurrent())
 	local chatParent = Frame(a)
 	local chat = Frame(a, chatParent)
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:" .. first.name))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:" .. first.name))
 	local chatState = a.chatLogPlayerTooltipState
 	pin.frame.scripts.OnLeave()
 	Equal(a.playerDetailsState.interests[state], nil)
@@ -2227,7 +2227,7 @@ Register("hover interests follow visible owners across Alt Z recycled pins chat 
 	a:UpdateChatLogPlayerTooltip()
 	Equal(chatState.hovered, nil)
 	chatParent:Show()
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:" .. second.name))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:" .. second.name))
 	local selected = assert(a.playerDetailsState.interests[chatState])
 	Equal(selected.name, second.name)
 	a.playerDetailsState.identities[first.name] = {
@@ -2602,7 +2602,7 @@ Register("accepted party roster from one member is reused by another hover chat 
 	assert(not other.partyOutline.shown)
 	FocusedAboveShade(a, { first, second }, { other })
 	Equal(#a.rosterWire, 1, "accepted shared roster must prevent a second roster fetch")
-	assert(a:ShowChatLogPlayerTooltip(Frame(a), "questtogetherlog:" .. leader))
+	assert(a:ShowChatLogPlayerTooltip(Frame(a), "questtogetherapartlog:" .. leader))
 	AssertTooltipParty(a.chatLogPlayerTooltipState, { leader, sender, "Remote-Realm" }, false)
 	a:HideChatLogPlayerTooltip()
 	second.frame.scripts.OnLeave()
@@ -3356,7 +3356,7 @@ Register("map and chat hidden location labels follow the viewer query and ignore
 	a:RefreshPlayerLocationPins()
 	local pin, chat = Pin(a, "map"), Frame(a, a.tooltipParent)
 	pin.frame.scripts.OnEnter()
-	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherlog:" .. row.name))
+	assert(a:ShowChatLogPlayerTooltip(chat, "questtogetherapartlog:" .. row.name))
 	local function HasLabel(state)
 		assert(not (state.tooltipLabel.text or ""):find("Location sharing is off", 1, true))
 		return (state.tooltipIntro.text or ""):find("Location sharing is off", 1, true) ~= nil
@@ -5115,4 +5115,4 @@ Register("minimap combat teardown retires the pool once and recovers without rep
 	Equal(surface.frame.hides, hides + 1)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_location_pins.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_location_pins.lua")

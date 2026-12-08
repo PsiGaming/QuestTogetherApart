@@ -1,6 +1,6 @@
 -- Binding actions reuse the same player-facing operations as menus and chat.
 -- No default keys, binding overrides, or Blizzard input state are changed.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 function QT:HandleKeybinding(action)
 	if not self.isInitialized or type(self.db) ~= "table" or type(self.db.profile) ~= "table" or self.isLoggingOut then

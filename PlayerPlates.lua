@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Plate presentation consumes player-presence evidence.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 function QT:ShouldShowQTPlayerLogoForName(name)
 	name = self:NormalizeMemberName(name)

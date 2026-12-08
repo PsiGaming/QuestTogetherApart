@@ -1,6 +1,6 @@
 -- Peer-wide transitions are explicit. Domain owners retain their own caches and
 -- decide which tombstones/intents survive a departure; rendering owns no teardown.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local retirement = {
 	"RetireMeshPeer",
 	"RetireMeshPublicationPeer",

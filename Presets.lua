@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Presets write ordinary profile options once. Runtime services never read a
 -- preset identity; the account choice only seeds newly created profiles.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local definitions = {
 	{ id = "full", scenario = L("For players who want QT's full set of shared questing tools, whether adventuring with friends or meeting nearby questers. Keep player maps, nameplate markers, the party tracker, chat updates, bubbles, sounds and celebration emotes. Open the Party Quest Log whenever you want to compare quests or help someone catch up. You choose your own quest focus; automatic leader-follow is off."), title = L("Full Adventure"), description = L("All the usual QuestTogether features. Customize any option later.") },

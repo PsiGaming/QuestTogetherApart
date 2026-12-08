@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- See LICENSING.md for scope and preserved third-party notices.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Presenter = {}
 local L = QT.Translate
 local PAGE_SIZE = 80
@@ -1109,4 +1109,4 @@ function Presenter:GetPartyQuestChainDiagnostics()
 	return result
 end
 
-_G.QuestTogether:RegisterPartyQuestPresentation(Presenter)
+_G.QuestTogetherApart:RegisterPartyQuestPresentation(Presenter)

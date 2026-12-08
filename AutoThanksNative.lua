@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Native aura provenance and directed emotes. No Blizzard state is modified.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Emotes = QT.FriendlyEmotes
 local MAX_AURAS = 256
 

@@ -1,7 +1,7 @@
 -- Immutable public mesh objects. A relay is a carrier, never an authority for
 -- another player's identity. Native origin replies authenticate ordinary data;
 -- the existing pinned-key verifiers authenticate developer/VIP proofs.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local MAX_BYTES, MAX_ENTRIES, MAX_PENDING, MAX_HASH_JOBS = 131072, 128, 32, 16
 local MAX_BODY, MAX_CANONICAL, MAX_LIFETIME = 7000, 8192, 300
 local AUTH_BATCH, AUTH_REQUESTS, AUTH_LIFETIME = 8, 8, 60

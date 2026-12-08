@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local LIFETIME = 65
 
 local function QuestID(addon, value)

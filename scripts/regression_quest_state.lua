@@ -1,6 +1,6 @@
 -- Additional live-safe regressions. These use private addon fixtures and never
 -- replace Blizzard globals, shared UI tables, or secure-adjacent API functions.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 local function AssertEqual(actual, expected, message)
 	if actual ~= expected then
@@ -1477,4 +1477,4 @@ QuestTogether:RegisterTest("combat progress callbacks retire with reset disable 
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_state.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_state.lua")

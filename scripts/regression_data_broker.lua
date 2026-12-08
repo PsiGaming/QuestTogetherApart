@@ -1,5 +1,5 @@
 -- Private registry/display fixtures only; never touch live LibStub or toolbars.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local function Fixture()
 	local a = setmetatable({ isEnabled = true, hasLoggedIn = true, isRunningTests = false,
@@ -68,7 +68,7 @@ QT:RegisterTest("data broker tolerates absent late restricted and conflicting li
 	local registry
 	other.library, registry = Library(other)
 	local foreign = { icon = "someone else" }
-	registry.QuestTogether = foreign
+	registry.QuestTogetherApart = foreign
 	Equal(other:RefreshDataBroker(), false)
 	Equal(other.library.creates, 0)
 	Equal(foreign.icon, "someone else", "never overwrite another addon's registration")
@@ -158,4 +158,4 @@ QT:RegisterTest("data broker tooltip uses only guarded public content calls and 
 	Equal(object.OnTooltipShow(tooltip), false, "third-party failures stay inside the integration")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_data_broker.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_data_broker.lua")

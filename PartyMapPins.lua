@@ -2,8 +2,8 @@
 -- neither exposed coordinates nor another party member running QT are required.
 -- This is deliberately separate from public location observations and minimap
 -- pins: it cannot publish a location or establish QT/VIP identity.
-local QT = _G.QuestTogether
-local MEDIA = "Interface\\AddOns\\QuestTogether\\Media\\"
+local QT = _G.QuestTogetherApart
+local MEDIA = "Interface\\AddOns\\QuestTogetherApart\\Media\\"
 
 local function Call(a, frame, method, ...) return a:CallOwnedUI(frame, method, ...) end
 local function ClearHover(a, state)

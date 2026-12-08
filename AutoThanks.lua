@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Native aura, heal and resurrection observations only; no network event can request an emote.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Emotes = QT.FriendlyEmotes
 local MAX_AURAS, MAX_PENDING, MAX_COOLDOWNS = 256, 4, 64
 local CASTER_COOLDOWN, GLOBAL_COOLDOWN, EXPIRY = 300, 15, 10

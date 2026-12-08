@@ -1,8 +1,8 @@
-local L = _G.QuestTogether.Translate
-local QuestTogether = _G.QuestTogether
-local ICON = "Interface\\AddOns\\QuestTogether\\Media\\MinimapButton"
-local VIP_ICON = "Interface\\AddOns\\QuestTogether\\Media\\MinimapVIPButton"
-local DEVELOPER_ICON = "Interface\\AddOns\\QuestTogether\\Media\\MinimapDeveloperButton"
+local L = _G.QuestTogetherApart.Translate
+local QuestTogether = _G.QuestTogetherApart
+local ICON = "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapButton"
+local VIP_ICON = "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapVIPButton"
+local DEVELOPER_ICON = "Interface\\AddOns\\QuestTogetherApart\\Media\\MinimapDeveloperButton"
 local DEFAULT_ANGLE = 225
 
 -- All state and scripts belong to our own frames. Minimap is only a guarded
@@ -277,7 +277,7 @@ function QuestTogether:ShowMinimapTooltip(button)
 		tooltip:SetBackdropColor(0.04, 0.05, 0.07, 0.95)
 		local title = tooltip:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		title:SetPoint("TOPLEFT", 10, -10)
-		title:SetText("QuestTogether")
+		title:SetText("QuestTogetherApart")
 		local hint = tooltip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		tooltip.qtStatus = hint
 		hint:SetPoint("TOPLEFT", 10, -28)
@@ -456,7 +456,7 @@ function QuestTogether:RefreshMinimapPartnerGlow(hidden)
 end
 
 function QuestTogether:CreateMinimapButton(anchor)
-	local button = self:CreateMinimapUIFrame("Button", "QuestTogetherMinimapButton", anchor)
+	local button = self:CreateMinimapUIFrame("Button", "QuestTogetherApartMinimapButton", anchor)
 	self.minimapButton = button
 	button:Hide()
 	button:SetSize(32, 32)

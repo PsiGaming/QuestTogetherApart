@@ -1,5 +1,5 @@
 -- Addon-owned models and transports only; native contracts stay in offline profiles.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b)
 	assert(a == b, "expected " .. tostring(b) .. ", got " .. tostring(a))
 end
@@ -1966,4 +1966,4 @@ QT:RegisterTest("combat navigation reports fresh focus without applying deferred
 	Equal(a.partyNavigationState.followToken, token)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_navigation.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_navigation.lua")

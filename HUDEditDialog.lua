@@ -1,6 +1,6 @@
 -- Shared QT-owned Edit Mode settings shell. Features own selection and saved
 -- values; this module owns scroll artwork, controls, layout and drag behavior.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local SETTING_HELP = {
 	SizeSlider = { L("Font Size"), L("Set the text size of QT progress bubbles on your screen, including bubbles over other players.") },

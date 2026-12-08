@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 
 -- Deliberately English campaign copy, independent of the client's UI language.
@@ -22,7 +22,7 @@ local ADS = {
 	"Not everyone in your group has QuestTogether? It can also send your quest updates to normal party chat so those friends can keep up. You choose which updates to announce!",
 	"Which mobs do I still need? QuestTogether can add quest icons and optional health-bar tints to quest objectives on Blizzard nameplates. Spot the mobs you need at a glance!",
 	"Spot fellow QuestTogether users in the wild! QT can add its little scroll logo beside friendly player nameplates, with a gold glow when they're looking for questing partners.",
-	"Want a chat channel with other QuestTogether players? Type /qt followed by your message. Meet other questers and talk between pulls, with QT chat logs and nearby chat bubbles!",
+	"Want a chat channel with other QuestTogether players? Type /qta followed by your message. Meet other questers and talk between pulls, with QT chat logs and nearby chat bubbles!",
 	"Like quest updates but hate burying guild chat? QuestTogether can put its logs in a separate chat tab or floating window. Keep your questing chatter where you want it!",
 	"Want party updates without all the nearby chatter? QuestTogether lets you choose Party Only, or include nearby players with an adjustable announcement range. Your questing, your pace.",
 	"Want progress updates but not every quest pickup or turn-in? QuestTogether lets you toggle announcement types individually. Keep the bits you enjoy and quiet the rest!",

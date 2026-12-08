@@ -1,6 +1,6 @@
 -- Common ordering for public metadata, requested snapshots and departures.
 -- This contains only addon-owned primitive timestamps, never private locations.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local TTL, LIMIT = 600, 1024
 local function Now(a)
 	return a:SafeToNumber(a.API.GetTime())

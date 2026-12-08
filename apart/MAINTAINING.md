@@ -1,0 +1,57 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# Maintaining QuestTogether Apart
+
+The fork follows upstream QuestTogether (`upstream` remote,
+https://github.com/AlexAllocated/QuestTogether) and keeps its own changes small:
+
+- **Names** are changed only by `apart/rename.py`, never by hand. It is
+  deterministic and idempotent: running it twice changes nothing.
+- **Our behaviour** lives in our own files (`ApartDefaults.lua`,
+  `ApartDevData.lua`, `ApartQuestie.lua`, loaded last by the `.toc`, and
+  `ApartTranslate.lua`, loaded right after `Localization.lua`), which wrap
+  upstream functions instead of editing them. `rename.py` keeps them in the `.toc`.
+- **Edits to upstream files** are few and marked `QuestTogether Apart`:
+  `Settings.lua` (the default profile is "Universal") and `Options.lua` (two
+  controls on the Developer page).
+- **Never change anything on the wire**: the `QuestTogether3` addon prefix, the
+  chat-channel names, message formats and protocol versions stay upstream's, so
+  players running the original keep working with us. The version sent to other
+  clients is the upstream base (`ApartDefaults.lua` strips `-apart.<n>`).
+
+## Updating to a new upstream release
+
+```sh
+git fetch upstream --tags
+git merge v10.x.y                 # the upstream release tag
+```
+
+Merge conflicts appear only where upstream changed a line we renamed or edited.
+For a renamed line, take upstream's side; the rename script re-applies the name.
+For our marked edits, keep ours. Then:
+
+```sh
+echo 10.x.y-apart.0 > apart/VERSION
+python3 apart/rename.py           # re-applies every rename and the .toc fields
+```
+
+Check the result: `git diff` should show only renames and our marked edits on
+top of upstream, and the wire strings above must be unchanged.
+
+## Tests (Lua 5.1 or LuaJIT, from the repository root)
+
+```sh
+lua apart/run-upstream-tests.lua  # upstream's full suite with upstream's defaults
+lua apart/test_apart.lua          # our defaults, profile, version, dev data, Questie adapter
+lua scripts/test_loader.lua       # startup and on-demand loading
+```
+
+Upstream's suite asserts upstream's default settings, so the runner skips
+`ApartDefaults.lua`. Two profile tests in `scripts/regression_core_state.lua`
+are expected to fail: after a profile is deleted, a character falls back to
+"Universal" instead of a profile named after itself.
+
+## Releasing
+
+Versions are `<upstream version>-apart.<n>`. Set `apart/VERSION`, run
+`apart/rename.py`, commit, tag `v<version>`, then `apart/build-zip.sh <version>`
+builds `QuestTogetherApart-<version>-forever.zip` for a GitHub pre-release.

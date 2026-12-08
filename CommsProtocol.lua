@@ -1,6 +1,6 @@
 -- Protocol generation 3. Only schemas declared here cross the native boundary.
 -- This is a bounded record codec, not an arbitrary Lua table serializer.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local MAX_OBJECT, MAX_FIELDS, MAX_PARTS = 131072, 64, 1024
 local catalog = {}
 local function Field(name, kind, limit, required)

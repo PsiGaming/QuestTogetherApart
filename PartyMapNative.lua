@@ -1,7 +1,7 @@
 -- Native world-map boundary. This never owns a Blizzard pin, provider table or
 -- map-pool registration. Only the authored secure-mixin appearance setter may
 -- mutate the native pin, with primitive category/field/boolean arguments.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local state = {
 	pins = setmetatable({}, { __mode = "k" }),
 	contexts = setmetatable({}, { __mode = "k" }),

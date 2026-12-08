@@ -1,5 +1,5 @@
 -- One addon-owned periodic lifetime; individual feature stores do not own the clock.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local UPDATE_INTERVAL = 0.2
 -- One owner for periodic publication. Share this tick's addon-owned location
 -- sample with nearby streams; never retain it across frames or privacy changes.

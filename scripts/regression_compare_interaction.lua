@@ -1,5 +1,5 @@
 -- Private fixture UI only: these checks are also safe in a running client.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	if actual ~= expected then error("expected " .. tostring(expected) .. ", got " .. tostring(actual)) end
 end
@@ -548,4 +548,4 @@ QT:RegisterTest("share readiness UI retires pooled tooltips and rechecks stale b
 	Equal(a.invalidCalls, nil)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_compare_interaction.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_compare_interaction.lua")

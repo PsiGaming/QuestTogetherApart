@@ -1,5 +1,5 @@
 -- A partially loaded companion must never be mistaken for a successful test run.
-local QT = assert(_G.QuestTogether)
+local QT = assert(_G.QuestTogetherApart)
 assert(QT.testSuiteLoading and type(QT.tests) == "table" and #QT.tests > 0)
 assert(type(QT.GetDebugTestOptions) == "function")
 assert(type(QT.LibChev.SelfTests) == "function" and QT.testSuiteCompletedModules["Tests.lua"])

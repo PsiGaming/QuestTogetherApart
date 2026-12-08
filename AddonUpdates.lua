@@ -1,7 +1,7 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 -- Peer-reported release discovery. Saved state is account-wide; notification
 -- suppression and broadcast pacing last only for this UI session.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local BROADCAST_INTERVAL, RETRY_INTERVAL = 300, 20
 
 local function Component(text)

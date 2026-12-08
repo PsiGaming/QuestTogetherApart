@@ -1,6 +1,6 @@
 -- Directory bootstrap and bounded public-interest routing. Directory entries
 -- and introductions are addresses, never accepted player observations.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local MAX_NEIGHBORS, MAX_CANDIDATES, MAX_PENDING = 8, 512, 3
 local RESERVATION_SECONDS, RECIPROCAL_SECONDS = 30, 120
 -- Three callers can wait through three 120s rotation turns plus a paced

@@ -1,0 +1,50 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# QuestTogether Apart
+
+An unofficial fork of [QuestTogether](https://github.com/AlexAllocated/QuestTogether)
+by Chev (Alex Ford), made for a small group of friends playing **World of Warcraft: Forever**.
+It is not affiliated with or supported by QuestTogether's author: please report
+problems with this fork here, not upstream.
+
+## How it differs from QuestTogether
+
+- **Its own addon.** Folder `QuestTogetherApart`, display name "QuestTogether Apart",
+  slash command `/qta`, its own saved settings. It can be installed next to the original.
+- **Compatible with the original.** It talks to players running QuestTogether over the
+  same protocol, so parties with them keep working. Other clients see the upstream
+  version it is based on.
+- **Quiet, party-only defaults.** Sharing audience "Party only" (no public channels, no
+  nearby-player discovery), no chat output, chat bubbles, emotes or automatic thanks,
+  no QuestTogether chat, no QT logo on other players' nameplates or tooltip line, no
+  login tips, patch notes or update prompts, no automatic controller shortcut, no
+  diagnostics shared with QuestTogether's developer, and future quest names shown in
+  quest chains. No welcome window: every option can still be changed in the settings.
+- **One shared profile.** New characters use a profile named "Universal".
+- **Questie's quest tracker.** When Questie's tracker is shown, the party tracker uses it:
+  the party panel appears beside a hovered Questie quest, snaps to Questie's tracker, and
+  party members' focus rings sit beside Questie's quest titles. Questie itself is not changed.
+- **Developer data.** Settings > Developer has "Collect developer data (QuestTogether Apart)"
+  (off by default) and "Clear collected data". With collection on, `/qta devdata` saves a
+  snapshot and `/qta devping <character>` tests an addon whisper to a friend who also collects.
+  The data stays in this addon's saved variables on your computer.
+- **Planned:** offline sync with whitelisted friends.
+
+## Installing
+
+With WowUp: Get Addons > Install from URL > `https://github.com/PsiGaming/QuestTogetherApart`.
+Releases are GitHub pre-releases named `QuestTogetherApart-<version>-forever.zip`.
+For quest chains, also install the Forever version of QuestieDB.
+
+Versions are `<upstream version>-apart.<n>`, e.g. `10.5.3-apart.0` is based on QuestTogether 10.5.3.
+
+## Licence and modifications
+
+QuestTogether Apart is licensed under the GNU General Public License, version 3 only
+(`GPL-3.0-only`), like QuestTogether since 10.0.0: see [LICENSE](LICENSE),
+[LICENSING.md](LICENSING.md) and [NOTICE](NOTICE). Bundled components keep their own licences.
+
+This is a modified version of QuestTogether 10.5.3, modified from 2026-12-08 on:
+names changed by [apart/rename.py](apart/rename.py), the new files `ApartTranslate.lua`,
+`ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `README.md` and `apart/`, and small marked edits
+to `Settings.lua` and `Options.lua`. The git history records every change; see
+[apart/MAINTAINING.md](apart/MAINTAINING.md) for how the fork is kept up to date.

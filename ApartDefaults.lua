@@ -1,0 +1,60 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+-- QuestTogether Apart: our defaults and identity. Loaded after every upstream
+-- file, before the saved settings are read, so new profiles start from these.
+local QT = _G.QuestTogetherApart
+
+-- Party-only and quiet by default: no public discovery, chat output, bubbles,
+-- emotes or upstream release prompts. Every option stays changeable in game.
+local APART_DEFAULTS = {
+	sharingAudience = "party",
+	showProgressFor = "party_only",
+	showStartupTips = false,
+	showAutomaticReleaseNotes = false,
+	showUpdateNotifications = false,
+	automaticGamepadLauncher = false,
+	announceQuestPartners = false,
+	announceToNonQTParty = false,
+	hidePartyChatReminder = true,
+	showQTChat = false,
+	showChatLogs = false,
+	showChatBubbles = false,
+	ownChatBubbleMode = "hidden",
+	emoteOnQuestCompletion = false,
+	emoteOnNearbyPlayerQuestCompletion = false,
+	emoteOnLevelUp = false,
+	emoteOnNearbyPlayerLevelUp = false,
+	autoThankBuffs = false,
+	nameplatePlayerIconEnabled = false,
+	playerTooltipIdentifierMode = "hidden",
+	audioChatEnabled = false,
+	shareDeveloperDiagnostics = false,
+	compareHideFutureQuestNames = false,
+}
+
+for key, value in pairs(APART_DEFAULTS) do
+	local definition = assert(QT.SettingDefinitions[key], "unknown setting: " .. key)
+	definition.default = value
+	QT.DEFAULTS.profile[key] = value
+end
+
+-- The .toc version is "<upstream>-apart.<n>". Other clients only ever see the
+-- upstream base version, so version checks keep working with the original.
+local FullAddonVersion = QT.GetAddonVersion
+function QT:GetApartVersion()
+	return FullAddonVersion(self)
+end
+function QT:GetAddonVersion()
+	return (FullAddonVersion(self):gsub("%-apart%.%d+$", ""))
+end
+
+-- No welcome/preset window: our defaults replace the presets on a new install.
+local InitializeDatabase = QT.InitializeDatabase
+function QT:InitializeDatabase(...)
+	local result = InitializeDatabase(self, ...)
+	local global = type(self.db) == "table" and self.db.global
+	if type(global) == "table" and global.welcomeSetupComplete == false then
+		global.welcomeSetupComplete = true
+		global.releaseNotesSeenVersion = self:GetAddonVersion()
+	end
+	return result
+end

@@ -1,6 +1,6 @@
 -- Geographic interests, directory subscriptions and publication cadence. Public
 -- data uses the whisper mesh; directory channels never carry addon payloads.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local ORDER = { "QTPR", "QTVR", "QJST", "QTLF", "QTLQ", "LOC", "QTPG", "QTCI", "QTHI" }
 local TOPICS = {}
 for _, topic in ipairs(ORDER) do

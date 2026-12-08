@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Read the same data as GameTooltip:SetQuestPartyProgress without creating or
 -- modifying a Blizzard tooltip. Native text stays separate from QT peer facts.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 function QT:CreatePartyQuestNativeAdapter(native)
 	local addon = self
 	local function Field(row, key)

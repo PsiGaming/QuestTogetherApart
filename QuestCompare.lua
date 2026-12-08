@@ -1,5 +1,5 @@
-local L = _G.QuestTogether.Translate
-local QuestTogether = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QuestTogether = _G.QuestTogetherApart
 
 local SHARE_LIFETIME = 60
 local SHARE_COOLDOWN = 5

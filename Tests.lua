@@ -2,7 +2,7 @@
 QuestTogether In-Game Test Runner
 ]]
 
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local LibChev = QuestTogether.LibChev
 
 QuestTogether.tests = QuestTogether.tests or {}
@@ -651,7 +651,7 @@ QuestTogether:RegisterTest("normal help lists user commands without developer co
 		"scan",
 		"help debug",
 	}) do
-		AssertTrue(text:find("/qt " .. command, 1, true), "normal help must include " .. command)
+		AssertTrue(text:find("/qta " .. command, 1, true), "normal help must include " .. command)
 	end
 	for _, command in ipairs({
 		"debug",
@@ -663,9 +663,9 @@ QuestTogether:RegisterTest("normal help lists user commands without developer co
 		"dump",
 		"diagnostics",
 	}) do
-		AssertFalse(text:find("/qt " .. command, 1, true), "normal help must omit " .. command)
+		AssertFalse(text:find("/qta " .. command, 1, true), "normal help must omit " .. command)
 	end
-	AssertFalse(text:find("/qtd", 1, true))
+	AssertFalse(text:find("/qtad", 1, true))
 	AssertEquals(#addon.debugCommands, 0)
 end)
 
@@ -675,8 +675,8 @@ QuestTogether:RegisterTest("help slash dispatch requires the explicit debug topi
 		addon.messages = {}
 		addon:HandleSlashCommand(command)
 		local text = table.concat(addon.messages, "\n")
-		AssertTrue(text:find("/qt options", 1, true))
-		AssertFalse(text:find("/qt devlogall", 1, true))
+		AssertTrue(text:find("/qta options", 1, true))
+		AssertFalse(text:find("/qta devlogall", 1, true))
 	end
 	AssertEquals(#addon.debugCommands, 0, "help must not be delegated to the debug command controller")
 	addon.messages = {}
@@ -691,11 +691,11 @@ QuestTogether:RegisterTest("help slash dispatch requires the explicit debug topi
 		"dump",
 		"diagnostics",
 	}) do
-		AssertTrue(text:find("/qt " .. command, 1, true), "debug help must include " .. command)
+		AssertTrue(text:find("/qta " .. command, 1, true), "debug help must include " .. command)
 	end
-	AssertFalse(text:find("/qt ping", 1, true))
-	AssertTrue(text:find("/qtd", 1, true))
-	AssertFalse(text:find("/qt options", 1, true), "debug help must show its own command list")
+	AssertFalse(text:find("/qta ping", 1, true))
+	AssertTrue(text:find("/qtad", 1, true))
+	AssertFalse(text:find("/qta options", 1, true), "debug help must show its own command list")
 	AssertEquals(#addon.debugCommands, 0, "displaying debug help must not execute debug commands")
 end)
 
@@ -1115,7 +1115,7 @@ QuestTogether:RegisterTest("isolated tests preserve live stores frames callbacks
 	local liveRuntime = QuestTogether.runtimeStateStore
 	local liveCache = QuestTogether:GetNameplateStateStore().questStateByGuid
 	local liveQueue = { "pending response" }
-	local savedVariables = _G.QuestTogetherDB
+	local savedVariables = _G.QuestTogetherApartDB
 	liveCache.sentinel = true
 	QuestTogether.eventFrame, QuestTogether.nameplateEventFrame = sentinelFrame, sentinelFrame
 	QuestTogether.deferredWorkWakeFrame, QuestTogether.deferredWorkWakeState = sentinelFrame, liveRuntime
@@ -1129,7 +1129,7 @@ QuestTogether:RegisterTest("isolated tests preserve live stores frames callbacks
 			AssertTrue(QuestTogether.runtimeStateStore ~= liveRuntime)
 			AssertTrue(QuestTogether.eventFrame ~= sentinelFrame)
 			AssertEquals(QuestTogether.deferredWorkWakeFrame, nil)
-			AssertEquals(_G.QuestTogetherDB, savedVariables)
+			AssertEquals(_G.QuestTogetherApartDB, savedVariables)
 			QuestTogether.db.profile.enabled = true
 			QuestTogether:ResetRuntimeWorkStateStore()
 			QuestTogether:DisableNameplateAugmentation()
@@ -1153,7 +1153,7 @@ QuestTogether:RegisterTest("isolated tests preserve live stores frames callbacks
 	AssertEquals(QuestTogether.deferredWorkWakeFrame, sentinelFrame)
 	AssertEquals(QuestTogether.deferredWorkWakeState, liveRuntime)
 	AssertEquals(QuestTogether.questCompareResponseQueue, liveQueue)
-	AssertEquals(_G.QuestTogetherDB, savedVariables)
+	AssertEquals(_G.QuestTogetherApartDB, savedVariables)
 	AssertEquals(QuestTogether.Print, liveMethod)
 end)
 
@@ -4559,7 +4559,7 @@ QuestTogether:RegisterTest("chat log quest status action prints local quest stat
 		announcementType = eventType
 		return printAnnouncement(self, message, sender, class, eventType, ...)
 	end
-	local questLink = "|Hquesttogetherquest:12345|h[Test Quest]|h"
+	local questLink = "|Hquesttogetherapartquest:12345|h[Test Quest]|h"
 	QuestTogether.PrintChatLogRaw = function(_, message)
 		printed[#printed + 1] = message
 	end
@@ -5034,7 +5034,7 @@ end)
 
 QuestTogether:RegisterTest("chat log quest status action falls back to clicked quest title text", function()
 	local printed = {}
-	local questLink = "|Hquesttogetherquest:28831|h[Damn You, Frostilicus]|h"
+	local questLink = "|Hquesttogetherapartquest:28831|h[Damn You, Frostilicus]|h"
 	QuestTogether.PrintChatLogRaw = function(_, message)
 		printed[#printed + 1] = message
 	end
@@ -5103,15 +5103,15 @@ QuestTogether:RegisterTest(
 		function addon:PrintConsoleAnnouncement(message)
 			printed[#printed + 1] = message
 		end
-		local questLink = "|Hquesttogetherquest:12345|h[Rude Awakening]|h"
-		local speaker = "|cffffffff|Hquesttogetherlog:Joe Bucket|h[Joe Bucket]|h|r|cffffd200: "
+		local questLink = "|Hquesttogetherapartquest:12345|h[Rude Awakening]|h"
+		local speaker = "|cffffffff|Hquesttogetherapartlog:Joe Bucket|h[Joe Bucket]|h|r|cffffd200: "
 		for _, text in ipairs({
 			"|TInterface\\GossipFrame\\AvailableQuestIcon:14|t" .. speaker .. "Quest Removed: " .. questLink .. "|r",
 			speaker .. "Quest Status: " .. questLink .. " - Not Started | Shareable: Unknown|r",
-			"|Hquesttogetherquest:12345|h[" .. speaker .. "Quest Removed: " .. questLink .. "]|h",
-			"|Hquesttogetherquest:99|h[Another Quest]|h then "
+			"|Hquesttogetherapartquest:12345|h[" .. speaker .. "Quest Removed: " .. questLink .. "]|h",
+			"|Hquesttogetherapartquest:99|h[Another Quest]|h then "
 				.. questLink
-				.. " |Hquesttogethercoord:1:10:20|h[10, 20]|h",
+				.. " |Hquesttogetherapartcoord:1:10:20|h[10, 20]|h",
 		}) do
 			root.buttons, root.dividers = {}, {}
 			local row = addon:GetChatLogQuestTooltipRow(12345, text)
@@ -5138,18 +5138,18 @@ QuestTogether:RegisterTest(
 		AssertEquals(addon:NormalizeQuestLinkTitleText("[Rude Awakening]", 12345), "Rude Awakening")
 		AssertEquals(addon:NormalizeQuestLinkTitleText("Plain Title: Part Two", 12345), "Plain Title: Part Two")
 		AssertEquals(
-			addon:NormalizeQuestLinkTitleText("|cffffd200|Hquesttogetherquest:12345|h[Title: [Part Two]]|h|r", 12345),
+			addon:NormalizeQuestLinkTitleText("|cffffd200|Hquesttogetherapartquest:12345|h[Title: [Part Two]]|h|r", 12345),
 			"Title: [Part Two]"
 		)
 		AssertEquals(
-			addon:NormalizeQuestLinkTitleText("|Hquesttogetherquest:12345|h[|cffffd200Rude Awakening|r]|h", 12345),
+			addon:NormalizeQuestLinkTitleText("|Hquesttogetherapartquest:12345|h[|cffffd200Rude Awakening|r]|h", 12345),
 			"Rude Awakening"
 		)
 		for _, text in ipairs({
-			"|Hquesttogetherquest:99|h[Other quest]|h",
-			"|Hquesttogetherlog:12345|h[Player]|h",
-			"|Hquesttogetherquest:12345|h[Unfinished]",
-			"|Hquesttogetherquest:12345|h[Unfinished] |Hquesttogetherquest:99|h[Other quest]|h",
+			"|Hquesttogetherapartquest:99|h[Other quest]|h",
+			"|Hquesttogetherapartlog:12345|h[Player]|h",
+			"|Hquesttogetherapartquest:12345|h[Unfinished]",
+			"|Hquesttogetherapartquest:12345|h[Unfinished] |Hquesttogetherapartquest:99|h[Other quest]|h",
 		}) do
 			AssertEquals(addon:NormalizeQuestLinkTitleText(text, 12345), "")
 		end
@@ -5162,7 +5162,7 @@ QuestTogether:RegisterTest(
 		function addon:GetQuestShareableStatusLabel()
 			return "Unknown"
 		end
-		local unrelated = "|Hquesttogetherquest:99|h[Other quest]|h"
+		local unrelated = "|Hquesttogetherapartquest:99|h[Other quest]|h"
 		AssertEquals(
 			addon:BuildQuestStatusMessage(12345, unrelated),
 			"Quest Status: "
@@ -5171,7 +5171,7 @@ QuestTogether:RegisterTest(
 		)
 		addon.knownTitle = "Current title"
 		AssertEquals(
-			addon:BuildQuestStatusMessage(12345, "|Hquesttogetherquest:12345|h[Old title]|h"),
+			addon:BuildQuestStatusMessage(12345, "|Hquesttogetherapartquest:12345|h[Old title]|h"),
 			"Quest Status: "
 				.. addon:BuildChatLogQuestLabel(12345, "Current title")
 				.. " - Not Started | Shareable: Unknown"
@@ -5470,7 +5470,7 @@ end)
 
 QuestTogether:RegisterTest("quest compare entry prints local status and shareable state", function()
 	local printed = {}
-	local questLink = "|Hquesttogetherquest:12345|h[Test Quest: Part Two]|h"
+	local questLink = "|Hquesttogetherapartquest:12345|h[Test Quest: Part Two]|h"
 	QuestTogether.API = CreateApiWithOverrides({
 		IsQuestFlaggedCompleted = function(questId)
 			AssertEquals(questId, 12345)
@@ -5546,7 +5546,7 @@ QuestTogether:RegisterTest("quest compare entry prints local status and shareabl
 			true
 		) ~= nil
 	)
-	local _, questLinkCount = string.gsub(printed[1].rendered, "|Hquesttogetherquest:", "")
+	local _, questLinkCount = string.gsub(printed[1].rendered, "|Hquesttogetherapartquest:", "")
 	AssertEquals(questLinkCount, 1)
 end)
 
@@ -6447,7 +6447,7 @@ QuestTogether:RegisterTest("switching chat logs back to main closes QuestTogethe
 		end,
 		GetChatWindowInfo = function(chatFrameID)
 			if chatFrameID == 3 then
-				return "QuestTogether", 18
+				return "QuestTogetherApart", 18
 			end
 			return nil
 		end,
@@ -6478,7 +6478,7 @@ QuestTogether:RegisterTest("closing QuestTogether chat window reverts chat log d
 		end,
 		GetChatWindowInfo = function(chatFrameID)
 			if chatFrameID == 3 then
-				return "QuestTogether", 18
+				return "QuestTogetherApart", 18
 			end
 			return nil
 		end,
@@ -6525,7 +6525,7 @@ QuestTogether:RegisterTest("login adopts visible QuestTogether chat window as se
 		end,
 		GetChatWindowInfo = function(chatFrameID)
 			if chatFrameID == 4 then
-				return "QuestTogether", 18
+				return "QuestTogetherApart", 18
 			end
 			return nil
 		end,
@@ -7771,7 +7771,7 @@ end)
 QuestTogether:RegisterTest(
 	"generic announcement icons use QT logo while specific icons retain their meaning",
 	function()
-		local logo = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon"
+		local logo = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon"
 		local asset, kind = QuestTogether:GetAnnouncementIconInfo("SCAN_STATUS")
 		AssertEquals(asset, logo)
 		AssertEquals(kind, "texture")
@@ -7792,9 +7792,9 @@ QuestTogether:RegisterTest(
 		AssertEquals(asset, "worldquest-icon")
 		AssertEquals(kind, "atlas")
 		asset = QuestTogether:ResolveAnnouncementDisplayIcon("QT_CHAT")
-		AssertEquals(asset, "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon")
+		AssertEquals(asset, "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon")
 		asset = QuestTogether:ResolveAnnouncementDisplayIcon("LOOKING_FOR_QUEST_PARTNERS")
-		AssertEquals(asset, "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherPartnerIcon")
+		AssertEquals(asset, "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherPartnerIcon")
 	end
 )
 
@@ -7807,4 +7807,4 @@ function QuestTogether:CreateTestPlayerPresenceState(seed)
 	return state
 end
 
-_G.QuestTogether:RecordTestModule("Tests.lua")
+_G.QuestTogetherApart:RecordTestModule("Tests.lua")

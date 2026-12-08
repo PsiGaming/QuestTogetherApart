@@ -1,6 +1,6 @@
 -- Cosmetic identity only. No developer permissions, diagnostic consent, or
 -- profile data are inferred from these certificates. Private keys never go on wire.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MAX_PEERS, MAX_JOBS, TTL = 512, 8, 300
 
@@ -57,10 +57,10 @@ local function Store(a)
 		a.vipStore = {}
 		return a.vipStore
 	end
-	if type(_G.QuestTogetherVIP) ~= "table" then
-		_G.QuestTogetherVIP = {}
+	if type(_G.QuestTogetherApartVIP) ~= "table" then
+		_G.QuestTogetherApartVIP = {}
 	end
-	a.vipStore = _G.QuestTogetherVIP
+	a.vipStore = _G.QuestTogetherApartVIP
 	return a.vipStore
 end
 local function Proof(certificate, sender, session, issued, active)

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- The setup window owns only selection and presentation. Applying a selection
 -- uses the same settings transaction as individually editing its options.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local function Ready(a, frame)
 	return not a:IsWorkBlocked("foreign_frame_mutation") and a.LibChev.CanMutateOwnedRegion(frame)

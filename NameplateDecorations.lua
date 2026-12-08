@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local Services = QuestTogether.NameplateServices
 local EnsureQuestIcon
 local ApplyQuestIconVisual

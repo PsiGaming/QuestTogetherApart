@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Presenter = {}
 local L = QT.Translate
 
@@ -306,4 +306,4 @@ function Presenter:FilterPartyQuestCompareRows(rows)
 	return result
 end
 
-_G.QuestTogether:RegisterPartyQuestPresentation(Presenter)
+_G.QuestTogetherApart:RegisterPartyQuestPresentation(Presenter)

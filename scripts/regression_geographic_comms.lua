@@ -11,7 +11,7 @@ local function ObserveState(addon, method, field, record, sender)
 	return addon[method](addon, record, sender, observation)
 end
 
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b)
 	if a ~= b then
 		error(tostring(a) .. " ~= " .. tostring(b), 2)
@@ -2458,4 +2458,4 @@ QT:RegisterTest("global baselines remain replayable until renewal without refres
 	Equal(b:GetFreshPlayerLocation(a.name), nil)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_geographic_comms.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_geographic_comms.lua")

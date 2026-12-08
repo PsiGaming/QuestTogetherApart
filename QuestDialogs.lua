@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 
 -- Request/choice identities belong to QT. Rendering or resuming the same

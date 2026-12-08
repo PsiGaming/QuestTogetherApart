@@ -1,6 +1,6 @@
 -- Production coordinators and transport, with private peers and asynchronous
 -- delivery. Cryptographic correctness is covered separately with real keys.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 local function Equal(actual, expected, detail)
 	if actual ~= expected then
@@ -758,4 +758,4 @@ QT:RegisterTest("private location feed orders snapshots across privacy changes d
 	assert(not Accept(), "late callbacks from a retired developer lifetime cannot install a dot")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_developer_announcements.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_developer_announcements.lua")

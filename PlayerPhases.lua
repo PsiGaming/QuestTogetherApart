@@ -1,6 +1,6 @@
 -- Open-world phase evidence. Explicit native results take precedence over the
 -- experimental NPC routing-key heuristic. Absence of units is NEVER a mismatch.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local TTL, TRANSIT, MAX_PEERS = 30, 5, 128
 local function Now(a)
 	return a:SafeToNumber(a.API.GetTime()) or 0

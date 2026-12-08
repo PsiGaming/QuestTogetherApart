@@ -1,5 +1,5 @@
 -- All frames and API methods below are private fixtures, safe for /qt test.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture()
 	local addon = setmetatable({ isEnabled = true, reports = {}, frames = {}, focusCalls = 0, privateTextReads = 0 }, { __index = QT })
 	function addon:IsWorkBlocked() return self.blocked == true end
@@ -194,4 +194,4 @@ QT:RegisterTest("note cursor diagnostics slash aliases stay local and bypass rem
 	assert(remoteRequests == 0 and exports == 0)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_note_cursor_diagnostics.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_note_cursor_diagnostics.lua")

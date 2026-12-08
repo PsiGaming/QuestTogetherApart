@@ -1,5 +1,5 @@
 -- Live-safe private producers, native adapters and clocks. No client globals.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -1369,4 +1369,4 @@ QT:RegisterTest("transport exhausted credit skips selection but still cancels ex
 	assert(checks > 0); Equal(#a.sent, 1); Equal(a.sent[1].wire, "waiting")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_transport_v2.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_transport_v2.lua")

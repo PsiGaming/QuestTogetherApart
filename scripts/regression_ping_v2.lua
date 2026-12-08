@@ -1,5 +1,5 @@
 -- Developer auth and public/private observation contracts use independent peers.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Eq(a, b, label)
 	assert(a == b, (label or "") .. tostring(a) .. " ~= " .. tostring(b))
 end
@@ -516,4 +516,4 @@ QT:RegisterTest(
 	{ offline = true }
 )
 
-_G.QuestTogether:RecordTestModule("scripts/regression_ping_v2.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_ping_v2.lua")

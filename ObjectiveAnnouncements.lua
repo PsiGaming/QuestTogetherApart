@@ -1,5 +1,5 @@
 -- Aggregate local progress before any output; receiver events stay immutable.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local WINDOW_SECONDS, MAX_PENDING = 0.5, 256
 local WORK_CLASS = "objective_announcement"
 local progressEvents = { QUEST_PROGRESS = true, WORLD_QUEST_PROGRESS = true, BONUS_OBJECTIVE_PROGRESS = true }

@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Private peers and adapters only; no live Blizzard globals are replaced.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -1128,4 +1128,4 @@ QT:RegisterTest("party metadata force republishes current permissions without is
 	Equal(#a.wire, 4)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_join.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_join.lua")

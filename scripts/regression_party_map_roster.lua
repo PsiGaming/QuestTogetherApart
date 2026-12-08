@@ -1,5 +1,5 @@
 -- Native identity seams only; safe for /qt test without replacing globals.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local function Fixture()
 	local a = setmetatable({ isEnabled = true, grouped = true, raid = false, count = 3,
@@ -127,4 +127,4 @@ QT:RegisterTest("party map actions reject recycled unit tokens stale group modes
 	Equal(#a:GetPartyMapRoster(), 0)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_map_roster.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_map_roster.lua")

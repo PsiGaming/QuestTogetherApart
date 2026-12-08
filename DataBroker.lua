@@ -1,6 +1,6 @@
 -- Optional toolbar integration. The display (or another addon) supplies LDB;
 -- QT neither embeds it nor declares a load dependency on it.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local actions = { pql = true, menu = true, partners = true, settings = true, none = true }
 
@@ -96,7 +96,7 @@ function QT:RefreshDataBroker()
 			local library = self:GetDataBrokerLibrary()
 			if not library or type(library.NewDataObject) ~= "function"
 				or type(library.GetDataObjectByName) ~= "function" then return false end
-			local existing = library:GetDataObjectByName("QuestTogether")
+			local existing = library:GetDataObjectByName("QuestTogetherApart")
 			if existing then
 				-- A callback may have failed after LDB installed our own candidate.
 				-- Never adopt or overwrite a similarly named third-party object.
@@ -104,7 +104,7 @@ function QT:RefreshDataBroker()
 				state.object = existing
 			else
 				local object = {
-					type = "launcher", label = L("QuestTogether"), text = text, tocname = "QuestTogether",
+					type = "launcher", label = L("QuestTogether"), text = text, tocname = "QuestTogetherApart",
 					icon = self:GetMinimapIdentityTexture(), iconR = shade, iconG = shade, iconB = shade,
 					OnClick = function(frame, button)
 						local success, result = pcall(self.HandleDataBrokerClick, self, frame, button)
@@ -116,7 +116,7 @@ function QT:RefreshDataBroker()
 					end,
 				}
 				state.candidate = object
-				state.object = library:NewDataObject("QuestTogether", object)
+				state.object = library:NewDataObject("QuestTogetherApart", object)
 				if not state.object then return false end
 			end
 			state.candidate = nil

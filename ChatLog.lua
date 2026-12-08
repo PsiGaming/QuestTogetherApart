@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local Access = QuestTogether.NativeAccess
 local SafeText = Access.Text
@@ -98,7 +98,7 @@ function QuestTogether:SetConfiguredQuestLogChatFrameID(chatFrameID)
 end
 
 function QuestTogether:FindQuestLogChatFrame()
-	local chatWindowName = self.questLogWindowName or "QuestTogether"
+	local chatWindowName = self.questLogWindowName or "QuestTogetherApart"
 	local configuredID = self:GetConfiguredQuestLogChatFrameID()
 	if configuredID and self.API.GetChatFrameByID and self.API.GetChatWindowInfo then
 		local configuredFrame = self.API.GetChatFrameByID(configuredID)
@@ -140,7 +140,7 @@ function QuestTogether:GetResolvedChatLogDestination()
 end
 
 function QuestTogether:FindVisibleQuestLogChatFrame(excludedFrame)
-	local chatWindowName = self.questLogWindowName or "QuestTogether"
+	local chatWindowName = self.questLogWindowName or "QuestTogetherApart"
 	local maxWindows = self:SafeToNumber(self.API.GetNumChatWindows and self.API.GetNumChatWindows()) or 0
 
 	for chatFrameID = 1, maxWindows do
@@ -173,7 +173,7 @@ function QuestTogether:IsQuestLogChatFrame(chatFrame)
 		return false
 	end
 
-	local expectedName = self.questLogWindowName or "QuestTogether"
+	local expectedName = self.questLogWindowName or "QuestTogetherApart"
 	local frameID = chatFrame:GetID()
 	local configuredID = self:GetConfiguredQuestLogChatFrameID()
 	if configuredID and configuredID == frameID then
@@ -365,7 +365,7 @@ function QuestTogether:EnsureQuestLogChatFrame()
 		return nil, nil
 	end
 
-	local chatFrame, chatFrameID = self.API.OpenChatWindow(self.questLogWindowName or "QuestTogether", true)
+	local chatFrame, chatFrameID = self.API.OpenChatWindow(self.questLogWindowName or "QuestTogetherApart", true)
 	if not self:CanAccessForeignFrame(chatFrame) then
 		return nil, nil
 	end

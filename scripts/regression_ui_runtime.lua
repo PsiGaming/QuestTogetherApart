@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture()
 	local a = setmetatable({ isEnabled = true, db = { profile = {} }, options = {}, runtimeStateStore = nil }, { __index = QT })
 	local clock = QT:CreateTestClock(0)
@@ -1030,4 +1030,4 @@ QT:RegisterTest("theme text keeps contrast across parchment charcoal and semanti
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_ui_runtime.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_ui_runtime.lua")

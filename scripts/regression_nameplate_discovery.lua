@@ -1,6 +1,6 @@
 -- Exercise nameplate events through the real resolver, scheduler and presenter.
 -- All API replacements and UI stand-ins are QuestTogether-owned fixtures.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected, message)
 	assert(actual == expected, (message or "values differ") .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -1564,4 +1564,4 @@ QT:RegisterTest("ordinary health and threat events respect exhausted tooltip dis
 	end)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_nameplate_discovery.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_nameplate_discovery.lua")

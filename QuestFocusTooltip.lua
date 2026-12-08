@@ -1,6 +1,6 @@
 -- Replace only the native tooltip owned by the currently hovered tracker quest.
 -- The focus window keeps its saved anchor; only its visible panel follows hover.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 local function Read(a, frame, method)
 	local getter = a:GetAccessibleFrameMember(frame, method)

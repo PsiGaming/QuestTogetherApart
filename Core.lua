@@ -4,18 +4,18 @@ local addonName, addonTable = ...
 local LibChev = assert(addonTable and addonTable.LibChev, "libchev must load before Core.lua")
 
 -- Reuse an existing global table if it already exists (for safety), otherwise use the loader table.
-local QuestTogether = _G.QuestTogether or addonTable or {}
-_G.QuestTogether = QuestTogether
+local QuestTogether = _G.QuestTogetherApart or addonTable or {}
+_G.QuestTogetherApart = QuestTogether
 QuestTogether.LibChev = LibChev
 QuestTogether.Translate = addonTable.Translate
 QuestTogether.TranslateForLocale = addonTable.TranslateForLocale
 local L = QuestTogether.Translate
 
-QuestTogether.addonName = addonName or "QuestTogether"
+QuestTogether.addonName = addonName or "QuestTogetherApart"
 QuestTogether.commPrefix = "QuestTogether3"
 QuestTogether.announcementChannelName = "QuestTogether"
 QuestTogether.retiredAnnouncementChannelName = "QuestTogetherAnnounce1"
-QuestTogether.questLogWindowName = "QuestTogether"
+QuestTogether.questLogWindowName = "QuestTogetherApart"
 QuestTogether.CHAT_BUBBLE_SIZE_MIN = 80
 QuestTogether.CHAT_BUBBLE_SIZE_MAX = 160
 QuestTogether.CHAT_BUBBLE_SIZE_STEP = 5
@@ -25,12 +25,12 @@ QuestTogether.CHAT_BUBBLE_DURATION_STEP = 0.5
 QuestTogether.ANNOUNCEMENT_NEARBY_RADIUS = 5
 QuestTogether.NEARBY_RANGE_MIN = 5
 QuestTogether.NEARBY_RANGE_MAX = 100
-QuestTogether.PLAYER_PARTNER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherPartnerIcon"
-QuestTogether.PLAYER_DEVELOPER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherDeveloperIcon"
-QuestTogether.PLAYER_VIP_ICON_TEXTURE = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherVIPIcon"
-QuestTogether.PLAYER_VIP_PARTNER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherVIPPartnerIcon"
+QuestTogether.PLAYER_PARTNER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherPartnerIcon"
+QuestTogether.PLAYER_DEVELOPER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherDeveloperIcon"
+QuestTogether.PLAYER_VIP_ICON_TEXTURE = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherVIPIcon"
+QuestTogether.PLAYER_VIP_PARTNER_ICON_TEXTURE = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherVIPPartnerIcon"
 QuestTogether.PLAYER_DEVELOPER_PARTNER_ICON_TEXTURE =
-	"Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherDeveloperPartnerIcon"
+	"Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherDeveloperPartnerIcon"
 
 -- Runtime state flags.
 QuestTogether.isInitialized = QuestTogether.isInitialized or false

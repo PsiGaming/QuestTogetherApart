@@ -1,6 +1,6 @@
 -- Read-only native tracker observation; only QT-owned pips are positioned.
 -- PartyNavigation remains the sole source of focus, consent and freshness.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local DOT_SIZE, DOT_SPACING = 12, 16
@@ -268,8 +268,8 @@ function QT:RefreshPartyQuestFocusIndicatorGeometry()
 				if pin.following ~= following or pin.follower ~= follower then
 					pin.following, pin.follower = following, follower
 					Call(self, pin.ring, "SetTexture", follower
-						and "Interface\\AddOns\\QuestTogether\\Media\\FocusFollower.tga"
-						or "Interface\\AddOns\\QuestTogether\\Media\\FocusRing.tga")
+						and "Interface\\AddOns\\QuestTogetherApart\\Media\\FocusFollower.tga"
+						or "Interface\\AddOns\\QuestTogetherApart\\Media\\FocusRing.tga")
 					-- A transient two-way follow still gets just one marker.
 					Call(self, pin.dot, following and not follower and "Show" or "Hide")
 					if pin.tooltip and Call(self, pin.tooltip, "IsShown") == true then Tooltip(self, pin) end

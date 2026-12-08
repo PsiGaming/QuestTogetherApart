@@ -5,14 +5,14 @@ local source = f:read("*a"); f:close()
 assert((loadstring or load)(assert(source:match("^(.-)local clientChecks ="))))()
 
 local metadata = {}
-for _, name in ipairs({ "QuestTogether", "QuestTogether_Tests" }) do
+for _, name in ipairs({ "QuestTogetherApart", "QuestTogetherApart_Tests" }) do
 	metadata[name] = {}
 	for line in io.lines(root .. "/" .. name .. ".toc") do
 		local key, value = line:match("^## ([^:]+):%s*(.-)%s*$")
 		if key then metadata[name][key] = value end
 	end
 end
-local expectedModules = assert(tonumber(metadata.QuestTogether_Tests["X-QT-TestModules"]))
+local expectedModules = assert(tonumber(metadata.QuestTogetherApart_Tests["X-QT-TestModules"]))
 
 local function LoadManifest(name, failure)
 	local ns, errors = {}, {}
@@ -38,9 +38,9 @@ local function LoadManifest(name, failure)
 end
 
 local function ColdStart(legacy)
-	QuestTogether, QuestTogetherDB, C_AddOns, LoadAddOn, GetAddOnMetadata = nil, nil, nil, nil, nil
-	LoadManifest("QuestTogether")
-	local q = QuestTogether
+	QuestTogetherApart, QuestTogetherApartDB, C_AddOns, LoadAddOn, GetAddOnMetadata = nil, nil, nil, nil, nil
+	LoadManifest("QuestTogetherApart")
+	local q = QuestTogetherApart
 	assert(q.tests == nil and q.CreateTestAddon == nil and q.LibChev.SelfTests == nil,
 		"ordinary startup must not compile or register tests")
 	q:InitializeDatabase()
@@ -52,12 +52,12 @@ local function ColdStart(legacy)
 	local function GetMetadata(name, field)
 		if field == "Version" then
 			if control.mode == "missingVersion" then return nil end
-			if name == "QuestTogether_Tests" and control.mode == "mismatch" then return "0.0.0" end
+			if name == "QuestTogetherApart_Tests" and control.mode == "mismatch" then return "0.0.0" end
 		end
 		return metadata[name] and metadata[name][field]
 	end
 	local function Load(name)
-		assert(name == "QuestTogether_Tests")
+		assert(name == "QuestTogetherApart_Tests")
 		control.calls = control.calls + 1
 		if control.mode == "missing" then return false, "MISSING" end
 		if control.mode == "error" then error("native refused") end

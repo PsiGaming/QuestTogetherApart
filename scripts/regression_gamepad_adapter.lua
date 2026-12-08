@@ -289,7 +289,7 @@ local function newHarness(options)
 				error("Injected transition registration failure")
 			end
 			if options.securityOnTransitions then
-				h:event("ADDON_ACTION_FORBIDDEN", "QuestTogether")
+				h:event("ADDON_ACTION_FORBIDDEN", "QuestTogetherApart")
 			end
 			h.transitions[owner] = h.transitions[owner] or {}
 		end,
@@ -360,7 +360,7 @@ local function newHarness(options)
 		call("MarkIgnoredContainer", frame)
 		if options.securityOnMark then
 			h.setupFailureMark = { writes = #h.calls, hides = h.hides, frames = #h.frames }
-			h:event("ADDON_ACTION_FORBIDDEN", "QuestTogether")
+			h:event("ADDON_ACTION_FORBIDDEN", "QuestTogetherApart")
 		end
 	end
 	local function focus(frame, keepNavigation)
@@ -419,7 +419,7 @@ local function newHarness(options)
 		manager.members[frame] = true
 		focus(frame, options.navMismatch)
 		if options.securityOnRegister then
-			h:event("ADDON_ACTION_FORBIDDEN", "QuestTogether")
+			h:event("ADDON_ACTION_FORBIDDEN", "QuestTogetherApart")
 		end
 		if options.failAfterInsert then
 			error("Injected failure after native insertion")
@@ -460,7 +460,7 @@ local function newHarness(options)
 			end
 		end
 		if options.securityOnUnregister then
-			h:event("ADDON_ACTION_FORBIDDEN", "QuestTogether")
+			h:event("ADDON_ACTION_FORBIDDEN", "QuestTogetherApart")
 		end
 		if options.hideParentAfterUnregister then
 			options.hideParentAfterUnregister = nil
@@ -477,7 +477,7 @@ local function newHarness(options)
 			call("CreatePromptedBindingFooter", frame)
 			if options.securityOnFooter then
 				h.setupFailureMark = { writes = #h.calls, hides = h.hides, frames = #h.frames }
-				h:event("ADDON_ACTION_FORBIDDEN", "QuestTogether")
+				h:event("ADDON_ACTION_FORBIDDEN", "QuestTogetherApart")
 			end
 			local footer = {
 				AddStandardSelectPrompt = noop,
@@ -889,7 +889,7 @@ do
 	local root = panel(h, "Root")
 	present(h, root)
 	root:Hide()
-	h:event("ADDON_ACTION_FORBIDDEN", "QuestTogether")
+	h:event("ADDON_ACTION_FORBIDDEN", "QuestTogetherApart")
 	failed(h, { root })
 	local h2 = newHarness()
 	local passive = panel(h2, "Passive")

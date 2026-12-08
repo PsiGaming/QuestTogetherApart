@@ -1,4 +1,4 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 --[[
 QuestTogether Task Area Subsystem
 
@@ -8,7 +8,7 @@ All other addon code should consume the resolver snapshot or the active
 world/bonus state stores exposed here.
 ]]
 
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 local function SafeText(value, fallback)
 	return QuestTogether:SafeToString(value, fallback or "")

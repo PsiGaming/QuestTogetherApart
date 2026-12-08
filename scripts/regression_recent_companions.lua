@@ -1,5 +1,5 @@
 -- Private stores and owned frame fixtures; safe in the in-game runner.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture(global)
 	local a = setmetatable({ isEnabled = true, now = 1700000000, realm = "Home Realm", namespace = "1:US:realm",
 		db = { global = global or {}, profile = {} }, partyMembers = {}, runtimeStateStore = nil }, { __index = QT })
@@ -392,4 +392,4 @@ QT:RegisterTest("recent companion gamepad selection survives sorting and pooled 
 	assert(a.selected.identity == entries[#entries].name)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_recent_companions.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_recent_companions.lua")

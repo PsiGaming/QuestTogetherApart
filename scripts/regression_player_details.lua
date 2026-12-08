@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Isolated addon peers use production codecs, request queues and dispatch.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Eq(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -946,4 +946,4 @@ QT:RegisterTest("hover details continue through unrelated native UI restrictions
 	assert(#b.out > 0, "responder should produce data despite unrelated UI state")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_player_details.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_player_details.lua")

@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local RESULT_LIFETIME = 60
 local AUDIO_DUPLICATE_WINDOW = 2

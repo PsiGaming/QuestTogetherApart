@@ -2,7 +2,7 @@
 -- See LICENSING.md for scope and preserved third-party notices.
 -- Optional provider boundary. Only composed, public QuestieDB contract-4 reads
 -- are used. See https://github.com/Questie/QuestieDB/blob/v1.1.1/docs/api.md.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local BATCH, METADATA_BATCH = 40, 8
 local RELATION_FIELDS = {
 	"preQuestGroup", "preQuestSingle", "childQuests", "inGroupWith", "exclusiveTo",

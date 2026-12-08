@@ -1,6 +1,6 @@
 -- Quest focus policy shared by live party navigation and the isolated preview.
 -- All native, persistence, notification and party access is supplied explicitly.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local Controller = {}
 Controller.__index = Controller

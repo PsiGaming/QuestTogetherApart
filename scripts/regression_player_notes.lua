@@ -1,5 +1,5 @@
 -- Private SavedVariables and frame fixtures only; safe to run in a live client.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 -- Forever's native line metrics are fractional even when GetFont returns 14.
 local NATIVE_LINE_HEIGHT = 14 + 1 / 6
 local function Fixture(global)
@@ -521,4 +521,4 @@ QT:RegisterTest("private note callbacks guard independently forbidden editor reg
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_player_notes.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_player_notes.lua")

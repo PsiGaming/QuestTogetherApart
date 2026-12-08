@@ -1,6 +1,6 @@
 -- Owns communication lifetimes, audiences and transactions. Feature modules
 -- submit records; they never reverse-engineer serialized packets for policy.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local GROUP = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 local INGRESS_PACKETS, INGRESS_BYTES, PUBLIC_PACKETS, PUBLIC_BYTES = 96, 24576, 64, 16384
 local STATE_HANDLERS = {

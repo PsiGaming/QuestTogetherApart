@@ -1,6 +1,6 @@
 -- Offline CPU benchmark. Uses the bundled hash implementation and production
 -- 16-step coroutine slices; host timing is not a live-client frame guarantee.
-QuestTogether = {}
+QuestTogetherApart = {}
 dofile("Libs/Ed25519/Ed25519.lua")
 print(_VERSION .. " nativeBit=" .. tostring(bit32 ~= nil or bit ~= nil))
 for _, size in ipairs({ 256, 1024, 8192 }) do
@@ -11,7 +11,7 @@ for _, size in ipairs({ 256, 1024, 8192 }) do
 	local started = os.clock()
 	for _ = 1, repetitions do
 		local co = coroutine.create(function()
-			return QuestTogether.Ed25519.Hash(string.rep("q", size), coroutine.yield)
+			return QuestTogetherApart.Ed25519.Hash(string.rep("q", size), coroutine.yield)
 		end)
 		local frames = 0
 		while coroutine.status(co) ~= "dead" do

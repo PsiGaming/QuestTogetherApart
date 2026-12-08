@@ -1,5 +1,5 @@
 -- Live-safe fixtures: these tests only replace fields on private addon objects.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 local function ObserveLocation(a, data, name, age, session, sequence)
 	local observation = a:CreatePeerObservation(
@@ -1670,7 +1670,7 @@ QuestTogether:RegisterTest("admitted QT chat displays once without establishing 
 	end
 	function addon:PrintConsoleAnnouncement(text, _, _, eventType, icon, kind)
 		Equal(eventType, "QT_CHAT")
-		Equal(icon, "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon")
+		Equal(icon, "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon")
 		Equal(kind, "texture")
 		self.printed[#self.printed + 1] = text
 	end
@@ -1687,7 +1687,7 @@ QuestTogether:RegisterTest("admitted QT chat displays once without establishing 
 	end
 	function addon:ShowAnnouncementBubbleOnNameplate(frame, text, eventType, icon, kind, name)
 		Equal(eventType, "QT_CHAT")
-		Equal(icon, "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon")
+		Equal(icon, "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon")
 		Equal(kind, "texture")
 		Equal(frame, plate)
 		Equal(name, "Friend-Realm")
@@ -1696,7 +1696,7 @@ QuestTogether:RegisterTest("admitted QT chat displays once without establishing 
 	function addon:ShowAnnouncementBubbleOnUnitNameplate(unit, text, eventType, icon, kind)
 		Equal(eventType, "QT_CHAT")
 		Equal(unit, "player")
-		Equal(icon, "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon")
+		Equal(icon, "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon")
 		Equal(kind, "texture")
 		bubbles[#bubbles + 1] = text
 	end
@@ -3944,7 +3944,7 @@ QuestTogether:RegisterTest("bubbletest slash rejects malformed names empty text 
 			addon:HandleSlashCommand("bubbletest " .. arguments)
 			Equal(#addon.bubbles, 0)
 			Equal(#addon.wire, 0)
-			Equal(addon.messages[#addon.messages], 'Usage without a target: /qt preview announcement "<player>" <text>')
+			Equal(addon.messages[#addon.messages], 'Usage without a target: /qta preview announcement "<player>" <text>')
 		end
 	end
 	for _, arguments in ipairs({ '"Anakin" hello there', "Anakin hello there" }) do
@@ -4021,7 +4021,7 @@ end)
 local function PartyChatFixture()
 	local addon = NewCommsFixture()
 	addon.suppressLocalAnnouncementDisplayDuringTests = false
-	addon.qtPlayerPresenceState = _G.QuestTogether:CreateTestPlayerPresenceState({ peers = {} })
+	addon.qtPlayerPresenceState = _G.QuestTogetherApart:CreateTestPlayerPresenceState({ peers = {} })
 	function addon:IsRuntimeRestrictionTypeActive()
 		return self.chatRestricted == true
 	end
@@ -5101,7 +5101,7 @@ QuestTogether:RegisterTest(
 		Equal(command, "ANN")
 		Equal(event.eventType, "LOOKING_FOR_QUEST_PARTNERS")
 		Equal(event.text, QuestTogether.Translate("Looking for questing partners") .. " :)")
-		Equal(event.iconAsset, "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon")
+		Equal(event.iconAsset, "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon")
 		local iconTag = receiver:GetAnnouncementIconChatTag(event.eventType, 14, event.iconAsset, event.iconKind)
 		assert(
 			iconTag:find("QuestTogetherPartnerIcon", 1, true),
@@ -5549,4 +5549,4 @@ QuestTogether:RegisterTest("explicit comparison refresh samples native changes b
 	Equal(a.rowReads, 4, "simultaneous foreground requests still share the refreshed capture")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_comms.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_comms.lua")

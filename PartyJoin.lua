@@ -1,5 +1,5 @@
-local L = _G.QuestTogether.Translate
-local QT = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QT = _G.QuestTogetherApart
 local LIFETIME, PEER_LIFETIME = 60, 125
 local STATUS = {
 	request = true,

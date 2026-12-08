@@ -1,6 +1,6 @@
 -- Regression cases loaded after Tests.lua. Only QuestTogether-owned
 -- methods/state are replaced; no client globals, Blizzard tables, or hooks.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected, message)
 	assert(actual == expected, (message or "values differ") .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -834,4 +834,4 @@ QT:RegisterTest("own bubble renderer and capability report share the current vis
 	Equal(#a:GetNameplateCapabilityNoticeReport().lines, 1)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_nameplates.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_nameplates.lua")

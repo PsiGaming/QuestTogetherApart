@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local Access = QuestTogether.NativeAccess
 local SafeText, SafeMatch = Access.Text, Access.Match
@@ -144,7 +144,7 @@ function QuestTogether:PopulateChatLogSpeakerMenu(rootDescription, ownerFrame, s
 		isIgnored = true
 	end
 
-	rootDescription:CreateTitle(shortName ~= "" and shortName or "QuestTogether")
+	rootDescription:CreateTitle(shortName ~= "" and shortName or "QuestTogetherApart")
 	if self:IsPlayerLookingForQuestPartners(fullName) then
 		rootDescription:CreateTitle(L("Looking for Questing Partners"))
 	end
@@ -442,7 +442,7 @@ function QuestTogether:TryInstallChatLogLinkHandler()
 			return QuestTogether:HandleChatLogCoordLink(link, text, linkData, contextData)
 		end)
 	end
-	local tipType = "questtogethertip"
+	local tipType = "questtogetheraparttip"
 	if not (LinkUtil.IsLinkHandlerRegistered and LinkUtil.IsLinkHandlerRegistered(tipType)) then
 		LinkUtil.RegisterLinkHandler(tipType, function(_, _, linkData)
 			if

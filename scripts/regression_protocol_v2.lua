@@ -1,5 +1,5 @@
 -- Private native adapters exercise the codec and coordinator with real queues.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b, message)
 	assert(a == b, (message or "values differ") .. ": " .. tostring(a) .. " ~= " .. tostring(b))
 end
@@ -846,4 +846,4 @@ QT:RegisterTest("protocol v3 identifiers survive Forever timestamps and long cli
 	assert(request.requestId:match("^dev%-2200000000%-%d+%-%d+$"))
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_protocol_v2.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_protocol_v2.lua")

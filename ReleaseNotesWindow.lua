@@ -1,7 +1,7 @@
-local L = _G.QuestTogether.Translate
-local QuestTogether = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QuestTogether = _G.QuestTogetherApart
 local LibChev = QuestTogether.LibChev
-local LOGO = "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon"
+local LOGO = "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon"
 local HEADER_HEIGHT, FOOTER_HEIGHT = 48, 40
 local ACTION_BOTTOM = QuestTogether.WINDOW_ACTION_BOTTOM
 local CONTENT_TOP, CONTENT_BOTTOM = 108, ACTION_BOTTOM + 24 + 16
@@ -753,7 +753,7 @@ local function Render(addon, notes, version, isFirstUse, preserveScroll, layoutO
 									addon,
 									screenshot,
 									"SetTexture",
-									"Interface\\AddOns\\QuestTogether\\Media\\ReleaseNotes\\" .. asset
+									"Interface\\AddOns\\QuestTogetherApart\\Media\\ReleaseNotes\\" .. asset
 								)
 								Call(addon, screenshot, "SetTexCoord", 0, imageWidth / textureWidth, 0, imageHeight / textureHeight)
 							end

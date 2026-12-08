@@ -1,5 +1,5 @@
 -- Actual owned view/model with private native seams; never touch the live HUD.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local function Fixture()
 	local a = setmetatable({
@@ -1519,4 +1519,4 @@ QT:RegisterTest("POT and PQL prioritize confirmed readiness without inferring it
 	Equal(#objectives, 3); Equal(objectives[1].current, 3)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_focus.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_focus.lua")

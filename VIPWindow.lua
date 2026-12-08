@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 
 local function Safe(a, frame)
@@ -71,7 +71,7 @@ function QT:OpenVIPWindow()
 		Label(L("Stand out with a class-colored star player marker, gold-star QT chat and minimap icons, and a VIP label on your player tooltip."))
 		frame.cosmetics = frame.content:CreateTexture(nil, "ARTWORK")
 		frame.cosmetics:SetSize(frame.contentWidth, frame.contentWidth * 420 / 800)
-		frame.cosmetics:SetTexture("Interface\\AddOns\\QuestTogether\\Media\\ReleaseNotes\\VIPCosmetics")
+		frame.cosmetics:SetTexture("Interface\\AddOns\\QuestTogetherApart\\Media\\ReleaseNotes\\VIPCosmetics")
 		frame.cosmetics:SetTexCoord(0, 800 / 1024, 0, 420 / 512)
 		Anchor(frame.cosmetics)
 		Label(L("Earn VIP"), true)

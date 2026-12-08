@@ -1,6 +1,6 @@
 -- Operations on QT-owned regions only. Foreign parents are read through the
 -- addon boundary; hide/stop teardown has a lifetime independent of enablement.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Lib = QT.LibChev
 
 function QT:CanMutateOwnedUI(region, teardown)

@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Near(a, b)
 	assert(math.abs(a - b) < 0.001, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -310,4 +310,4 @@ QT:RegisterTest("quarantined window keeps its profile transition until a later s
 	AssertDefaultLayout(frame, root)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_window_layout.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_window_layout.lua")

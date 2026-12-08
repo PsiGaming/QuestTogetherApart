@@ -1,6 +1,6 @@
 -- Observe native selection without invoking its hover scripts or changing the
 -- focused quest. POT still owns its ordinary mode, party and tooltip policy.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 function QT:InitializeGamepadTracker()
 	self:ResetGamepadTracker()

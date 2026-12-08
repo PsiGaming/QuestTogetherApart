@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local Services = QuestTogether.NameplateServices
-local NAMEPLATE_SCAN_TOOLTIP_NAME = "QuestTogetherNameplateScanTooltip"
+local NAMEPLATE_SCAN_TOOLTIP_NAME = "QuestTogetherApartNameplateScanTooltip"
 local NAMEPLATE_TOOLTIP_RETRY_MAX_ATTEMPTS = 4
 local NAMEPLATE_TOOLTIP_RETRY_DELAY_SECONDS = 0.2
 local function GetObjectiveProgressState(text)

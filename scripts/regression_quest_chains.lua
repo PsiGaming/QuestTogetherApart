@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- See LICENSING.md for scope and preserved third-party notices.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected, label)
 	assert(actual == expected, (label or "value") .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -562,4 +562,4 @@ QT:RegisterTest("contradictory documented positive requirements remain connected
 	end)
 end, { offline = true })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_chains.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_chains.lua")

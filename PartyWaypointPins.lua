@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local function Guard(a, frame) return a:CanMutateOwnedUI(frame) end
 local function Call(a, frame, method, ...) return a:CallOwnedUI(frame, method, ...) end
@@ -116,7 +116,7 @@ local function CreatePin(a, s, surface)
 	Call(a, pin.frame, "SetSize", 22, 26)
 	pin.texture = Call(a, pin.frame, "CreateTexture", nil, "ARTWORK")
 	Call(a, pin.texture, "SetAllPoints")
-	Call(a, pin.texture, "SetTexture", "Interface\\AddOns\\QuestTogether\\Media\\PartyWaypoint")
+	Call(a, pin.texture, "SetTexture", "Interface\\AddOns\\QuestTogetherApart\\Media\\PartyWaypoint")
 	Call(a, pin.frame, "SetScript", "OnEnter", function()
 		if Current(a, s, pin) then
 			s.hovered = pin

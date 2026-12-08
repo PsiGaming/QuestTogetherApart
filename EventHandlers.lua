@@ -1,4 +1,4 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 --[[
 QuestTogether Event Handlers
 
@@ -8,7 +8,7 @@ Responsibilities in this file:
 - Display local announcements according to local options.
 ]]
 
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 -- These are native sender fields, never names parsed from message contents.
 -- Battle.net chat is deliberately excluded: its sender is an account identity,

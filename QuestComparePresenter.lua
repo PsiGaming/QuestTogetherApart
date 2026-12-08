@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Shared PQL behavior. Instances own session, window, provider and input state;
 -- the class contains functions only and cannot fall through to live state.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local methods = {}
 QT.PartyQuestPresentation = methods
 function QT:RegisterPartyQuestPresentation(definitions)

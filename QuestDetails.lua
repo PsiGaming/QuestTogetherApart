@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MAX_LINES, MAX_TEXT, MAX_FIELD = 128, 32768, 4096
 

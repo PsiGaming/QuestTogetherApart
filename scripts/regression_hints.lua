@@ -1,5 +1,5 @@
 -- Private clients, chat sinks and clocks. No native UI or global API replacement.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture(global)
 	local a = setmetatable({
 		hasLoggedIn = true,
@@ -131,7 +131,7 @@ QT:RegisterTest("hint links open only whitelisted windows and settings without e
 		keybindings = "keybindings",
 	}
 	for actionID, destination in pairs(expected) do
-		assert(a:ParseHintActionLink("questtogethertip:" .. actionID) == actionID)
+		assert(a:ParseHintActionLink("questtogetheraparttip:" .. actionID) == actionID)
 		local count = #a.opened
 		assert(a:HandleHintActionLink(actionID))
 		assert(#a.opened == count + 1 and a.opened[#a.opened] == destination)
@@ -156,7 +156,7 @@ QT:RegisterTest("hint links reject forged arguments and recheck navigation restr
 		"settings:enabled:true",
 		"settings|h",
 		"../settings",
-		"/qt lfg on",
+		"/qta lfg on",
 		string.rep("s", 65),
 		false,
 		{},
@@ -166,11 +166,11 @@ QT:RegisterTest("hint links reject forged arguments and recheck navigation restr
 	end
 	assert(a:GetHintActionInfo(nil) == nil and not a:HandleHintActionLink(nil))
 	for _, link in ipairs({
-		"questtogethertip:unknown",
-		"questtogethertip:settings:extra",
-		"questtogethertip:SETTINGS",
-		" questtogethertip:settings",
-		"questtogethertip:settings|h",
+		"questtogetheraparttip:unknown",
+		"questtogetheraparttip:settings:extra",
+		"questtogetheraparttip:SETTINGS",
+		" questtogetheraparttip:settings",
+		"questtogetheraparttip:settings|h",
 		"other:settings",
 		inaccessible,
 	}) do
@@ -206,7 +206,7 @@ QT:RegisterTest("client locale renders actionable tip labels and tooltips togeth
 	local hint = a:GetHintCatalog()[1]
 	assert(
 		a.messages[1]
-			== a:FormatHint(hint.text) .. " |cffffd100|Hquesttogethertip:settings|h[" .. action.label .. "]|h|r"
+			== a:FormatHint(hint.text) .. " |cffffd100|Hquesttogetheraparttip:settings|h[" .. action.label .. "]|h|r"
 	)
 end, { locale = "client" })
 
@@ -390,7 +390,7 @@ QT:RegisterTest("client locale renders hint prefix body command help and meta ti
 	function a:GetHintCatalog() return { meta } end
 	a:HandleSlashCommand("tip")
 	local body = QT.Translate("Type /qt tip or /qt hint to see another QuestTogether tip whenever you like.")
-	local icon = "|TInterface\\AddOns\\QuestTogether\\Media\\QuestTogetherTipIcon:14:14:0:0|t"
+	local icon = "|TInterface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherTipIcon:14:14:0:0|t"
 	assert(a.messages[1] == icon .. " |cffffd100" .. QT.Translate("Tip:") .. "|r |cfffff2cc" .. body .. "|r")
 	local _, textures = a.messages[1]:gsub("|T", "")
 	assert(textures == 1, "chat tips must contain exactly one bundled tip icon")
@@ -454,4 +454,4 @@ QT:RegisterTest("chain and client-specific hints require the matching capability
 	assert(a:ShowHint() and a.db.global.hintPool.last == "hint179")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_hints.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_hints.lua")

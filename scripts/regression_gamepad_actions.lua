@@ -1,5 +1,5 @@
 -- Owned frame/store fixtures only. Never call or replace native controller APIs.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture()
     local a = setmetatable({ db = {profile = {}}, isEnabled = true, runtimeStateStore = nil }, {__index = QT})
     a.API = {GetTime = function() return 100 end}
@@ -594,4 +594,4 @@ QT:RegisterTest("pending controller requests require the same live record and ex
     a.partyQuestShareState.incoming.one.expires = 99
     assert(#a:GetGamepadPendingRequests() == 0)
 end)
-_G.QuestTogether:RecordTestModule("scripts/regression_gamepad_actions.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_gamepad_actions.lua")

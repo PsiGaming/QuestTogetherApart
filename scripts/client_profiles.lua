@@ -655,7 +655,7 @@ return pushable end or nil,
 			local calls, restricted = 0, false
 			addon.IsRuntimeRestricted = function() return restricted end
 			local function OpenChat(text, preferred)
-				assert(text == "/qt " and preferred == nil)
+				assert(text == "/qta " and preferred == nil)
 				calls = calls + 1
 			end
 			for _, legacy in ipairs({ false, true }) do
@@ -3133,7 +3133,7 @@ return rawRow end
 			assert(read(1.5) == "unknown" and read(0) == "unknown" and read(1000000001) == "unknown")
 			local opened
 			Settings = { KEYBINDINGS_CATEGORY_ID = 22, OpenToCategory = function(id, header) opened = { id, header } end }
-			assert(addon.API.OpenKeyBindings() and opened[1] == 22 and opened[2] == "QuestTogether")
+			assert(addon.API.OpenKeyBindings() and opened[1] == 22 and opened[2] == "QuestTogetherApart")
 			blocked, opened = true, nil
 			assert(not addon.API.OpenKeyBindings() and opened == nil)
 			blocked = false

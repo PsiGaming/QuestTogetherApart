@@ -1,6 +1,6 @@
 -- Diagnostics read addon-owned snapshots. They never inspect live nameplates,
 -- tooltip tables, or quest data to fill a report during a restricted state.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local LibChev = QuestTogether.LibChev
 
 local function Count(entries)
@@ -24,7 +24,7 @@ end
 function QuestTogether:BuildDiagnosticReport(questId, extraFields)
 	local environment = self:GetDiagnosticEnvironment()
 	local runtime = self:EnsureRuntimeStateStore()
-	local report = LibChev.DiagnosticReport("QuestTogether", self:GetAddonVersion(), environment)
+	local report = LibChev.DiagnosticReport("QuestTogetherApart", self:GetAddonVersion(), environment)
 	local function Add(label, value)
 		report:Add(label, value)
 	end

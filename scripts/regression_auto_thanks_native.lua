@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Native contract fixtures only; no game globals, shared tables, or live output.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local OWN, FRIEND, OTHER = "Player-1-AA", "Player-2-BB", "Player-3-CC"
 
@@ -448,4 +448,4 @@ QT:RegisterTest("auto thanks healing rechecks combat-log access without reading 
 	Equal(h.api.GetAutoThanksCombatHelp(), nil); Equal(reads, 1)
 end, { offline = true })
 
-_G.QuestTogether:RecordTestModule("scripts/regression_auto_thanks_native.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_auto_thanks_native.lua")

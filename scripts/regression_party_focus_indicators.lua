@@ -1,5 +1,5 @@
 -- Private native observations and QT-owned regions only; safe for /qt test.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local function Fixture()
 	local a = setmetatable({
@@ -91,8 +91,8 @@ local function Visible(a)
 end
 local function AssertIndicator(a, pin, following, follower)
 	follower = follower == true
-	Equal(pin.ring.texture, follower and "Interface\\AddOns\\QuestTogether\\Media\\FocusFollower.tga"
-		or "Interface\\AddOns\\QuestTogether\\Media\\FocusRing.tga")
+	Equal(pin.ring.texture, follower and "Interface\\AddOns\\QuestTogetherApart\\Media\\FocusFollower.tga"
+		or "Interface\\AddOns\\QuestTogetherApart\\Media\\FocusRing.tga")
 	Equal(pin.ring:GetWidth(), 12)
 	Equal(pin.ring:GetHeight(), 12)
 	Equal(pin.ring:IsShown(), true)
@@ -368,4 +368,4 @@ QT:RegisterTest("native tracker focus indicators retire immediately for restrict
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_party_focus_indicators.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_party_focus_indicators.lua")

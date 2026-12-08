@@ -1,5 +1,5 @@
 -- Private addon-owned snapshots and transports only; never change live APIs.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, "expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -692,4 +692,4 @@ QT:RegisterTest("auto thanks a recent buff also suppresses name-only resurrectio
 	a.dead = false; a:Tick(1); a:Tick(3); Equal(#a.emotes, 1)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_auto_thanks.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_auto_thanks.lua")

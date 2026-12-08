@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Private models only: no live frame/global/native API replacement.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -524,4 +524,4 @@ QT:RegisterTest("peer source ordering never compares counters from unrelated sen
 	Equal(a:ComparePeerRecordSamples(other, projection), -1)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_peer_state.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_peer_state.lua")

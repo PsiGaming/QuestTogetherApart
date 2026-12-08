@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Informational only. Runtime admission never consumes these strings.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Access = QT.NativeAccess
 local Accessible = Access.Value
 local function BuildDiagnostic(value)

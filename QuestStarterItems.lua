@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Explicit local loot observations only; bag moves and login never create events.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local LIMIT, LIFETIME, INTERVAL = 16, 10, 0.5
 local function Count(rows)

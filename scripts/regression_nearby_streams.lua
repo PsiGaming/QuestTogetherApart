@@ -12,7 +12,7 @@ local function ObserveState(addon, method, field, record, sender)
 end
 
 -- Private addon models and transport only; safe in a live /qt test run.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(a, b)
 	assert(a == b, tostring(a) .. " ~= " .. tostring(b))
 end
@@ -626,4 +626,4 @@ QT:RegisterTest("stream presentation callbacks cannot publish through a replaced
 	Equal(old.presentation, nil)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_nearby_streams.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_nearby_streams.lua")

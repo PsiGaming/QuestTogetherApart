@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local Access = QuestTogether.NativeAccess
 local CanAccessForeignValue, CanAccessForeignTable = Access.Value, Access.Table
 local SafeText = Access.Text
@@ -261,7 +261,7 @@ QuestTogether:RegisterNativeAPI("ui", {
 		if not id then
 			return false
 		end
-		return pcall(Settings.OpenToCategory, id, "QuestTogether")
+		return pcall(Settings.OpenToCategory, id, "QuestTogetherApart")
 	end,
 	GetPlayerNameplatePreviewClassColor = function()
 		local getClass, colors = UnitClass, RAID_CLASS_COLORS
@@ -423,11 +423,11 @@ QuestTogether:RegisterNativeAPI("ui", {
 			return false, "Addon loading is unavailable."
 		end
 		local metadata = QuestTogether.API.GetAddOnMetadata
-		local version = metadata("QuestTogether_Tests", "Version")
-		if type(version) ~= "string" or version == "" or version ~= metadata("QuestTogether", "Version") then
+		local version = metadata("QuestTogetherApart_Tests", "Version")
+		if type(version) ~= "string" or version == "" or version ~= metadata("QuestTogetherApart", "Version") then
 			return false, "QuestTogether and its test companion must be the same version."
 		end
-		local ok, loaded, reason = pcall(loader, "QuestTogether_Tests")
+		local ok, loaded, reason = pcall(loader, "QuestTogetherApart_Tests")
 		if not ok or not QuestTogether:CanAccessValue(loaded) or loaded ~= true then
 			return false, ok and QuestTogether:CanAccessValue(reason) and type(reason) == "string" and reason or nil
 		end

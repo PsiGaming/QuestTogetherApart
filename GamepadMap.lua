@@ -1,6 +1,6 @@
 -- Read-only crosshair observation. QT markers never join Blizzard's pin click
 -- list: its gamepad map click also navigates the underlying map unconditionally.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 local function Read(addon, frame, method)
 	local fn = addon:GetAccessibleFrameMember(frame, method)

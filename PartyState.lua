@@ -7,7 +7,7 @@ This file now owns only lightweight group identity data:
 3) Class metadata for grouped players.
 ]]
 
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 QuestTogether.partyMembers = QuestTogether.partyMembers or {}
 QuestTogether.partyMemberOrder = QuestTogether.partyMemberOrder or {}

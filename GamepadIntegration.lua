@@ -1,6 +1,6 @@
 -- Native Forever navigation, using capability-checked wrappers. QT owns every
 -- configured frame; native focus/binding tables and cursor anchors stay native.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local records, observers, owner = {}, {}, {}
 local state = { generation = 0, order = {}, events = {} }
 local Reconcile, Schedule, Notify, Retire
@@ -403,7 +403,7 @@ local function Setup(record)
 	end
 	if record.policy.footer ~= false then
 		local made, footer =
-			pcall(GamepadSharedUtility.CreatePromptedBindingFooter, record.frame, "QuestTogether" .. record.role)
+			pcall(GamepadSharedUtility.CreatePromptedBindingFooter, record.frame, "QuestTogetherApart" .. record.role)
 		if not made or state.failed then
 			if not state.failed then
 				Fail("footer_setup")
@@ -1209,7 +1209,7 @@ function QT:InitializeGamepadIntegration()
 				return
 			end
 			if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
-				if state.monitoring and Accessible(source) and source == "QuestTogether" then
+				if state.monitoring and Accessible(source) and source == "QuestTogetherApart" then
 					Fail("security_event")
 				end
 				return

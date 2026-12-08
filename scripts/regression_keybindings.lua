@@ -1,5 +1,5 @@
 -- Private addon/controller services only; never assigns keys or native globals.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local ACTIONS = { "menu", "party_log", "quest_partners", "follow_target", "stop_follow", "chat", "settings" }
 
 local function Fixture()
@@ -169,4 +169,4 @@ QT:RegisterTest("focus slash shortcuts preserve full names and never fall throug
 	assert(a.commands[4][1] == "stop_follow")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_keybindings.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_keybindings.lua")

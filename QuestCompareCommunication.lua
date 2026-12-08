@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local QUEST_COMPARE_MAX_ENTRIES = 100
 local QUEST_COMPARE_SNAPSHOT_LIFETIME = 1

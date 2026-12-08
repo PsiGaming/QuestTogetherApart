@@ -1,11 +1,11 @@
 <Bindings>
- <Binding name="QUESTTOGETHER_PARTY_LOG" category="BINDING_HEADER_QUESTTOGETHER">QuestTogether:HandleKeybinding("party_log")</Binding>
- <Binding name="QUESTTOGETHER_MENU" category="BINDING_HEADER_QUESTTOGETHER" runOnUp="true">
-  if keystate == "up" then QuestTogether:HandleKeybinding("menu") end
+ <Binding name="QUESTTOGETHERAPART_PARTY_LOG" category="BINDING_HEADER_QUESTTOGETHERAPART">QuestTogetherApart:HandleKeybinding("party_log")</Binding>
+ <Binding name="QUESTTOGETHERAPART_MENU" category="BINDING_HEADER_QUESTTOGETHERAPART" runOnUp="true">
+  if keystate == "up" then QuestTogetherApart:HandleKeybinding("menu") end
  </Binding>
- <Binding name="QUESTTOGETHER_QUEST_PARTNERS" category="BINDING_HEADER_QUESTTOGETHER">QuestTogether:HandleKeybinding("quest_partners")</Binding>
- <Binding name="QUESTTOGETHER_FOLLOW_TARGET" category="BINDING_HEADER_QUESTTOGETHER">QuestTogether:HandleKeybinding("follow_target")</Binding>
- <Binding name="QUESTTOGETHER_STOP_FOLLOW" category="BINDING_HEADER_QUESTTOGETHER">QuestTogether:HandleKeybinding("stop_follow")</Binding>
- <Binding name="QUESTTOGETHER_CHAT" category="BINDING_HEADER_QUESTTOGETHER">QuestTogether:HandleKeybinding("chat")</Binding>
- <Binding name="QUESTTOGETHER_SETTINGS" category="BINDING_HEADER_QUESTTOGETHER">QuestTogether:HandleKeybinding("settings")</Binding>
+ <Binding name="QUESTTOGETHERAPART_QUEST_PARTNERS" category="BINDING_HEADER_QUESTTOGETHERAPART">QuestTogetherApart:HandleKeybinding("quest_partners")</Binding>
+ <Binding name="QUESTTOGETHERAPART_FOLLOW_TARGET" category="BINDING_HEADER_QUESTTOGETHERAPART">QuestTogetherApart:HandleKeybinding("follow_target")</Binding>
+ <Binding name="QUESTTOGETHERAPART_STOP_FOLLOW" category="BINDING_HEADER_QUESTTOGETHERAPART">QuestTogetherApart:HandleKeybinding("stop_follow")</Binding>
+ <Binding name="QUESTTOGETHERAPART_CHAT" category="BINDING_HEADER_QUESTTOGETHERAPART">QuestTogetherApart:HandleKeybinding("chat")</Binding>
+ <Binding name="QUESTTOGETHERAPART_SETTINGS" category="BINDING_HEADER_QUESTTOGETHERAPART">QuestTogetherApart:HandleKeybinding("settings")</Binding>
 </Bindings>

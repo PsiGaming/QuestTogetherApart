@@ -1,5 +1,5 @@
 -- These fixtures call addon-owned methods only, both offline and in /qt test.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, "expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -892,4 +892,4 @@ QT:RegisterTest("audit local history reader preserves sixty second evidence and 
 	Equal(calls, 2); Equal(member.questHistory[1].sampledAt, 160)
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_runtime.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_runtime.lua")

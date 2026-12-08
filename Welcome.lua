@@ -1,7 +1,7 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 -- Welcome and release notes use account-wide version state, separate from the
 -- enabled runtime lifetime so disabled announcements do not suppress the UI.
-local Addon = _G.QuestTogether
+local Addon = _G.QuestTogetherApart
 local DISCORD_URL = "https://discord.gg/Uxyyvhfva9"
 
 function Addon:RenderDiscordSupportLink(url)

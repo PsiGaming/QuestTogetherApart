@@ -1,6 +1,6 @@
 -- Edit Mode's frame is observed, never registered into or modified. QT owns the
 -- preview, controls and revert baseline, as with its personal bubble anchor.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 function QT:GetQuestTrackerModeOptions()
 	return {

@@ -1,6 +1,6 @@
 -- Compact, QT-owned HUD. The shared objective store owns remote detail; this
 -- view owns only interests, local presentation and saved geometry.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local Style = QT.QuestProgressStyle
 local STATUS_ICON_SIZE, STATUS_ICON_GAP = 28, 6

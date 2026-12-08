@@ -1,6 +1,6 @@
 -- Owned choice descriptions and panels. Native navigation owns input; this
 -- module only renders actions already supplied by QT features.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MAX_PAGE_ROWS, MAX_DEPTH, MAX_ENTRIES = 18, 8, 256
 local INSET, ROW_HEIGHT, TEXT_GUTTER, PROMPT_SPACE = 8, 24, 26, 48
@@ -342,7 +342,7 @@ function QT:ShowGamepadContextMenu(owner, generator, current, presentation)
     if not ok then self:Debug("Action description unavailable", "GAMEPAD"); return false end
     if #root.children == 0 then return false end
     local dropdown = presentation and presentation.kind == "dropdown" and self:CanMutateOwnedUI(owner)
-    root.text = dropdown and "" or "QuestTogether"
+    root.text = dropdown and "" or "QuestTogetherApart"
     local state = { frames = {}, profile = self.db and self.db.profile, current = current,
         dropdownOwner = dropdown and owner or nil,
         menuStyle = presentation and presentation.style or "standard",

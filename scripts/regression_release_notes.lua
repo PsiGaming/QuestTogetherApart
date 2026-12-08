@@ -1,5 +1,5 @@
 -- Live-safe controller fixtures: no client globals, real frames or timers.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, "expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -374,4 +374,4 @@ QT:RegisterTest("minor upgrades show the base release and ordered patches on one
 	Equal(a.db.global.releaseNotesSeenVersion, "7.4.10")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_release_notes.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_release_notes.lua")

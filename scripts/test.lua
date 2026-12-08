@@ -43,8 +43,8 @@ end
 assert(not pcall(string.format, "%d", 1791753535000), "offline formatter must reject the reported Forever overflow")
 assert(string.format("%.0f", 1791753535000) == "1791753535000")
 assert(string.format("%%d %s %04d", "label", 42) == "%d label 0042")
-QuestTogether = nil
-QuestTogetherDB = nil
+QuestTogetherApart = nil
+QuestTogetherApartDB = nil
 issecretvalue = function()
 	return false
 end
@@ -165,7 +165,7 @@ end
 local function LoadManifest(name, ns)
 	for line in io.lines(addonRoot .. "/" .. name .. ".toc") do
 		local file = line:match("^%s*(.-)%s*$")
-		if name == "QuestTogether_Tests" then
+		if name == "QuestTogetherApart_Tests" then
 			ns.expectedTestModules = file:match("^## X%-QT%-TestModules:%s*(%d+)$") or ns.expectedTestModules
 		end
 		if file ~= "" and not file:match("^#") then
@@ -174,17 +174,17 @@ local function LoadManifest(name, ns)
 		end
 	end
 end
-LoadManifest("QuestTogether", namespace)
-assert(QuestTogether.tests == nil and QuestTogether.CreateTestAddon == nil,
+LoadManifest("QuestTogetherApart", namespace)
+assert(QuestTogetherApart.tests == nil and QuestTogetherApart.CreateTestAddon == nil,
 	"normal startup must not load QA fixtures or register tests")
-LoadManifest("QuestTogether_Tests", {})
-assert(QuestTogether.testSuiteLoaded == true, "companion must finish before tests run")
-QuestTogether:InitializeDatabase()
-QuestTogether:EnsureRuntimeStateStore()
-QuestTogether.isInitialized = true
+LoadManifest("QuestTogetherApart_Tests", {})
+assert(QuestTogetherApart.testSuiteLoaded == true, "companion must finish before tests run")
+QuestTogetherApart:InitializeDatabase()
+QuestTogetherApart:EnsureRuntimeStateStore()
+QuestTogetherApart.isInitialized = true
 -- True NaN fixtures belong only to host Lua: Forever rejects their construction
 -- as division by zero. These checks remain mandatory in every offline run.
-assert(loadfile(addonRoot .. "/scripts/offline_numeric_tests.lua"))()(QuestTogether)
+assert(loadfile(addonRoot .. "/scripts/offline_numeric_tests.lua"))()(QuestTogetherApart)
 local mode = arg[2] or "normal"
 assert(
 	({ normal = true, routine = true, reverse = true, live = true, ["live-reverse"] = true, locale = true, bootstrap = true })[mode],
@@ -192,10 +192,10 @@ assert(
 )
 local selectedTestLocale = os.getenv("QT_TEST_LOCALE") or "enUS"
 local expectedTestLocale = selectedTestLocale == "enGB" and "enUS" or selectedTestLocale
-assert(QuestTogether.locale == expectedTestLocale, "client locale must survive addon initialization")
+assert(QuestTogetherApart.locale == expectedTestLocale, "client locale must survive addon initialization")
 local names, presentationCases = {}, 0
 local caseTimings = os.getenv("QT_TEST_TIMINGS") and {} or nil
-for _, case in ipairs(QuestTogether.tests) do
+for _, case in ipairs(QuestTogetherApart.tests) do
 	assert(not names[case.name], "duplicate test name: " .. case.name)
 	names[case.name] = true
 	if case.locale == "client" then
@@ -217,11 +217,11 @@ if mode == "routine" then
 	-- Only these three measured load scenarios are conditional. In particular,
 	-- offline-only security, protocol and numeric regressions still run.
 	local selectRoutine = assert(loadfile(addonRoot .. "/scripts/routine_selection.lua"))()
-	local selected, expected, total, index, count = selectRoutine(QuestTogether.tests,
+	local selected, expected, total, index, count = selectRoutine(QuestTogetherApart.tests,
 		os.getenv("QT_TEST_BATCH_INDEX"), os.getenv("QT_TEST_BATCH_COUNT"))
 	routineExpected = expected
-	local getOptions = QuestTogether.GetDebugTestOptions
-	function QuestTogether:GetDebugTestOptions(present)
+	local getOptions = QuestTogetherApart.GetDebugTestOptions
+	function QuestTogetherApart:GetDebugTestOptions(present)
 		local options = getOptions(self, present)
 		local include = options.include
 		options.include = function(case)
@@ -238,8 +238,8 @@ end
 if mode == "locale" then
 	-- Domain fixtures deliberately run in English. Repeating those for every
 	-- locale proves nothing new; select only cases that exercise client text.
-	local getOptions = QuestTogether.GetDebugTestOptions
-	function QuestTogether:GetDebugTestOptions(present)
+	local getOptions = QuestTogetherApart.GetDebugTestOptions
+	function QuestTogetherApart:GetDebugTestOptions(present)
 		local options = getOptions(self, present)
 		options.include = function(case)
 			return case.locale == "client"
@@ -248,7 +248,7 @@ if mode == "locale" then
 	end
 end
 if clientChecks then
-	clientChecks(QuestTogether)
+	clientChecks(QuestTogetherApart)
 	os.exit(0)
 end
 -- Offline-only tripwires: live tests must use their private adapters and frames.
@@ -265,11 +265,11 @@ PlaySoundFile = RejectEngineCall("PlaySoundFile")
 StopSound = RejectEngineCall("StopSound")
 -- Exercise the production adapters' test guards against tripwires, offline.
 -- In-game cases use private playback adapters and never touch native audio.
-local previousRunningTests = QuestTogether.isRunningTests
-QuestTogether.isRunningTests = true
-assert(QuestTogether.API.PlayAudioFile("Interface\\AddOns\\QuestTogether\\Media\\Audio\\chime\\001.ogg") == false)
-assert(QuestTogether.API.StopAudioFile(1) == false)
-QuestTogether.isRunningTests = previousRunningTests
+local previousRunningTests = QuestTogetherApart.isRunningTests
+QuestTogetherApart.isRunningTests = true
+assert(QuestTogetherApart.API.PlayAudioFile("Interface\\AddOns\\QuestTogetherApart\\Media\\Audio\\chime\\001.ogg") == false)
+assert(QuestTogetherApart.API.StopAudioFile(1) == false)
+QuestTogetherApart.isRunningTests = previousRunningTests
 geterrorhandler = function() return RejectEngineCall("geterrorhandler") end
 GetServerTime = RejectEngineCall("GetServerTime")
 C_ChatInfo = C_ChatInfo or {}
@@ -312,28 +312,28 @@ local livePhaseState = {
 	nextScan = 101,
 }
 local liveTargetState = { button = { Hide = RejectEngineCall("live target button") } }
-QuestTogether.playerPhaseState = livePhaseState
-QuestTogether.locationTargetState = liveTargetState
+QuestTogetherApart.playerPhaseState = livePhaseState
+QuestTogetherApart.locationTargetState = liveTargetState
 local livePartySync = { members = { ["LivePeer-Realm"] = { entries = {}, objectiveDetails = {} } } }
-QuestTogether.partyQuestSyncState = livePartySync
-QuestTogether.partyQuestProgressNextRequest = 999999
+QuestTogetherApart.partyQuestSyncState = livePartySync
+QuestTogetherApart.partyQuestProgressNextRequest = 999999
 
 local function CheckLiveStructuredStores()
-	assert(QuestTogether.playerPhaseState == livePhaseState, "phase owner replaced by test fixture")
+	assert(QuestTogetherApart.playerPhaseState == livePhaseState, "phase owner replaced by test fixture")
 	assert(
 		livePhaseState.attempts["LivePeer-Realm"].id == "live-phase-request",
 		"live phase request changed by fixture"
 	)
-	assert(QuestTogether.locationTargetState == liveTargetState, "target owner replaced by test fixture")
-	assert(QuestTogether.partyQuestSyncState == livePartySync, "party sync owner replaced by test fixture")
-	assert(QuestTogether.partyQuestProgressNextRequest == 999999, "party pacing changed by test fixture")
+	assert(QuestTogetherApart.locationTargetState == liveTargetState, "target owner replaced by test fixture")
+	assert(QuestTogetherApart.partyQuestSyncState == livePartySync, "party sync owner replaced by test fixture")
+	assert(QuestTogetherApart.partyQuestProgressNextRequest == 999999, "party pacing changed by test fixture")
 end
 
 -- Offline benchmarks reuse the same manifest, private network fixture and
 -- native-call tripwires without running unrelated regression cases. Returning
 -- the check keeps benchmark cleanup subject to the normal isolation boundary.
 if mode == "bootstrap" then
-	return QuestTogether, function()
+	return QuestTogetherApart, function()
 		CheckLiveStructuredStores()
 		assert(#engineBoundaryCalls == 0, "benchmark crossed engine boundary: " .. table.concat(engineBoundaryCalls, ", "))
 	end
@@ -346,24 +346,24 @@ local success, passed, failed, result
 if mode == "live" or mode == "live-reverse" then
 	local callbacks, frames, maxCaseSeconds = {}, 0, 0
 	local api = {}
-	for key, value in pairs(QuestTogether.API) do
+	for key, value in pairs(QuestTogetherApart.API) do
 		api[key] = value
 	end
 	api.Delay = function(delay, callback)
 		assert(delay == 0, "the live runner must schedule a later frame")
 		callbacks[#callbacks + 1] = callback
 	end
-	QuestTogether.API = api
-	QuestTogether.isRunningTests = false
-	QuestTogether.suppressLocalAnnouncementDisplayDuringTests = false
-	local db, runtime, registry = QuestTogether.db, QuestTogether.runtimeStateStore, QuestTogether.tests
-	local controller = QuestTogether:GetDebugController()
+	QuestTogetherApart.API = api
+	QuestTogetherApart.isRunningTests = false
+	QuestTogetherApart.suppressLocalAnnouncementDisplayDuringTests = false
+	local db, runtime, registry = QuestTogetherApart.db, QuestTogetherApart.runtimeStateStore, QuestTogetherApart.tests
+	local controller = QuestTogetherApart:GetDebugController()
 	-- Presentation is tested separately with owned UI fixtures. The actual
 	-- report and progress storage still run here without touching native UI.
 	controller.ShowLog = function()
 		return true
 	end
-	success, passed, failed, result = QuestTogether:RunTests(mode == "live-reverse", true)
+	success, passed, failed, result = QuestTogetherApart:RunTests(mode == "live-reverse", true)
 	assert(success and result.status == "running" and result.completed == 0, "test start must yield before any cases")
 	local selected = 0
 	for _, case in ipairs(registry) do
@@ -386,13 +386,13 @@ if mode == "live" or mode == "live-reverse" then
 		current[1]()
 		maxCaseSeconds = math.max(maxCaseSeconds, os.clock() - started)
 		assert(
-			QuestTogether.API == api and QuestTogether.db == db and QuestTogether.runtimeStateStore == runtime,
+			QuestTogetherApart.API == api and QuestTogetherApart.db == db and QuestTogetherApart.runtimeStateStore == runtime,
 			"live stores or APIs leaked an isolated fixture between frames"
 		)
-		assert(QuestTogether.tests == registry, "test registry must survive the run")
+		assert(QuestTogetherApart.tests == registry, "test registry must survive the run")
 		CheckLiveStructuredStores()
 		assert(
-			QuestTogether.isRunningTests == false and QuestTogether.suppressLocalAnnouncementDisplayDuringTests == false,
+			QuestTogetherApart.isRunningTests == false and QuestTogetherApart.suppressLocalAnnouncementDisplayDuringTests == false,
 			"real addon behavior remained suppressed between frames"
 		)
 		assert(
@@ -407,7 +407,7 @@ if mode == "live" or mode == "live-reverse" then
 	print(controller:GetText("TEST", ""))
 	print(string.format("liveFrames=%d offlineOnly=%d maxFrameCPU=%.4fs", frames, result.skipped, maxCaseSeconds))
 else
-	success, passed, failed, result = QuestTogether:RunTests(mode == "reverse", false)
+	success, passed, failed, result = QuestTogetherApart:RunTests(mode == "reverse", false)
 end
 assert(result, "Shared debug controller did not return a test result")
 if routineExpected then
@@ -430,7 +430,7 @@ if mode ~= "live" and mode ~= "live-reverse" then
 	print(string.format("Test summary: %d passed, %d failed", result.passed, result.failed))
 end
 print("registered=" .. tostring(result.total))
-print("presentationLocale=" .. QuestTogether.locale .. " cases=" .. presentationCases)
+print("presentationLocale=" .. QuestTogetherApart.locale .. " cases=" .. presentationCases)
 if caseTimings then
 	table.sort(caseTimings, function(a, b) return a.seconds > b.seconds end)
 	for index = 1, math.min(5, #caseTimings) do

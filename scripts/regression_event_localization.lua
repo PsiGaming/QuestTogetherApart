@@ -1,5 +1,5 @@
 -- Addon-owned fixtures only. Native adapter contracts live in client_profiles.lua.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Fixture()
 	local a = setmetatable(
 		{ now = 100, reads = 0, loads = 0, blocked = false, snapshots = {}, titles = {} },
@@ -783,7 +783,7 @@ QT:RegisterTest(
 		function a:GetQuestShareableStatusLabel()
 			return "Unknown"
 		end
-		local fallback = "|Hquesttogetherquest:12345|h[Gesendeter Titel]|h"
+		local fallback = "|Hquesttogetherapartquest:12345|h[Gesendeter Titel]|h"
 		assert(a:GetChatLogQuestTooltipRow(12345, fallback).name == "Local title")
 		assert(a:BuildQuestStatusMessage(12345, fallback):find("[Local title]", 1, true))
 		assert(
@@ -828,4 +828,4 @@ QT:RegisterTest("quest display title normalization is bounded single-line and id
 	assert(a:NormalizeQuestDisplayTitleText(inaccessible) == "")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_event_localization.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_event_localization.lua")

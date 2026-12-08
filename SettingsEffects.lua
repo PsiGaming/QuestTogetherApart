@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Ordered revocation and presentation effects of one validated transaction.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local QT = QuestTogether
 
 function QT:ApplyFeaturePolicies(changed, all)

@@ -1,6 +1,6 @@
 -- Location presentation only. Accepted observations and consent remain owned
 -- by PlayerLocations; this module never requests or renews a location.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MAX_ROWS, CLUSTER_RADIUS, SELECTION_LIFETIME, NAVIGATION_LIFETIME = 512, 24, 60, 2
 local EXPANSION_PAGE_SIZE, EXPANSION_INSET, EXPANSION_SPACING = 12, 10, 22

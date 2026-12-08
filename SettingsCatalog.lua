@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local Access = QuestTogether.NativeAccess
 local SafeText = Access.Text
@@ -143,9 +143,9 @@ QuestTogether.chatLogDestinationOrder = {
 	"main",
 	"separate",
 }
-QuestTogether.chatLogLinkType = "questtogetherlog"
-QuestTogether.chatLogQuestLinkType = "questtogetherquest"
-QuestTogether.chatLogCoordLinkType = "questtogethercoord"
+QuestTogether.chatLogLinkType = "questtogetherapartlog"
+QuestTogether.chatLogQuestLinkType = "questtogetherapartquest"
+QuestTogether.chatLogCoordLinkType = "questtogetherapartcoord"
 QuestTogether.questTitleLinkEventTypes = {
 	QUEST_ACCEPTED = true,
 	QUEST_COMPLETED = true,

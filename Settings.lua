@@ -1,6 +1,6 @@
 -- Profiles, validation and effects have one transaction boundary. Widgets and
 -- commands submit changes; runtime services own the resulting work.
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 
 local function NormalizeProfileKey(profileKey)
@@ -333,10 +333,10 @@ function QuestTogether:InitializeDatabase(savedDatabase)
 		-- Private fixtures exercise normalization without rebinding SavedVariables.
 		self.db = savedDatabase
 	else
-		if type(_G.QuestTogetherDB) ~= "table" then
-			_G.QuestTogetherDB = {}
+		if type(_G.QuestTogetherApartDB) ~= "table" then
+			_G.QuestTogetherApartDB = {}
 		end
-		self.db = _G.QuestTogetherDB
+		self.db = _G.QuestTogetherApartDB
 	end
 
 	local fresh = next(self.db) == nil
@@ -364,7 +364,7 @@ function QuestTogether:InitializeDatabase(savedDatabase)
 	self:EnsureProfileStorage()
 
 	local characterKey = self:GetCurrentCharacterKey()
-	local defaultProfileKey = NormalizeProfileKey(characterKey) or "Character"
+	local defaultProfileKey = "Universal" -- QuestTogether Apart: one shared profile by default
 	local assignedProfileKey = NormalizeProfileKey(self.db.profileKeys[characterKey])
 	if not assignedProfileKey then
 		assignedProfileKey = defaultProfileKey

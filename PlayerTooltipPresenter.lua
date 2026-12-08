@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local function Number(addon, value)
 	return addon:SafeToNumber(value)
@@ -59,7 +59,7 @@ local function Color(addon, classFile)
 	return 1, 1, 1
 end
 
-local PARTY_MEDIA = "Interface\\AddOns\\QuestTogether\\Media\\"
+local PARTY_MEDIA = "Interface\\AddOns\\QuestTogetherApart\\Media\\"
 local function PartyTexture(addon, frame, name, width, height, point, relative, relativePoint, x, y)
 	local texture = Call(addon, frame, "CreateTexture", nil, "OVERLAY")
 	Call(addon, texture, "SetTexture", PARTY_MEDIA .. name)
@@ -795,7 +795,7 @@ function QuestTogether:ShowChatLogPlayerTooltip(frame, link, text)
 	link = self:SafeTrimString(link, "")
 	local kind, name = link:match("^([^:]+):(.+)$")
 	local questID, tipAction
-	if kind == "questtogethertip" then
+	if kind == "questtogetheraparttip" then
 		tipAction = self:ParseHintActionLink(link)
 		if not tipAction then return false end
 	elseif kind == self.chatLogQuestLinkType then

@@ -1,5 +1,5 @@
-local L = _G.QuestTogether.Translate
-local QuestTogether = _G.QuestTogether
+local L = _G.QuestTogetherApart.Translate
+local QuestTogether = _G.QuestTogetherApart
 local Presenter = {}
 local VISIBLE_ROWS, ROW_HEIGHT = 11, 42
 local MEMBER_ROW_HEIGHT, OBJECTIVE_ROW_HEIGHT = 24, 26
@@ -248,7 +248,7 @@ local function Window(addon, width, height, title, parchment)
 		frame.title:SetJustifyV("MIDDLE")
 		frame.title:SetMaxLines(1)
 		logo:SetTexture(
-			addon.NAMEPLATE_PLAYER_ICON_TEXTURE or "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon"
+			addon.NAMEPLATE_PLAYER_ICON_TEXTURE or "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon"
 		)
 	end
 	return frame
@@ -1643,7 +1643,7 @@ function Presenter:CreatePartyQuestCompareWindow()
 			if row.chain.SetMotionScriptsWhileDisabled then row.chain:SetMotionScriptsWhileDisabled(true) end
 			row.chain:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
 			local chainIcon = row.chain:CreateTexture(nil, "ARTWORK")
-			chainIcon:SetTexture("Interface\\AddOns\\QuestTogether\\Media\\QuestChain.tga")
+			chainIcon:SetTexture("Interface\\AddOns\\QuestTogetherApart\\Media\\QuestChain.tga")
 			chainIcon:SetSize(18, 18); chainIcon:SetPoint("CENTER")
 			row.chainIcon = chainIcon
 			row.chainDots = {}
@@ -2028,7 +2028,7 @@ function Presenter:RenderPartyQuestCompare()
 			frame.headerAccents[i]:SetSize(COLUMN_WIDTH, 3)
 			frame.headerAccents[i]:SetPoint("TOPLEFT", ColumnLeft(frame, i), -48)
 			frame.headerCrowns[i] = frame.content:CreateTexture(nil, "OVERLAY")
-			frame.headerCrowns[i]:SetTexture("Interface\\AddOns\\QuestTogether\\Media\\PartyLeader")
+			frame.headerCrowns[i]:SetTexture("Interface\\AddOns\\QuestTogetherApart\\Media\\PartyLeader")
 			frame.headerCrowns[i]:SetSize(16, 12)
 			frame.headerCrowns[i]:SetPoint("TOPLEFT", ColumnLeft(frame, i) + 8, -7)
 		end
@@ -2666,4 +2666,4 @@ function QuestTogether:RenderPartyChatReminder(request)
 	return frame
 end
 
-_G.QuestTogether:RegisterPartyQuestPresentation(Presenter)
+_G.QuestTogetherApart:RegisterPartyQuestPresentation(Presenter)

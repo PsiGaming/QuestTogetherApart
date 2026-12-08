@@ -1,6 +1,6 @@
 -- Receiver-side presentation only. Preserve the original ANN text on the wire;
 -- localized titles and bounded cache waits belong to the receiving client.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local locales = {
 	enUS = true,

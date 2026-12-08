@@ -1,6 +1,6 @@
 -- Private frame tree shared by UI regressions and safe to load in /qt test.
 -- No fallback metatable: an unimplemented engine method is a test failure.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 function QT:CreateTestUIRegion(owner, parent, kind)
 	owner = owner or {}
 	local frame = {
@@ -719,4 +719,4 @@ function QT:ApplyTestUITemplate(frame, template)
 	return frame
 end
 
-_G.QuestTogether:RecordTestModule("scripts/ui_fixture.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/ui_fixture.lua")

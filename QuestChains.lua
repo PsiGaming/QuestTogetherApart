@@ -2,7 +2,7 @@
 -- See LICENSING.md for scope and preserved third-party notices.
 -- Derived graph views consume published provider snapshots only. Membership,
 -- active logs, completion evidence and prerequisite evaluation stay separate.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function PositiveID(value)
 	return type(value) == "number" and value > 0 and value <= 2147483647 and value == math.floor(value) and value
 end

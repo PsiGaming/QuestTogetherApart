@@ -1,5 +1,5 @@
 -- Personal annotations never enter peer records, profiles, or communications.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MAX_BYTES = 1024
 

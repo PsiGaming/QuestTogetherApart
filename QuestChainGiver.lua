@@ -2,7 +2,7 @@
 -- See LICENSING.md for scope and preserved third-party notices.
 -- A view-owned location preview. Browsing never installs a user waypoint or
 -- changes the followed quest; map geometry uses the existing overlay owner.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Call(a, frame, method, ...) return a:CallOwnedUI(frame, method, ...) end
 local function Hide(a, state)
 	if not state then return end

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- See LICENSING.md for scope and preserved third-party notices.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Equal(actual, expected)
 	assert(actual == expected, "expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
@@ -1608,4 +1608,4 @@ QT:RegisterTest("quest group recommendations preserve authoritative false and ca
 	Equal(Find(rows, "chainStep", 3).title, "Quest name hidden")
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_compare_chains.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_compare_chains.lua")

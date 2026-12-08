@@ -1,7 +1,7 @@
 -- Optional, short-lived minimap position streams. All state is addon-owned.
 -- Latest-only samples and leases share the coordinator and native byte budget.
 -- At most four normal, consenting nearby peers can own a short lease.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local MAX_PEERS, LEASE, FRESH = 4, 12, 3
 local function Now(a)
 	return a:SafeToNumber(a.API.GetTime()) or 0

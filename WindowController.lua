@@ -1,6 +1,6 @@
 -- Lifecycle of QT windows. Inherited invisibility suspends interaction;
 -- dismissal retires the request/session even when the parent is already hidden.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Lib = QT.LibChev
 
 local function Invoke(controller, action, ...)

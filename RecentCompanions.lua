@@ -1,5 +1,5 @@
 -- Private group history. Never add these records to peers, profiles or messages.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local MAX_ENTRIES, RETENTION = 100, 90 * 24 * 60 * 60
 local ROWS, ROW_HEIGHT = 8, 44

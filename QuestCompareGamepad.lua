@@ -1,6 +1,6 @@
 -- PQL owns logical selection and virtual-row materialization. The shared adapter
 -- owns native registration, binding lifetime and the selected-frame pointer.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Presenter = {}
 local DIRECTIONS = { "UP", "DOWN", "LEFT", "RIGHT" }
 local OWNED_TOOLTIP_ROLES = { quest = true, step = true, group = true, more = true, chain = true,
@@ -349,4 +349,4 @@ function QT:GetPartyQuestGamepadContext()
 	end
 end
 
-_G.QuestTogether:RegisterPartyQuestPresentation(Presenter)
+_G.QuestTogetherApart:RegisterPartyQuestPresentation(Presenter)

@@ -1,4 +1,4 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 --[[
 QuestTogether Announcement Communication Layer
 
@@ -8,7 +8,7 @@ Local quest events are always published. Each receiving client applies its own
 display preferences when deciding whether to render bubbles or print chat logs.
 ]]
 
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 local ANNOUNCEMENT_WIRE_VERSION = 2
 local ANNOUNCEMENT_MAX_TEXT_LENGTH = 220
@@ -1781,7 +1781,7 @@ function QuestTogether:HandleQTMeshChat(record, sender, context)
 	if text == "" then
 		return false
 	end
-	local icon = "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon"
+	local icon = "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon"
 	if not self:IsSelfSender(name) and (self:GetOption("showChatLogs") or self:GetOption("showChatBubbles")) then
 		self:PlayAudioCue("chat")
 	end

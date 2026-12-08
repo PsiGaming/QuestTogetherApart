@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local Access = QuestTogether.NativeAccess
 local CanAccessForeignValue, CanAccessForeignTable = Access.Value, Access.Table
@@ -341,10 +341,10 @@ function QuestTogether:GetAnnouncementIconInfo(eventType, questId)
 		return self:GetQuestStateAnnouncementIconInfo("QUEST_ACCEPTED", questId)
 	end
 	if eventType == "QT_CHAT" then
-		return "Interface\\AddOns\\QuestTogether\\Media\\ChatBubbleIcon", "texture"
+		return "Interface\\AddOns\\QuestTogetherApart\\Media\\ChatBubbleIcon", "texture"
 	end
 	if eventType == "LOOKING_FOR_QUEST_PARTNERS" then
-		return "Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherIcon", "texture"
+		return "Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherIcon", "texture"
 	end
 	if self:IsWorldQuestAnnouncementType(eventType) then
 		return self:GetWorldQuestAnnouncementIconInfo(questId)
@@ -582,7 +582,7 @@ function QuestTogether:BuildChatLogSpeakerLabel(targetName, classFile)
 	if LinkUtil and LinkUtil.FormatLink then
 		local linkDisplayText = "[" .. speakerLabel .. "]"
 		local linkText =
-			LinkUtil.FormatLink(self.chatLogLinkType or "questtogetherlog", linkDisplayText, tostring(targetName or ""))
+			LinkUtil.FormatLink(self.chatLogLinkType or "questtogetherapartlog", linkDisplayText, tostring(targetName or ""))
 		return speakerColor .. linkText .. "|r"
 	end
 
@@ -598,7 +598,7 @@ function QuestTogether:BuildChatLogQuestLabel(questId, questTitle)
 
 	local linkDisplayText = "[" .. titleText .. "]"
 	return LinkUtil.FormatLink(
-		self.chatLogQuestLinkType or "questtogetherquest",
+		self.chatLogQuestLinkType or "questtogetherapartquest",
 		linkDisplayText,
 		tostring(numericQuestId)
 	)
@@ -615,7 +615,7 @@ function QuestTogether:DecorateAnnouncementMessageWithQuestLink(message, eventTy
 	end
 
 	local messageText = self:SafeToString(message, "")
-	if string.find(messageText, "|H" .. (self.chatLogQuestLinkType or "questtogetherquest") .. ":", 1, true) then
+	if string.find(messageText, "|H" .. (self.chatLogQuestLinkType or "questtogetherapartquest") .. ":", 1, true) then
 		return messageText
 	end
 	local prefixText, questTitle
@@ -773,7 +773,7 @@ function QuestTogether:NormalizeQuestLinkTitleText(titleText, questId)
 		-- including speaker, quest and coordinate links. Only the clicked quest's
 		-- display text is a title; never wrap the whole message in another link.
 		local numericQuestId = self:SafeToNumber(questId)
-		local questLinkType = self.chatLogQuestLinkType or "questtogetherquest"
+		local questLinkType = self.chatLogQuestLinkType or "questtogetherapartquest"
 		local matchedTitle
 		for linkType, options, displayStart in string.gmatch(normalizedText, "|H([^:|]+):([^|]*)|h()") do
 			if linkType == questLinkType and numericQuestId and self:SafeToNumber(options) == numericQuestId then
@@ -1070,7 +1070,7 @@ function QuestTogether:BuildPingCoordinateLabel(mapID, coordX, coordY)
 	end
 
 	local linkData = string.format("%d:%.1f:%.1f", numericMapID, numericX, numericY)
-	return LinkUtil.FormatLink(self.chatLogCoordLinkType or "questtogethercoord", bracketedText, linkData)
+	return LinkUtil.FormatLink(self.chatLogCoordLinkType or "questtogetherapartcoord", bracketedText, linkData)
 end
 
 function QuestTogether:PrintPingResponse(pongData)

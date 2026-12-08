@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Private native contracts and observations; never touch live bags or chat.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local Equal = QT.LibChev.AssertEqual
 local LINK = "|cffffffff|Hitem:123:0|h[Old Book]|h|r"
 local function Fixture()
@@ -106,4 +106,4 @@ QT:RegisterTest("quest starter localization uses item titles not quest titles", 
 	Equal(h.a:DecodeAnnouncementFacts("1:enUS:i:123:1:"), nil)
 	Equal(h.a:GetAnnouncementOptionKey(event.kind), "announceQuestStarterItems")
 end, { offline = true })
-_G.QuestTogether:RecordTestModule("scripts/regression_quest_starter_items.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_quest_starter_items.lua")

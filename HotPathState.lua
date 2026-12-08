@@ -1,4 +1,4 @@
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local LibChev = QuestTogether.LibChev
 
 -- This is transient per-instance state, never a SavedVariables migration.

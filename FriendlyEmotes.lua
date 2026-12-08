@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 -- One catalog for gratitude, quest completion, level-ups and peer reactions.
 -- true/false records tested movement behavior; nil remains unverified and usable.

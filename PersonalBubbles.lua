@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 local L = QuestTogether.Translate
 local Services = QuestTogether.NameplateServices
 local function GetAnnouncementBubbleLifetimeSeconds()
@@ -464,7 +464,7 @@ local function GetAnnouncementBubbleScreenHostFrame()
 		return nil
 	end
 
-	local hostFrame = CreateFrame("Frame", "QuestTogetherPersonalBubbleAnchor", parentFrame)
+	local hostFrame = CreateFrame("Frame", "QuestTogetherApartPersonalBubbleAnchor", parentFrame)
 	hostFrame:SetSize(1, 1)
 	hostFrame:SetFrameStrata("LOW")
 	hostFrame:SetFrameLevel(parentFrame:GetFrameLevel() + 5)

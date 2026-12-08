@@ -1,6 +1,6 @@
 -- Authentication tests isolate routing decisions but run the production
 -- canonical codec, cooperative hash, owner store and native confirmation path.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local function Peer(name)
 	local a = QT:CreateTestNetwork():AddPeer(name)
 	a:InitializeCommunications()
@@ -1796,4 +1796,4 @@ QT:RegisterTest("mesh replay metadata reservation survives synchronous payload r
 	end
 end)
 
-_G.QuestTogether:RecordTestModule("scripts/regression_mesh_publications.lua")
+_G.QuestTogetherApart:RecordTestModule("scripts/regression_mesh_publications.lua")

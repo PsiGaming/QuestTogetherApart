@@ -1,5 +1,5 @@
 -- Approved player-facing copy. Stable IDs keep the saved pool independent of wording and locale.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 
 -- Link payloads name fixed navigation actions, never commands, method names or
@@ -135,7 +135,7 @@ function QT:ParseHintActionLink(link)
 	if not self:CanAccessValue(link) or type(link) ~= "string" or #link > 64 then
 		return nil
 	end
-	local actionID = link:match("^questtogethertip:([a-z_]+)$")
+	local actionID = link:match("^questtogetheraparttip:([a-z_]+)$")
 	return HintAction(self, actionID) and actionID or nil
 end
 
@@ -159,7 +159,7 @@ function QT:FormatHintEntry(hint)
 	for _, actionID in ipairs(hint.actions or {}) do
 		local action = self:GetHintActionInfo(actionID)
 		if action then
-			text = text .. " |cffffd100|Hquesttogethertip:" .. action.id .. "|h[" .. action.label .. "]|h|r"
+			text = text .. " |cffffd100|Hquesttogetheraparttip:" .. action.id .. "|h[" .. action.label .. "]|h|r"
 		end
 	end
 	return text
@@ -1630,7 +1630,7 @@ function QT:GetHintCatalog()
 end
 
 function QT:FormatHint(text, label)
-	return self:GetIconChatTagFromAsset("Interface\\AddOns\\QuestTogether\\Media\\QuestTogetherTipIcon", "texture", 14)
+	return self:GetIconChatTagFromAsset("Interface\\AddOns\\QuestTogetherApart\\Media\\QuestTogetherTipIcon", "texture", 14)
 		.. " |cffffd100"
 		.. (label or L("Tip:"))
 		.. "|r |cfffff2cc"

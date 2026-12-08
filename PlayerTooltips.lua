@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local IDENTIFIER_MODES = { all = true, friends = true, party = true, friends_party = true, hidden = true }
 

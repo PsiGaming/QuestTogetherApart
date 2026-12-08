@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Independently editable feature policies, shared by settings and services.
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 function QT:IsPublicSharingAllowed()
 	return not self:IsWelcomeSetupPending() and self:GetOption("sharingAudience") ~= "party"
 end

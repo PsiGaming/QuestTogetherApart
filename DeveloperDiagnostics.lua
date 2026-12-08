@@ -1,4 +1,4 @@
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 local L = QT.Translate
 local PRIVATE_LOCATION_LIFETIME, MAX_PRIVATE_LOCATIONS = 120, 512
 

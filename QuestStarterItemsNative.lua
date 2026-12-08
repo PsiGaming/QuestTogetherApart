@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-only
-local QT = _G.QuestTogether
+local QT = _G.QuestTogetherApart
 
 -- Match only Blizzard's self-loot formats when a native sender GUID is absent.
 local function LootPattern(format)

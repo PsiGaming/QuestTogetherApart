@@ -1,9 +1,9 @@
-local L = _G.QuestTogether.Translate
+local L = _G.QuestTogetherApart.Translate
 --[[
 QuestTogether Options Panel (Esc > Options > AddOns)
 ]]
 
-local QuestTogether = _G.QuestTogether
+local QuestTogether = _G.QuestTogetherApart
 
 QuestTogether.announcementControls = QuestTogether.announcementControls or {}
 QuestTogether.whereToAnnounceControls = QuestTogether.whereToAnnounceControls or {}
@@ -1328,7 +1328,7 @@ end
 -- in every locale. All regions belong to QT; profile reads never apply values.
 local function CreateFeatureSettingsPage(name, titleText, descriptionText)
 	local frame = CreateFrame("Frame", name)
-	frame.name, frame.parent = titleText, "QuestTogether"
+	frame.name, frame.parent = titleText, "QuestTogetherApart"
 	local _, content = CreateScrollablePanelContent(frame, 300)
 	local ui = { content = content, rows = {} }
 	function ui:Add(control, kind, gap, indent)
@@ -1444,9 +1444,9 @@ function QuestTogether:InitializeProfilesWindow(parentCategory)
 		return
 	end
 
-	local frame = CreateFrame("Frame", "QuestTogetherProfilesPanel")
+	local frame = CreateFrame("Frame", "QuestTogetherApartProfilesPanel")
 	frame.name = L("Profiles")
-	frame.parent = "QuestTogether"
+	frame.parent = "QuestTogetherApart"
 
 	local _, content = CreateScrollablePanelContent(frame, 560)
 
@@ -1671,9 +1671,9 @@ function QuestTogether:InitializeAnnouncementsWindow(parentCategory)
 		return CreateDescribedCheckbox(parent, key, label, help .. "\n\n" .. L("Uses your enabled chat and bubble outputs for the players selected above. Also controls announcements sent to party chat. Quest-data sharing continues when this is off."), x, y)
 	end
 
-	local frame = CreateFrame("Frame", "QuestTogetherAnnouncementsPanel")
+	local frame = CreateFrame("Frame", "QuestTogetherApartAnnouncementsPanel")
 	frame.name = L("What to Announce")
-	frame.parent = "QuestTogether"
+	frame.parent = "QuestTogetherApart"
 
 	local _, content = CreateScrollablePanelContent(frame, 928)
 
@@ -1756,9 +1756,9 @@ function QuestTogether:InitializeWhereToAnnounceWindow(parentCategory)
 		return
 	end
 
-	local frame = CreateFrame("Frame", "QuestTogetherWhereToAnnouncePanel")
+	local frame = CreateFrame("Frame", "QuestTogetherApartWhereToAnnouncePanel")
 	frame.name = L("Where to Announce")
-	frame.parent = "QuestTogether"
+	frame.parent = "QuestTogetherApart"
 
 	local _, content = CreateScrollablePanelContent(frame, 652)
 
@@ -1849,7 +1849,7 @@ end
 
 function QuestTogether:InitializeEmotesWindow(parentCategory)
 	if self.emotesFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherEmotesPanel", L("Emotes"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartEmotesPanel", L("Emotes"),
 		L("Choose automatic celebrations and friendly thanks. These settings do not change QT sounds."))
 	ui:Text(L("Celebration Emotes"), true)
 	ui:Check("emoteOnQuestCompletion")
@@ -1872,9 +1872,9 @@ function QuestTogether:InitializeQuestPlatesWindow(parentCategory, playerPlates)
 	end
 
 	local frame =
-		CreateFrame("Frame", playerPlates and "QuestTogetherPlayerPlatesPanel" or "QuestTogetherQuestPlatesPanel")
+		CreateFrame("Frame", playerPlates and "QuestTogetherApartPlayerPlatesPanel" or "QuestTogetherApartQuestPlatesPanel")
 	frame.name = playerPlates and L("Player Plates") or L("Quest Plates")
-	frame.parent = "QuestTogether"
+	frame.parent = "QuestTogetherApart"
 
 	local _, content = CreateScrollablePanelContent(frame, 560)
 
@@ -2181,8 +2181,8 @@ end
 
 function QuestTogether:InitializeExperimentalWindow(parentCategory)
 	if self.experimentalFrame then return end
-	local frame = CreateFrame("Frame", "QuestTogetherExperimentalPanel")
-	frame.name, frame.parent = L("Experimental"), "QuestTogether"
+	local frame = CreateFrame("Frame", "QuestTogetherApartExperimentalPanel")
+	frame.name, frame.parent = L("Experimental"), "QuestTogetherApart"
 	local _, content = CreateScrollablePanelContent(frame, 400)
 	local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 16, -16)
@@ -2203,7 +2203,7 @@ end
 
 function QuestTogether:InitializeGroupsWindow(parentCategory)
 	if self.groupsFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherGroupsPanel", L("Groups & Sharing"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartGroupsPanel", L("Groups & Sharing"),
 		L("Find questing partners and choose how to handle join and quest-sharing requests."))
 	local content = ui.content
 	ui:Text(L("Sharing audience"), true)
@@ -2229,7 +2229,7 @@ end
 
 function QuestTogether:InitializeTrackerSettingsWindow(parentCategory)
 	if self.trackerSettingsFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherTrackerSettingsPanel", L("Party Tracker & Focus"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartTrackerSettingsPanel", L("Party Tracker & Focus"),
 		L("Choose how your party's objectives and quest focus appear, and whose focus you follow."))
 	local content = ui.content
 	ui:Text(L("Party Navigation"), true)
@@ -2338,8 +2338,8 @@ end
 
 function QuestTogether:InitializeAudioWindow(parentCategory)
 	if self.audioFrame then return end
-	local frame = CreateFrame("Frame", "QuestTogetherAudioPanel")
-	frame.name, frame.parent = L("Audio"), "QuestTogether"
+	local frame = CreateFrame("Frame", "QuestTogetherApartAudioPanel")
+	frame.name, frame.parent = L("Audio"), "QuestTogetherApart"
 	local scroll, content = CreateScrollablePanelContent(frame, 1800)
 	local ui = { rows = {}, content = content, scroll = scroll }
 	self.audioControls = ui
@@ -2441,7 +2441,7 @@ end
 
 function QuestTogether:InitializePlayerLocationsWindow(parentCategory)
 	if self.playerLocationsFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherPlayerLocationsPanel", L("Maps & Minimap"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartPlayerLocationsPanel", L("Maps & Minimap"),
 		L("Choose map overlays, player markers and shared waypoints. Display settings are independent of what you share."))
 	local content = ui.content
 	ui:Text(L("World map"), true)
@@ -2479,8 +2479,8 @@ end
 
 function QuestTogether:InitializeDeveloperWindow(parentCategory)
 	if self.developerFrame then return end
-	local frame = CreateFrame("Frame", "QuestTogetherDeveloperPanel")
-	frame.name, frame.parent = L("Developer"), "QuestTogether"
+	local frame = CreateFrame("Frame", "QuestTogetherApartDeveloperPanel")
+	frame.name, frame.parent = L("Developer"), "QuestTogetherApart"
 	local _, content = CreateScrollablePanelContent(frame, 320)
 	local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 16, -16)
@@ -2492,6 +2492,7 @@ function QuestTogether:InitializeDeveloperWindow(parentCategory)
 	description:SetText(L("Debugging tools and diagnostic sharing."))
 	self.developerControls = {
 		shareDeveloperDiagnostics = CreateCheckbox(content, "shareDeveloperDiagnostics", 16, -92),
+		apartCollectDevData = CreateCheckbox(content, "apartCollectDevData", 16, -120), -- QuestTogether Apart
 	}
 	local troubleshooting = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	troubleshooting:SetPoint("TOPLEFT", 16, -154)
@@ -2511,6 +2512,9 @@ function QuestTogether:InitializeDeveloperWindow(parentCategory)
 	Action("rescanQuestLog", L("Rescan Quest Log"),
 		L("Refresh QuestTogether's quest information from your current quest log."), -226,
 		function() QuestTogether:ScanQuestLog() end)
+	Action("apartClearDevData", "Clear collected data", -- QuestTogether Apart
+		"Delete everything \"Collect developer data\" has saved. It is removed from disk on /reload or logout.", -268,
+		function() QuestTogether:ClearApartDevData() end)
 	self.developerFrame = frame
 	frame:SetScript("OnShow", function() RefreshCheckboxOptions(QuestTogether.developerControls) end)
 	self.developerCategory = RegisterSubcategory(parentCategory, frame, frame.name)
@@ -2519,7 +2523,7 @@ end
 
 function QuestTogether:InitializeAccessibilityWindow(parentCategory)
 	if self.accessibilityFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherAccessibilityPanel", L("Appearance & Accessibility"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartAccessibilityPanel", L("Appearance & Accessibility"),
 		L("Choose QT's theme, text size and motion, or restore your window layouts."))
 	local content = ui.content
 	ui.themeDropdown = ui:Add(CreateOptionDropdown(content, L("Theme"),
@@ -2545,7 +2549,7 @@ end
 
 function QuestTogether:InitializeLauncherSettingsWindow(parentCategory)
 	if self.launcherSettingsFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherLauncherSettingsPanel", L("Controls & Launchers"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartLauncherSettingsPanel", L("Controls & Launchers"),
 		L("Choose how to open QT and navigate its windows with a controller."))
 	local content = ui.content
 	ui:Text(L("Controller"), true)
@@ -2563,7 +2567,7 @@ end
 
 function QuestTogether:InitializeDataBrokerWindow(parentCategory)
 	if self.dataBrokerFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherDataBrokerPanel", L("Data Broker"),
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartDataBrokerPanel", L("Data Broker"),
 		L("QuestTogether appears in compatible toolbars when another addon provides LibDataBroker. No extra dependency is required."))
 	local content = ui.content
 	ui:Check("showDataBrokerLauncher")
@@ -2590,7 +2594,7 @@ end
 
 function QuestTogether:InitializeOptionsWindow()
 	if self.optionsFrame then return end
-	local frame, ui = CreateFeatureSettingsPage("QuestTogetherOptionsPanel", "QuestTogether",
+	local frame, ui = CreateFeatureSettingsPage("QuestTogetherApartOptionsPanel", "QuestTogetherApart",
 		L("QuestTogether shares quest progress between party members and nearby players so everyone can see objectives move in real time."))
 	ui.statusText = ui:Text("")
 	ui:Action("presets", L("Presets"), L("Choose how much QuestTogether you want to see. Every choice is a set of ordinary settings you can change later."),
