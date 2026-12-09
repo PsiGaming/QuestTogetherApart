@@ -4,8 +4,11 @@
 -- changes on purpose, so that one file is skipped here. Everything else
 -- (the rename, ApartDevData.lua, ApartQuestie.lua, our edits) is loaded.
 -- Run from the repository root: lua apart/run-upstream-tests.lua [mode] [client]
--- Expected: two profile tests in scripts/regression_core_state.lua fail,
--- because a character whose profile was deleted falls back to "Universal".
+-- Expected failures, each a deliberate difference from upstream:
+--   two profile tests in scripts/regression_core_state.lua: a character whose
+--   profile was deleted falls back to "Universal";
+--   "quest area and level filters combine ..." in scripts/regression_quest_compare.lua:
+--   Reset puts the zone back to the current zone, not "all".
 local realLoadfile = loadfile
 loadfile = function(path, ...)
 	if type(path) == "string" and path:match("ApartDefaults%.lua$") then

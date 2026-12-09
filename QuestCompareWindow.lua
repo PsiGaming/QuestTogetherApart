@@ -512,7 +512,7 @@ local function DrawCompareRows(self, frame, session, rows, width, actionX)
 				row.title:SetTextColor(unpack(theme.unreached))
 			elseif questRow and data.questDifficultyColor then
 				local color = data.questDifficultyColor
-				row.title:SetTextColor(self:GetWindowTextColor(color.r, color.g, color.b))
+				row.title:SetTextColor(self:GetWindowTextColor(color.r, color.g, color.b, nil, "questTitle")) -- QuestTogether Apart: theme hook
 			else
 				row.title:SetTextColor(unpack(theme.body))
 			end

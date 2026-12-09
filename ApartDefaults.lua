@@ -29,6 +29,7 @@ local APART_DEFAULTS = {
 	audioChatEnabled = false,
 	shareDeveloperDiagnostics = false,
 	compareHideFutureQuestNames = false,
+	compareQuestArea = "current", -- the Party Quest Log's Zone button starts on the current zone
 }
 
 for key, value in pairs(APART_DEFAULTS) do
@@ -36,6 +37,20 @@ for key, value in pairs(APART_DEFAULTS) do
 	definition.default = value
 	QT.DEFAULTS.profile[key] = value
 end
+
+-- The "Apart" window theme (ApartTheme.lua) is the default.
+QT:RegisterSetting("apartTheme", {
+	default = true,
+	label = "Apart theme",
+	tooltip = "QT Dark with the game's own quest difficulty colours.",
+})
+
+-- Party Quest Log, Zone menu: with a zone chosen, also list quests without zone data.
+QT:RegisterSetting("apartIncludeUnknownZone", {
+	default = true,
+	label = "Include unknown zones",
+	tooltip = "With a zone chosen, also show quests whose zone is not known.",
+})
 
 -- The .toc version is "<upstream>-apart.<n>". Other clients only ever see the
 -- upstream base version, so version checks keep working with the original.

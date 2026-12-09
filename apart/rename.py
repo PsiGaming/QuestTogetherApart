@@ -29,6 +29,8 @@ APART_FILES = [
     "ApartSync.lua",
     "ApartCompare.lua",
     "ApartOptions.lua",
+    "ApartWindow.lua",
+    "ApartTheme.lua",
 ]
 
 GLOBALS = {"QuestTogether", "QuestTogetherDB", "QuestTogetherVIP"}
@@ -112,7 +114,8 @@ SLASH_COMMANDS = {"/qt": "/qta", "/questtogether": "/questtogetherapart",
 
 # Upstream's tests use the bare name both for channels and for the addon; there
 # only lines that load or identify the addon by name are renamed.
-TEST_ADDON_LINE = re.compile(r'LoadManifest|loadfile|_Tests"|ADDON_ACTION|opened\[2\]|return "QuestTogether", 18|registry\.QuestTogether')
+TEST_ADDON_LINE = re.compile(r'LoadManifest|loadfile|_Tests"|ADDON_ACTION|opened\[2\]|return "QuestTogether", 18|registry\.QuestTogether'
+                             r'|Equal\(name, "QuestTogether"\)')  # the addon name given to QuestieDB
 
 
 def rename_string(text, line, is_test):

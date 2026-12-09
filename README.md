@@ -20,6 +20,16 @@ problems with this fork here, not upstream.
   diagnostics shared with QuestTogether's developer, and future quest names shown in
   quest chains. No welcome window: every option can still be changed in the settings.
 - **One shared profile.** New characters use a profile named "Universal".
+- **"Apart" theme, the default.** QT Dark, but quest titles keep the game's own difficulty colours
+  (green, yellow, orange, red, grey) instead of brighter pastel ones; only green is lifted a little
+  to read well on the dark background. Settings > Appearance & Accessibility > Theme switches back.
+- **A simpler Party Quest Log toolbar.** **Friends** (load or unload a sync friend's saved progress),
+  **Zone** (current zone by default, all zones, unknown zone or one zone, plus "Include unknown
+  zones"; moved out of Filters), **Filters** (one-choice markers, and an orange "RESET filters"
+  instead of the Reset button, which also puts the zone back to the current zone), a small
+  refresh arrow instead of the Refresh button, and **Settings** (quick settings: window scale, group
+  by chain, hide future quest names). The line of active filters under the search box is larger,
+  white and starts with the zone. The window scale goes down to 60%.
 - **Questie's quest tracker.** When Questie's tracker is shown, the party tracker uses it:
   the party panel appears beside a hovered Questie quest, snaps to Questie's tracker, and
   party members' focus rings sit beside Questie's quest titles. Questie itself is not changed.
@@ -62,9 +72,10 @@ QuestTogether Apart is licensed under the GNU General Public License, version 3 
 (`GPL-3.0-only`), like QuestTogether since 10.0.0: see [LICENSE](LICENSE),
 [LICENSING.md](LICENSING.md) and [NOTICE](NOTICE). Bundled components keep their own licences.
 
-This is a modified version of QuestTogether 10.5.3, modified from 2026-12-08 on:
+This is a modified version of QuestTogether (currently based on 10.5.4), modified from 2026-12-08 on:
 names changed by [apart/rename.py](apart/rename.py), the new files `ApartTranslate.lua`,
 `ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `ApartCompare.lua`,
-`ApartOptions.lua`, `README.md` and `apart/`, and small marked edits
-to `Settings.lua` and `Options.lua`. The git history records every change; see
+`ApartOptions.lua`, `ApartWindow.lua`, `ApartTheme.lua`, `README.md` and `apart/`, and small edits
+marked "QuestTogether Apart" in `Settings.lua`, `Options.lua`, `SettingsCatalog.lua`,
+`WindowLayout.lua`, `QuestCompareFilters.lua` and `QuestCompareWindow.lua`. The git history records every change; see
 [apart/MAINTAINING.md](apart/MAINTAINING.md) for how the fork is kept up to date.

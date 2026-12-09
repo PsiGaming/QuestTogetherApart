@@ -32,7 +32,7 @@ function QT:FitWindowGeometry(width, height, screenWidth, screenHeight, preferre
 	return scale, x, y
 end
 function QT:GetWindowScale()
-	return math.max(0.8, math.min(1.5, Number(self:GetOption("windowScale"), 100) / 100))
+	return math.max(0.6, math.min(1.5, Number(self:GetOption("windowScale"), 100) / 100)) -- QuestTogether Apart: 60%
 end
 function QT:SaveWindowLayout(frame)
 	local info = rawget(self, "managedWindows") and self.managedWindows[frame]

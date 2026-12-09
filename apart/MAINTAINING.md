@@ -8,12 +8,17 @@ https://github.com/AlexAllocated/QuestTogether) and keeps its own changes small:
   deterministic and idempotent: running it twice changes nothing.
 - **Our behaviour** lives in our own files (`ApartDefaults.lua`,
   `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `ApartCompare.lua`,
-  `ApartOptions.lua`, loaded last by the `.toc`, and
+  `ApartOptions.lua`, `ApartWindow.lua`, `ApartTheme.lua`, loaded last by the `.toc`, and
   `ApartTranslate.lua`, loaded right after `Localization.lua`), which wrap
   upstream functions instead of editing them. `rename.py` keeps them in the `.toc`.
-- **Edits to upstream files** are few and marked `QuestTogether Apart`:
-  `Settings.lua` (the default profile is "Universal") and `Options.lua` (two
-  controls on the Developer page).
+- **Edits to upstream files** are few and marked `QuestTogether Apart`
+  (`grep -n "QuestTogether Apart" *.lua` lists them): `Settings.lua` (the default
+  profile is "Universal"), `Options.lua` (two controls on the Developer page, the
+  window scale slider from 60%, "Apart" in the theme list), `SettingsCatalog.lua`
+  and `WindowLayout.lua` (window scale from 60%), `QuestCompareFilters.lua` (no
+  zone submenu in the Filters menu, one-choice markers, an orange "RESET filters",
+  the "Include unknown zones" rule, "Current zone" with an unknown own zone),
+  `QuestCompareWindow.lua` (quest titles ask for their colour as "questTitle").
 - **Never assign a global** from our files (only add our own keys, e.g.
   `StaticPopupDialogs.QUESTTOGETHERAPART_SYNC_REQUEST`): a write taints Blizzard's UI.
 - **Never change anything on the wire**: the `QuestTogether3` addon prefix, the
@@ -52,9 +57,12 @@ lua scripts/test_loader.lua       # startup and on-demand loading
 ```
 
 Upstream's suite asserts upstream's default settings, so the runner skips
-`ApartDefaults.lua`. Two profile tests in `scripts/regression_core_state.lua`
-are expected to fail: after a profile is deleted, a character falls back to
-"Universal" instead of a profile named after itself.
+`ApartDefaults.lua`. Three tests are expected to fail, each a deliberate
+difference: two profile tests in `scripts/regression_core_state.lua` (after a
+profile is deleted, a character falls back to "Universal" instead of a profile
+named after itself), and "quest area and level filters combine ..." in
+`scripts/regression_quest_compare.lua` (Reset puts the zone back to the current
+zone, not "all").
 
 ## Releasing
 

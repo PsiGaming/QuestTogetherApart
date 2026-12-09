@@ -2528,12 +2528,12 @@ function QuestTogether:InitializeAccessibilityWindow(parentCategory)
 	local content = ui.content
 	ui.themeDropdown = ui:Add(CreateOptionDropdown(content, L("Theme"),
 		L("Choose QT Dark, QT Light, or match DialogueUI. The linked theme uses DialogueUI’s installed artwork and follows its light/dark setting."),
-		16, 0, 200, { "qt_dark", "qt_light", "dialogueui" }, function(value) return self:GetWindowThemeLabel(value) end,
+		16, 0, 200, { "apart", "qt_dark", "qt_light", "dialogueui" }, function(value) return self:GetWindowThemeLabel(value) end, -- QuestTogether Apart
 		"windowTheme", function() return self:GetWindowThemeChoice() end), "dropdown")
 	ui.dialogueUIHint = ui:Text(L("Light or dark is controlled in DialogueUI’s settings. If DialogueUI is disabled or unavailable, QT uses your last QT theme."))
 	ui.scale = ui:Add(CreateSettingsSlider(content, L("Window scale"),
 		L("Increase text and control size together. The scale is capped when needed to keep the entire window on screen."),
-		16, 0, 80, 150, 5), "slider", 24)
+		16, 0, 60, 150, 5), "slider", 24) -- QuestTogether Apart: down to 60%
 	ConfigureSettingsSlider(ui.scale, function() return self:GetOption("windowScale") or 100 end, function(value)
 		self:SetOption("windowScale", math.floor(value / 5 + 0.5) * 5)
 	end)

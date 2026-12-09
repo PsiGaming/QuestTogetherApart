@@ -185,10 +185,13 @@ function Presenter:ShowPartyQuestCompareFilters(owner)
 	end
 	return self:CreatePartyQuestFilterMenu(owner, function(_, root)
 		for _, group in ipairs(Groups(self)) do
-			local submenu = root:CreateButton(group.title)
-			for _, choice in ipairs(group.choices) do
+			-- QuestTogether Apart: zones have their own Zone button, so no submenu here.
+			local submenu = group.key ~= "area" and root:CreateButton(group.title)
+			for _, choice in ipairs(submenu and group.choices or {}) do
 				local key, value = group.key, choice[1]
-				submenu:CreateCheckbox(choice[2], function()
+				-- QuestTogether Apart: one choice per group, shown with a dot.
+				local create = submenu.CreateRadio or submenu.CreateCheckbox
+				create(submenu, choice[2], function()
 					return self:GetPartyQuestCompareFilters()[key] == value
 				end, function()
 					if self.partyQuestCompareSession == session then
@@ -221,7 +224,8 @@ function Presenter:ShowPartyQuestCompareFilters(owner)
 				function() self:SetOption("compareAutoRefresh", not self:GetOption("compareAutoRefresh")) end)
 		end
 
-		root:CreateButton(L("Reset filters"), function()
+		root:CreateDivider() -- QuestTogether Apart: the window's Reset button is gone; make this one stand out
+		root:CreateButton("|cffffa500RESET filters|r", function()
 			if self.partyQuestCompareSession == session then
 				self:ResetPartyQuestCompareFilters()
 			end
@@ -281,6 +285,10 @@ function Presenter:FilterPartyQuestCompareRows(rows)
 		local area = filters.area == "all" or (filters.area == "unknown" and not row.questAreaMapID)
 			or (filters.area == "current" and context.mapID and row.questAreaMapID == context.mapID)
 			or (row.questAreaMapID and filters.area == "map:" .. row.questAreaMapID)
+			-- QuestTogether Apart: "Include unknown zones" adds quests without zone data to a zone choice,
+			-- and "Current zone" shows everything while the player's own zone is not known.
+			or (not row.questAreaMapID and filters.area ~= "unknown" and self:GetOption("apartIncludeUnknownZone") == true)
+			or (filters.area == "current" and not context.mapID)
 		local level = filters.level == "all" or (filters.level == "unknown" and not row.questLevel)
 			or (row.questLevel and context.playerLevel and (
 				(filters.level == "below" and row.questLevel <= context.playerLevel)

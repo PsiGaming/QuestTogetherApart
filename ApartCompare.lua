@@ -128,9 +128,27 @@ local GetPartyQuestSnapshotLabel = QT.GetPartyQuestSnapshotLabel
 function QT:GetPartyQuestSnapshotLabel(member, ...)
 	if member and member.apartOffline then
 		local c = Snapshot(member.name)
-		return "Offline · synced " .. self:ApartAgo(c and c.syncedAt)
+		return "Synced " .. self:ApartAgo(c and c.syncedAt)
 	end
 	return GetPartyQuestSnapshotLabel(self, member, ...)
+end
+
+-- A loaded friend can't receive a shared quest: without anyone live in the
+-- window, the Share column offers nothing.
+local BuildPartyQuestDiffRows = QT.BuildPartyQuestDiffRows
+function QT:BuildPartyQuestDiffRows(...)
+	local rows = BuildPartyQuestDiffRows(self, ...)
+	local session = rawget(self, "partyQuestCompareSession")
+	if type(rows) ~= "table" or not session then return rows end
+	for _, member in ipairs(session.members) do
+		if not member.isLocal and not member.apartOffline then return rows end
+	end
+	local shareHints = { [QT.Translate("Not shareable")] = true, [QT.Translate("Shareability unknown")] = true }
+	for _, row in ipairs(rows) do
+		if row.action == "share" then row.action = nil end
+		if row.hint and shareHints[row.hint] then row.hint = nil end
+	end
+	return rows
 end
 
 local function Refresh()

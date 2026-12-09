@@ -316,7 +316,7 @@ local validators = {
 	end,
 	windowScale = function(a, v)
 		local n = a:SafeToNumber(v)
-		if n and n >= 80 and n <= 150 then
+		if n and n >= 60 and n <= 150 then -- QuestTogether Apart: down to 60%
 			return n
 		end
 	end,

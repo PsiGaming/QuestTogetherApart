@@ -62,6 +62,7 @@ local function Client(first, last, completed)
 	env.QT.isInitialized = true
 	env.QT.isEnabled = true
 	env.QT:InitializePartyState()
+	env.QT:SetOption("compareQuestArea", "all") -- test quests have no zone data
 	env.QT.BuildQuestCompareEntries = function() return env.quests or {}, nil, {} end
 	env.QT.ReadQuestCompareObjectives = function(_, id) return env.objectives and env.objectives[id] end
 	clients[env.player:lower()] = env -- the server routes whispers regardless of case
@@ -215,7 +216,18 @@ Test("a loaded friend is a Party Quest Log column filled from the saved snapshot
 	Equal(member.state, "ready", "ready")
 	Equal(member.classFile, "PRIEST", "class")
 	Equal(member.supportsShareRequests, false, "no sharing to an offline friend")
-	Equal(QT:GetPartyQuestSnapshotLabel(member):match("^Offline · synced") ~= nil, true, "column label")
+	Equal(QT:GetPartyQuestSnapshotLabel(member):match("^Synced ") ~= nil, true, "column label")
+	-- Alice has a shareable quest bob lacks: nobody live can receive it, so no Share.
+	local own = session.byName[session.playerName]
+	own.state = "ready"
+	own.entries[4242] = { questId = "4242", questTitle = "Shareable", isComplete = false, isPushable = true }
+	local found = false
+	for _, row in ipairs(QT:BuildPartyQuestDiffRows()) do
+		if row.questId == 4242 then found = true end
+		Equal(row.action, nil, "no share action for " .. tostring(row.title))
+	end
+	Equal(found, true, "alice's shareable quest is listed")
+	own.entries[4242] = nil
 	Equal(QT:RefreshPartyQuestCompareMember("Bob Brook"), true, "refresh stays offline")
 	Equal(#wire, 0, "nothing sent for an offline column")
 	-- Quests not in bob's log: completed ones come from his saved history.
@@ -259,6 +271,51 @@ Test("a loaded friend's objectives come from the snapshot", function()
 	assert(memberRow, "bob's member row under the expanded quest")
 	assert(objectiveRow, "bob's objective row")
 	QT:UnloadApartFriend()
+end)
+
+Test("zones: unknown-zone quests can be included, and RESET filters goes back to the current zone", function()
+	local QT = alice.QT
+	QT:RefreshPartyQuestCompare()
+	local session = QT.partyQuestCompareSession
+	local own = session.byName[session.playerName]
+	own.state = "ready"
+	own.entries[1] = { questId = "1", questTitle = "Here", isComplete = false }
+	own.entries[2] = { questId = "2", questTitle = "Nowhere known", isComplete = false }
+	own.entries[3] = { questId = "3", questTitle = "Elsewhere", isComplete = false }
+	-- Fixed zone data (in game it comes from QuestieDB or Blizzard's waypoints).
+	local prepare = QT.PreparePartyQuestPresentation
+	QT.PreparePartyQuestPresentation = function() end
+	session.questPresentation = { [1] = { questAreaMapID = 101 }, [2] = {}, [3] = { questAreaMapID = 102 } }
+	session.questAreaContext = { mapID = 101, name = "Forest", areas = { [101] = "Forest", [102] = "Marsh" } }
+	local function IDs()
+		local ids = {}
+		for _, row in ipairs(QT:BuildPartyQuestDiffRows()) do ids[#ids + 1] = row.questId end
+		table.sort(ids)
+		return table.concat(ids, ",")
+	end
+	QT:SetPartyQuestCompareFilter("area", "current")
+	QT:SetOption("apartIncludeUnknownZone", true)
+	Equal(IDs(), "1,2", "current zone plus unknown")
+	QT:SetOption("apartIncludeUnknownZone", false)
+	Equal(IDs(), "1", "current zone only")
+	QT:SetPartyQuestCompareFilter("area", "map:102")
+	Equal(IDs(), "3", "one zone")
+	QT:SetPartyQuestCompareFilter("area", "unknown")
+	QT:SetOption("apartIncludeUnknownZone", true)
+	Equal(IDs(), "2", "unknown only")
+	session.questAreaContext = { areas = {} } -- the player's own zone unknown: "Current zone" shows all
+	QT:SetPartyQuestCompareFilter("area", "current")
+	QT:SetOption("apartIncludeUnknownZone", false)
+	Equal(IDs(), "1,2,3", "current zone unknown")
+	session.questAreaContext = { mapID = 101, name = "Forest", areas = { [101] = "Forest", [102] = "Marsh" } }
+	QT:SetPartyQuestCompareFilter("ownership", "mine")
+	QT:ResetPartyQuestCompareFilters()
+	Equal(QT:GetOption("compareQuestArea"), "current", "reset zone")
+	Equal(QT:GetPartyQuestCompareFilters().ownership, "all", "reset other filters")
+	for id = 1, 3 do own.entries[id] = nil end
+	QT.PreparePartyQuestPresentation = prepare
+	session.questPresentation, session.questAreaContext = nil, nil
+	QT:SetOption("compareQuestArea", "all")
 end)
 
 Test("strangers are ignored", function()
