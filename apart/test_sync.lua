@@ -22,7 +22,11 @@ local function Client(first, last, completed)
 	env.clock = 1000
 	env.groupedWith = nil
 	env.RegionalUniqueNamesEnabled = function() return true end
-	env.UnitFullName = function(unit) if unit == "player" then return first, last end end
+	env.UnitFullName = function(unit)
+		if unit == "player" then return first, last end
+		if unit == "target" and env.target then return env.target[1], env.target[2] end
+	end
+	env.UnitIsPlayer = function(unit) return unit == "target" and env.target ~= nil end
 	env.UnitName = function(unit) if unit == "player" then return first, last end end
 	env.UnitClass = function() return "Priest", "PRIEST" end
 	env.UnitLevel = function() return 40 end
@@ -56,6 +60,8 @@ local function Client(first, last, completed)
 	env.QT:InitializeDatabase()
 	env.QT:EnsureRuntimeStateStore()
 	env.QT.isInitialized = true
+	env.QT.isEnabled = true
+	env.QT:InitializePartyState()
 	env.QT.BuildQuestCompareEntries = function() return env.quests or {}, nil, {} end
 	env.QT.ReadQuestCompareObjectives = function(_, id) return env.objectives and env.objectives[id] end
 	clients[env.player:lower()] = env -- the server routes whispers regardless of case
@@ -63,6 +69,7 @@ local function Client(first, last, completed)
 end
 
 -- Send every queued piece and deliver it, until both sides are quiet.
+local delivered = {}
 local function Settle()
 	for _ = 1, 500 do
 		local busy = false
@@ -72,6 +79,8 @@ local function Settle()
 		while #wire > 0 do
 			busy = true
 			local packet = table.remove(wire, 1)
+			local op = packet.message:match("^%x+:1/%d+:(%u+)")
+			if op then delivered[op] = (delivered[op] or 0) + 1 end
 			local to = clients[packet.to:lower()]
 			if to then to.QT:ReceiveApartSyncMessage(packet.prefix, packet.message, packet.distribution, packet.from) end
 		end
@@ -129,14 +138,19 @@ Test("a declined request pairs nobody", function()
 end)
 
 Test("an accepted request pairs both sides, which then sync each other's quests", function()
-	alice.QT:RequestApartFriend("bob-brook")
+	alice.target = { "Bob", "Brook" } -- a request without a name goes to the target
+	alice.QT:RequestApartFriend("")
+	alice.target = nil
 	Settle()
 	bob.StaticPopupDialogs.QUESTTOGETHERAPART_SYNC_REQUEST.OnAccept(nil, bob.popup.data)
 	Settle()
 	Equal(Sync(alice).people[Sync(bob).accountID] ~= nil, true, "alice has bob")
 	Equal(Sync(bob).people[Sync(alice).accountID] ~= nil, true, "bob has alice")
+	for op in pairs(delivered) do delivered[op] = nil end
 	alice.QT:RunApartSyncRound(true)
+	bob.QT:RunApartSyncRound(true) -- both sides check at the same moment
 	Settle()
+	Equal(delivered.DATA, 2, "each side's data sent once")
 	local ofBob = assert(Snapshot(alice, "Bob Brook"), "alice has bob's data")
 	Equal(ofBob.completedCount, 5, "bob's completed count")
 	Equal(table.concat(alice.QT:DecodeApartQuestIDs(ofBob.completed), ","), "5,9,12,95426,99582", "bob's ids")
@@ -189,6 +203,62 @@ Test("in combat the quest log is not read; data follows once combat ends", funct
 	Settle()
 	Equal(Snapshot(alice, "Bob Brook").completedCount, 7, "new data after combat")
 	bob.QT.BuildQuestCompareEntries = build
+end)
+
+Test("a loaded friend is a Party Quest Log column filled from the saved snapshot", function()
+	local QT = alice.QT
+	Equal(QT:RefreshPartyQuestCompare(), true, "party quest log session")
+	QT:LoadApartFriend("bob")
+	local session = QT.partyQuestCompareSession
+	local member = assert(session.byName["Bob Brook"], "bob's column")
+	Equal(member.apartOffline, true, "offline column")
+	Equal(member.state, "ready", "ready")
+	Equal(member.classFile, "PRIEST", "class")
+	Equal(member.supportsShareRequests, false, "no sharing to an offline friend")
+	Equal(QT:GetPartyQuestSnapshotLabel(member):match("^Offline · synced") ~= nil, true, "column label")
+	Equal(QT:RefreshPartyQuestCompareMember("Bob Brook"), true, "refresh stays offline")
+	Equal(#wire, 0, "nothing sent for an offline column")
+	-- Quests not in bob's log: completed ones come from his saved history.
+	session.historyInterestOrder = { 12, 777 }
+	QT:UpdatePartyQuestCompletion()
+	Equal(QT:GetPartyQuestAbsenceState(member, 12), "Completed", "completed in history")
+	Equal(QT:GetPartyQuestAbsenceState(member, 777), "Missing", "never done")
+	-- Loading survives a refresh of the window, unloading removes the column.
+	QT:RefreshPartyQuestCompare()
+	Equal(QT.partyQuestCompareSession.byName["Bob Brook"] ~= nil, true, "still loaded after refresh")
+	QT:UnloadApartFriend("Bob Brook")
+	Equal(QT.partyQuestCompareSession.byName["Bob Brook"], nil, "unloaded")
+	Equal(QT:IsApartFriendLoaded("Bob Brook"), false, "not loaded")
+end)
+
+Test("a loaded friend's objectives come from the snapshot", function()
+	local QT = alice.QT
+	bob.quests = { { questId = "95426", questTitle = "Rog'mar Supplies", isComplete = false } }
+	bob.clock = bob.clock + 60
+	alice.QT:RunApartSyncRound(true)
+	Settle()
+	QT:RefreshPartyQuestCompare()
+	QT:LoadApartFriend("Bob Brook")
+	local member = QT.partyQuestCompareSession.byName["Bob Brook"]
+	Equal(member.entries[95426].questTitle, "Rog'mar Supplies", "quest entry")
+	QT:LoadPartyQuestObjectives(member)
+	Equal(member.objectiveDetails[95426].state, "ready", "objective detail")
+	Equal(member.objectiveDetails[95426].objectives[1].current, 3, "objective progress")
+	-- The window's own row building, with the quest expanded to show objectives.
+	local session = QT.partyQuestCompareSession
+	session.expandedQuestIds = { [95426] = true }
+	QT:LoadPartyQuestObjectives(member)
+	local rows = QT:BuildPartyQuestCompareDisplayRows(QT:BuildPartyQuestDiffRows())
+	local quest, memberRow, objectiveRow
+	for _, row in ipairs(rows) do
+		if row.questId == 95426 and row.kind ~= "member" and row.kind ~= "objective" then quest = row end
+		if row.kind == "member" and row.title == "Bob Brook" then memberRow = row end
+		if row.kind == "objective" and tostring(row.title):find("Rog'mar Supply Crate", 1, true) then objectiveRow = row end
+	end
+	assert(quest, "bob's quest is a row")
+	assert(memberRow, "bob's member row under the expanded quest")
+	assert(objectiveRow, "bob's objective row")
+	QT:UnloadApartFriend()
 end)
 
 Test("strangers are ignored", function()

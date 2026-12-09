@@ -7,12 +7,15 @@ https://github.com/AlexAllocated/QuestTogether) and keeps its own changes small:
 - **Names** are changed only by `apart/rename.py`, never by hand. It is
   deterministic and idempotent: running it twice changes nothing.
 - **Our behaviour** lives in our own files (`ApartDefaults.lua`,
-  `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, loaded last by the `.toc`, and
+  `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `ApartCompare.lua`,
+  `ApartOptions.lua`, loaded last by the `.toc`, and
   `ApartTranslate.lua`, loaded right after `Localization.lua`), which wrap
   upstream functions instead of editing them. `rename.py` keeps them in the `.toc`.
 - **Edits to upstream files** are few and marked `QuestTogether Apart`:
   `Settings.lua` (the default profile is "Universal") and `Options.lua` (two
   controls on the Developer page).
+- **Never assign a global** from our files (only add our own keys, e.g.
+  `StaticPopupDialogs.QUESTTOGETHERAPART_SYNC_REQUEST`): a write taints Blizzard's UI.
 - **Never change anything on the wire**: the `QuestTogether3` addon prefix, the
   chat-channel names, message formats and protocol versions stay upstream's, so
   players running the original keep working with us. The version sent to other
@@ -44,7 +47,7 @@ top of upstream, and the wire strings above must be unchanged.
 ```sh
 lua apart/run-upstream-tests.lua  # upstream's full suite with upstream's defaults
 lua apart/test_apart.lua          # our defaults, profile, version, dev data, Questie adapter
-lua apart/test_sync.lua           # friend sync: two addon instances whispering to each other
+lua apart/test_sync.lua           # friend sync between two addon instances, and a loaded friend in the Party Quest Log
 lua scripts/test_loader.lua       # startup and on-demand loading
 ```
 

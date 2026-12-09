@@ -31,16 +31,22 @@ problems with this fork here, not upstream.
   other's completed and current quests per character, so you can look at a friend's progress after
   they log off. Pairing needs a request and an accept; nothing is shared with anyone else. It works
   between friends anywhere in the world, grouped or not, and both of you need QuestTogether Apart.
-  - `/qta friend request <character>`: ask an online player to pair (they get an Accept/Decline popup).
+  - `/qta friend request [character]`: ask an online player, or your current target, to pair (they
+    get an Accept/Decline popup).
+  - `/qta friend load <character>` / `/qta friend unload [character]`: show a friend's saved progress
+    as an extra column in the Party Quest Log ("Offline · synced … ago"), with their objectives, and
+    their completed quests feeding the quest chains, prerequisites and "Quests I don't have". Loaded
+    friends stay loaded until you unload them.
   - `/qta friend list`: your sync friends, their characters and when each was last synced.
-  - `/qta friend show <character>`: a friend's saved quest progress.
+  - `/qta friend show <character>`: a friend's saved quest progress in chat.
   - `/qta friend remove <name>` / `/qta friend forget <character>`: stop syncing with a friend /
     delete one character's data (it comes back if that character syncs again).
   - `/qta friend sync`: look for online friends now (otherwise every few minutes).
+  - **Settings > AddOns > QuestTogether Apart > Together Apart** (or `/qta friend options`): send a
+    request to your target, and load, unload, forget or remove friends with buttons.
 
   Friends are found online through Battle.net, your friends list, your group and your guild, and
-  their known characters are tried every ten minutes otherwise. Seeing a friend's progress in the
-  Party Quest Log comes next.
+  their known characters are tried every ten minutes otherwise.
 
 ## Installing
 
@@ -58,6 +64,7 @@ QuestTogether Apart is licensed under the GNU General Public License, version 3 
 
 This is a modified version of QuestTogether 10.5.3, modified from 2026-12-08 on:
 names changed by [apart/rename.py](apart/rename.py), the new files `ApartTranslate.lua`,
-`ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `README.md` and `apart/`, and small marked edits
+`ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `ApartCompare.lua`,
+`ApartOptions.lua`, `README.md` and `apart/`, and small marked edits
 to `Settings.lua` and `Options.lua`. The git history records every change; see
 [apart/MAINTAINING.md](apart/MAINTAINING.md) for how the fork is kept up to date.

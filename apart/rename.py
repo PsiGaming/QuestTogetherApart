@@ -27,6 +27,8 @@ APART_FILES = [
     "ApartDevData.lua",
     "ApartQuestie.lua",
     "ApartSync.lua",
+    "ApartCompare.lua",
+    "ApartOptions.lua",
 ]
 
 GLOBALS = {"QuestTogether", "QuestTogetherDB", "QuestTogetherVIP"}

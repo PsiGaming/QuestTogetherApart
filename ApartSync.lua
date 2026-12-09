@@ -273,7 +273,8 @@ end
 function QT:RequestApartFriend(target)
 	local s = Store()
 	target = Normalize(target)
-	if not s or not target then Print("usage: /qta friend request <character name>"); return end
+	if not target and Try(UnitIsPlayer, "target") then target = Normalize(self:GetUnitFullName("target")) end
+	if not s or not target then Print("target a player, or type /qta friend request <character name>."); return end
 	if target:lower() == (MyName() or ""):lower() then Print("that is you."); return end
 	s.outgoing[target:lower()] = Now() -- typed names may differ in case from the reply's sender
 
@@ -340,7 +341,7 @@ local function Ping(s, person, target)
 	Send(target, "PING", s.accountID, revision)
 end
 
-local pendingPulls = {}
+local pendingPulls, pulling = {}, {}
 local function SendData(s, target)
 	if InCombat() then pendingPulls[target] = true; return end
 	local body, revision = CurrentData(true)
@@ -382,19 +383,25 @@ Handle = function(sender, fields)
 	if op == "PING" or op == "PONG" then
 		-- Each side compares the other's revision with its copy; a PING is always
 		-- answered with a PONG (never answered), so one exchange checks both ways.
+		-- One data request at a time per character, until its data arrives.
 		local stored = person.characters[sender]
-		if not stored or stored.revision ~= fields[3] then Send(sender, "PULL", s.accountID) end
+		if (not stored or stored.revision ~= fields[3]) and Now() - (pulling[sender] or 0) > 30 then
+			pulling[sender] = Now()
+			Send(sender, "PULL", s.accountID)
+		end
 		local _, revision = CurrentData()
 		if op == "PING" and revision then Send(sender, "PONG", s.accountID, revision) end
 	elseif op == "PULL" then
 		SendData(s, sender)
 	elseif op == "DATA" then
 		-- A full sync replaces this character's snapshot.
+		pulling[sender] = nil
 		person.characters[sender] = {
 			revision = fields[3], class = Unesc(fields[4]), level = tonumber(fields[5]),
 			completedCount = tonumber(fields[6]), completed = fields[7], quests = DecodeQuests(fields[8]),
 			syncedAt = Now(),
 		}
+		if QT.OnApartFriendData then QT:OnApartFriendData(sender) end
 	end
 end
 
@@ -533,6 +540,11 @@ local function Find(s, query)
 	if #matches == 1 then return unpack(matches[1]) end
 end
 
+-- Shared with the Party Quest Log integration and the settings page.
+QT.ApartAgo = function(_, at) return Ago(at) end
+function QT:GetApartSyncStore() return Store() end
+function QT:FindApartFriend(query) return Find(Store(), query) end
+
 function QT:ListApartFriends()
 	local s = Store()
 	if not s then return end
@@ -575,6 +587,8 @@ function QT:RemoveApartFriend(query)
 	local person, _, id = Find(s, query)
 	if not person then Print("no sync friend called \"" .. tostring(query) .. "\"."); return end
 	s.people[id] = nil
+	for name in pairs(person.known) do self:UnloadApartFriend(name, true) end
+	for name in pairs(person.characters) do self:UnloadApartFriend(name, true) end
 	Print("removed " .. person.name .. " and all their saved characters.")
 end
 
@@ -584,6 +598,7 @@ function QT:ForgetApartCharacter(query)
 	if not person then Print("no character called \"" .. tostring(query) .. "\"."); return end
 	person.characters[name], person.known[name] = nil, nil
 	if person.seen then person.seen[name] = nil end
+	self:UnloadApartFriend(name, true)
 	Print("removed " .. name .. "'s saved data. It returns if that character syncs again.")
 end
 
@@ -598,10 +613,16 @@ function QT:HandleSlashCommand(input)
 		elseif sub == "remove" then self:RemoveApartFriend(rest)
 		elseif sub == "forget" then self:ForgetApartCharacter(rest)
 		elseif sub == "sync" then self:RunApartSyncRound(true); Print("checking sync friends now.")
+		elseif sub == "load" then self:LoadApartFriend(rest)
+		elseif sub == "unload" then self:UnloadApartFriend(rest ~= "" and rest or nil)
+		elseif sub == "options" or sub == "settings" then self:OpenApartOptions()
 		else
-			Print("/qta friend request <character> - ask an online player to sync quest progress with you")
+			Print("/qta friend request [character] - ask an online player (or your target) to sync quest progress with you")
 			Print("/qta friend list - your sync friends and their characters")
 			Print("/qta friend show <character> - a friend's saved quest progress")
+			Print("/qta friend load <character> - show a friend's saved progress in the Party Quest Log")
+			Print("/qta friend unload [character] - take a friend (or all) out of the Party Quest Log again")
+			Print("/qta friend options - manage sync friends in the settings (Together Apart)")
 			Print("/qta friend remove <name> - stop syncing with a friend and delete their data")
 			Print("/qta friend forget <character> - delete one character's saved data")
 			Print("/qta friend sync - check for online sync friends now")
