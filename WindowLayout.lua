@@ -22,7 +22,7 @@ function QT:FitWindowGeometry(width, height, screenWidth, screenHeight, preferre
 	width, height = math.max(1, Number(width, 700)), math.max(1, Number(height, 500))
 	screenWidth, screenHeight = math.max(1, Number(screenWidth, 1920)), math.max(1, Number(screenHeight, 1080))
 	local scale = math.min(
-		math.max(0.8, math.min(1.5, Number(preferredScale, 1))),
+		math.max(0.6, math.min(1.5, Number(preferredScale, 1))), -- QuestTogether Apart: 60%
 		screenWidth * 0.94 / width,
 		screenHeight * 0.94 / height
 	)

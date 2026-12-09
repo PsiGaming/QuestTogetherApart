@@ -17,12 +17,15 @@ local function Loaded()
 	return s.loaded
 end
 
+-- A friend's synced character, or one of your own saved characters (second result true).
 local function Snapshot(name)
 	local s = QT:GetApartSyncStore()
 	for _, person in pairs(s and s.people or {}) do
 		local c = person.characters and person.characters[name]
 		if c then return c end
 	end
+	local alt = QT.GetApartAltSnapshot and QT:GetApartAltSnapshot(name)
+	if alt then return alt, true end
 end
 
 local completedSets = {}
@@ -55,10 +58,10 @@ end
 local function AddLoaded(session)
 	if not session then return end
 	for name in pairs(Loaded()) do
-		local c = Snapshot(name)
-		-- A friend who is in the group right now shows live data instead.
+		local c, own = Snapshot(name)
+		-- A friend who is in the group right now (or the character you play) shows live data instead.
 		if c and not session.byName[name] then
-			local member = { name = name, entries = {}, isLocal = false, apartOffline = true,
+			local member = { name = name, entries = {}, isLocal = false, apartOffline = true, apartAlt = own,
 				supportsObjectives = true, supportsShareRequests = false, supportsQuestHistory = false }
 			Fill(member, c)
 			session.members[#session.members + 1] = member
@@ -128,7 +131,7 @@ local GetPartyQuestSnapshotLabel = QT.GetPartyQuestSnapshotLabel
 function QT:GetPartyQuestSnapshotLabel(member, ...)
 	if member and member.apartOffline then
 		local c = Snapshot(member.name)
-		return "Synced " .. self:ApartAgo(c and c.syncedAt)
+		return (member.apartAlt and "Saved " or "Synced ") .. self:ApartAgo(c and c.syncedAt)
 	end
 	return GetPartyQuestSnapshotLabel(self, member, ...)
 end
@@ -162,7 +165,15 @@ end
 
 function QT:LoadApartFriend(query)
 	local person, name = self:FindApartFriend(query)
-	if not person then Print("no sync friend called \"" .. tostring(query) .. "\"."); return end
+	local alt = not person and self.FindApartAlt and self:FindApartAlt(query)
+	if alt then
+		Loaded()[alt] = true
+		Print(alt .. "'s saved progress is in the Party Quest Log. /qta friend unload removes it.")
+		if rawget(self, "partyQuestCompareSession") then Refresh() else self:OpenPartyQuestCompare() end
+		if self.RefreshApartOptions then self:RefreshApartOptions() end
+		return
+	end
+	if not person then Print("no sync friend or saved character called \"" .. tostring(query) .. "\"."); return end
 	if not person.characters[name] then
 		-- A person's name may be a character with no data; take one that has some.
 		name = nil
@@ -179,7 +190,7 @@ function QT:UnloadApartFriend(name, quiet)
 	local loaded = Loaded()
 	if name then
 		local _, found = self:FindApartFriend(name)
-		name = found or name
+		name = found or (self.FindApartAlt and self:FindApartAlt(name)) or name
 		if not loaded[name] then
 			if not quiet then Print(name .. " is not loaded.") end
 			return

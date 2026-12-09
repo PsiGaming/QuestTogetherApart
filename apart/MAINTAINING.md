@@ -8,7 +8,7 @@ https://github.com/AlexAllocated/QuestTogether) and keeps its own changes small:
   deterministic and idempotent: running it twice changes nothing.
 - **Our behaviour** lives in our own files (`ApartDefaults.lua`,
   `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `ApartCompare.lua`,
-  `ApartOptions.lua`, `ApartWindow.lua`, `ApartTheme.lua`, loaded last by the `.toc`, and
+  `ApartOptions.lua`, `ApartWindow.lua`, `ApartTheme.lua`, `ApartAlts.lua`, loaded last by the `.toc`, and
   `ApartTranslate.lua`, loaded right after `Localization.lua`), which wrap
   upstream functions instead of editing them. `rename.py` keeps them in the `.toc`.
 - **Edits to upstream files** are few and marked `QuestTogether Apart`

@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- QuestTogether Apart: the "Apart" window theme. QT Dark, except that quest
 -- titles keep the game's own difficulty colours (green, yellow, orange, red,
--- grey) instead of QT's brightened, pastel versions; only green, too dark on
--- this background, is lifted a little.
+-- grey) instead of QT's brightened, pastel versions (only green, too dark on
+-- this background, is lifted a little), and "Missing" is a redder orange.
 local QT = _G.QuestTogetherApart
 local apart
 
@@ -15,6 +15,8 @@ end
 
 -- Green titles are raised to a modest brightness (QT Dark lifts every colour much further).
 local GREEN_LUMINANCE = 0.45
+-- The "Missing" status in party columns: a red-orange (QT Dark: about 1, 0.70, 0.40).
+local MISSING = { 1, 0.48, 0.36 }
 local function QuestTitleColor(r, g, b)
 	if not (g > r and g > b) then return r, g, b end
 	local red, green, blue = Linear(r), Linear(g), Linear(b)
@@ -37,6 +39,10 @@ function QT:GetScrollWindowTheme(...)
 		apart = {}
 		for key, value in pairs(dark) do apart[key] = value end
 		apart.apart = true
+		-- Its own status colours: "Missing" closer to red than QT Dark's light orange.
+		apart.status = {}
+		for key, value in pairs(dark.status or {}) do apart.status[key] = value end
+		apart.status.Missing = MISSING
 	end
 	return apart
 end

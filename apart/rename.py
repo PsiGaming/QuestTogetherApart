@@ -27,6 +27,7 @@ APART_FILES = [
     "ApartDevData.lua",
     "ApartQuestie.lua",
     "ApartSync.lua",
+    "ApartAlts.lua",
     "ApartCompare.lua",
     "ApartOptions.lua",
     "ApartWindow.lua",

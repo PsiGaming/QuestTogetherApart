@@ -47,6 +47,49 @@ function QT:RefreshApartOptions()
 	table.sort(people, function(a, b) return a.name < b.name end)
 	local index = 0
 	local function Next() index = index + 1; local row = Row(index); row:Show(); return row end
+	local function Header(text)
+		local row = Next()
+		row.text:SetText("|cff33ff99" .. text .. "|r")
+		row.first:Hide(); row.second:Hide()
+	end
+	if frame.trackAlts then frame.trackAlts:SetChecked(self:IsApartAltTracking()) end
+	Header("My characters")
+	if not self:IsApartAltTracking() then
+		local row = Next()
+		row.text:SetText("    Tracking is off.")
+		row.first:Hide(); row.second:Hide()
+	else
+		local current = self:NormalizeMemberName(self:GetPlayerFullName() or "")
+		local mine = s and s.mine or {}
+		local row = Next()
+		if self:IsApartCurrentCharacterTracked() then
+			local c = current and mine[current]
+			row.text:SetText("    " .. tostring(current) .. " (this character) · " .. (c and "saved " .. self:ApartAgo(c.syncedAt)
+				or "saved shortly after login"))
+			row.first:Hide()
+			row.second:Show(); row.second:SetText("Delete")
+			row.onSecond = function() QT:DeleteApartAlt(current); QT:RefreshApartOptions() end
+		else
+			row.text:SetText("    " .. tostring(current) .. " (this character) · not tracked")
+			row.first:Show(); row.first:SetText("Track")
+			row.onFirst = function() QT:TrackApartCurrentCharacter(); QT:RefreshApartOptions() end
+			row.second:Hide()
+		end
+		for _, name in ipairs(self:GetApartAlts()) do
+			local c = mine[name]
+			local alt = Next()
+			alt.text:SetText(string.format("    %s · level %s %s · %d done, %d in log · saved %s", name,
+				tostring(c.level or "?"), ClassName(c.class), c.completedCount or 0, #(c.quests or {}), self:ApartAgo(c.syncedAt)))
+			alt.first:Show(); alt.first:SetText(self:IsApartFriendLoaded(name) and "Unload" or "Load")
+			alt.onFirst = function()
+				if QT:IsApartFriendLoaded(name) then QT:UnloadApartFriend(name) else QT:LoadApartFriend(name) end
+				QT:RefreshApartOptions()
+			end
+			alt.second:Show(); alt.second:SetText("Delete")
+			alt.onSecond = function() QT:DeleteApartAlt(name); QT:RefreshApartOptions() end
+		end
+	end
+	Header("Sync friends")
 	if #people == 0 then
 		local row = Next()
 		row.text:SetText("No sync friends yet. Target a player and use the button above, or type /qta friend request <character name>.")
@@ -96,16 +139,26 @@ local function Build()
 	description:SetPoint("TOPLEFT", 16, -44)
 	description:SetWidth(WIDTH)
 	description:SetJustifyH("LEFT")
-	description:SetText("Friends you sync quest progress with. Both of you need QuestTogether Apart, and a request must be "
-		.. "accepted before anything is shared. Load a friend's character to see their saved progress in the Party "
-		.. "Quest Log, also while they are offline.")
+	description:SetText("Your own characters and the friends you sync quest progress with. Load one to see its saved "
+		.. "progress as a column in the Party Quest Log, also while it is offline. Friends need QuestTogether Apart too, "
+		.. "and a request must be accepted before anything is shared.")
 	local request = Button(frame, "Send sync request to my target", 240, function() QT:RequestApartFriend("") end)
 	request:SetPoint("TOPLEFT", 16, -84)
 	local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	hint:SetPoint("LEFT", request, "RIGHT", 12, 0)
 	hint:SetText("or type /qta friend request <character name>")
+	frame.trackAlts = CreateFrame("CheckButton", nil, frame, "MinimalCheckboxTemplate")
+	frame.trackAlts:SetPoint("TOPLEFT", 16, -114)
+	local trackLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	trackLabel:SetPoint("LEFT", frame.trackAlts, "RIGHT", 6, 0)
+	trackLabel:SetText("Track my characters (save each character's quest progress to compare them)")
+	frame.trackAlts:SetScript("OnClick", function(self)
+		QT:SetOption("apartTrackAlts", self:GetChecked() == true)
+		if QT:IsApartAltTracking() then QT:SaveApartOwnSnapshot() end
+		QT:RefreshApartOptions()
+	end)
 	local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", 16, -124)
+	scroll:SetPoint("TOPLEFT", 16, -150)
 	scroll:SetPoint("BOTTOMRIGHT", -36, 16)
 	content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(WIDTH, 1)

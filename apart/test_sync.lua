@@ -318,6 +318,65 @@ Test("zones: unknown-zone quests can be included, and RESET filters goes back to
 	QT:SetOption("compareQuestArea", "all")
 end)
 
+Test("your own characters are saved, loadable as columns, and can be deleted from tracking", function()
+	local QT = alice.QT
+	local s = QT:GetApartSyncStore()
+	Equal(QT:IsApartAltTracking(), true, "tracking on by default")
+	Equal(QT:SaveApartOwnSnapshot(), true, "this character saved")
+	Equal(s.mine["Alice Ashford"].completedCount, 700, "own snapshot")
+	-- An alt saved earlier (as if it had logged in).
+	s.mine["Alice Altmore"] = { class = "MAGE", level = 12, completedCount = 2, completed = QT:EncodeApartQuestIDs({ 12, 30 }),
+		quests = { { id = 777, title = "Alt quest", complete = false, objectives = {} } }, revision = "r", syncedAt = alice.time() }
+	Equal(table.concat(QT:GetApartAlts(), ","), "Alice Altmore", "alts exclude the character you play")
+	QT:RefreshPartyQuestCompare()
+	QT:LoadApartFriend("alice")
+	Equal(QT.partyQuestCompareSession.byName["Alice Ashford"].apartOffline, nil, "current character never loads as an alt")
+	QT:LoadApartFriend("Alice Altmore")
+	local member = assert(QT.partyQuestCompareSession.byName["Alice Altmore"], "alt column")
+	Equal(member.entries[777].questTitle, "Alt quest", "alt quest")
+	Equal(QT:GetPartyQuestSnapshotLabel(member):match("^Saved ") ~= nil, true, "alt label")
+	-- Tracking off hides alts; on again shows them.
+	QT:SetOption("apartTrackAlts", false)
+	QT:RefreshPartyQuestCompare()
+	Equal(QT.partyQuestCompareSession.byName["Alice Altmore"], nil, "hidden while tracking is off")
+	Equal(QT:SaveApartOwnSnapshot(), false, "no saving while off")
+	QT:SetOption("apartTrackAlts", true)
+	QT:RefreshPartyQuestCompare()
+	Equal(QT.partyQuestCompareSession.byName["Alice Altmore"] ~= nil, true, "back when on")
+	-- Delete: data gone, character no longer tracked, until tracked again.
+	QT:DeleteApartAlt("Alice Altmore")
+	Equal(s.mine["Alice Altmore"], nil, "alt deleted")
+	Equal(QT.partyQuestCompareSession.byName["Alice Altmore"], nil, "alt column gone")
+	QT:DeleteApartAlt("Alice Ashford")
+	Equal(QT:SaveApartOwnSnapshot(), false, "deleted character is not saved again")
+	Equal(s.mine["Alice Ashford"], nil, "own data deleted")
+	QT:TrackApartCurrentCharacter()
+	Equal(s.mine["Alice Ashford"] ~= nil, true, "tracked again")
+end)
+
+Test("an unreadable quest log never replaces saved or synced data with an empty list", function()
+	local QT = alice.QT
+	local s = QT:GetApartSyncStore()
+	local build = QT.BuildQuestCompareEntries
+	alice.quests = { { questId = "55", questTitle = "Kept", isComplete = false } }
+	alice.clock = alice.clock + 60
+	QT:SaveApartOwnSnapshot()
+	Equal(#s.mine["Alice Ashford"].quests, 1, "saved with its quest")
+	QT.BuildQuestCompareEntries = function() return nil, "restricted" end -- e.g. the map is open
+	alice.clock = alice.clock + 60
+	Equal(QT:SaveApartOwnSnapshot(), false, "nothing saved while unreadable")
+	Equal(#s.mine["Alice Ashford"].quests, 1, "saved quest kept")
+	-- Bob asks for Alice's data meanwhile: it comes later, never as an empty list.
+	bob.groupedWith, alice.groupedWith = alice.player, bob.player
+	bob.QT:RunApartSyncRound(true)
+	Settle()
+	local ofAlice = Snapshot(bob, "Alice Ashford")
+	Equal(ofAlice == nil or #ofAlice.quests ~= 0 or ofAlice.completedCount == 700, true, "no empty list sent")
+	QT.BuildQuestCompareEntries = build
+	alice.quests = nil
+	bob.groupedWith, alice.groupedWith = nil, nil
+end)
+
 Test("strangers are ignored", function()
 	local eve = Client("Eve", "Eavesdrop", { 1 })
 	eve.groupedWith = alice.player

@@ -45,6 +45,13 @@ QT:RegisterSetting("apartTheme", {
 	tooltip = "QT Dark with the game's own quest difficulty colours.",
 })
 
+-- Together Apart: save each of your characters' quest progress, to compare them (ApartAlts.lua).
+QT:RegisterSetting("apartTrackAlts", {
+	default = true,
+	label = "Track my characters",
+	tooltip = "Save each of your characters' quest progress, so you can compare them in the Party Quest Log.",
+})
+
 -- Party Quest Log, Zone menu: with a zone chosen, also list quests without zone data.
 QT:RegisterSetting("apartIncludeUnknownZone", {
 	default = true,

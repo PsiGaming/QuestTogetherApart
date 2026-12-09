@@ -57,6 +57,11 @@ problems with this fork here, not upstream.
 
   Friends are found online through Battle.net, your friends list, your group and your guild, and
   their known characters are tried every ten minutes otherwise.
+- **Your own characters.** With "Track my characters" on (the default, on the Together Apart page),
+  each character saves its quest progress shortly after login, every five minutes and at logout.
+  Load another of your characters from the Party Quest Log's **Friends** menu to compare it with the
+  one you play. Delete a character on the Together Apart page to stop tracking it ("Track" there
+  brings it back while you play it). Nothing is sent anywhere.
 
 ## Installing
 
@@ -75,7 +80,7 @@ QuestTogether Apart is licensed under the GNU General Public License, version 3 
 This is a modified version of QuestTogether (currently based on 10.5.4), modified from 2026-12-08 on:
 names changed by [apart/rename.py](apart/rename.py), the new files `ApartTranslate.lua`,
 `ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `ApartCompare.lua`,
-`ApartOptions.lua`, `ApartWindow.lua`, `ApartTheme.lua`, `README.md` and `apart/`, and small edits
+`ApartOptions.lua`, `ApartWindow.lua`, `ApartTheme.lua`, `ApartAlts.lua`, `README.md` and `apart/`, and small edits
 marked "QuestTogether Apart" in `Settings.lua`, `Options.lua`, `SettingsCatalog.lua`,
 `WindowLayout.lua`, `QuestCompareFilters.lua` and `QuestCompareWindow.lua`. The git history records every change; see
 [apart/MAINTAINING.md](apart/MAINTAINING.md) for how the fork is kept up to date.

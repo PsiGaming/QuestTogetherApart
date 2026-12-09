@@ -98,6 +98,9 @@ Test("the window scale goes down to 60%", function()
 	QT:SetOption("windowScale", 55)
 	Equal(QT:GetOption("windowScale") ~= 55, true, "below 60% refused")
 	QT:SetOption("windowScale", 100)
+	-- The window layout itself must allow 60% (a big window on a small screen fits lower still).
+	Equal(QT:FitWindowGeometry(700, 500, 1920, 1080, 0.6), 0.6, "layout at 60%")
+	Equal(QT:FitWindowGeometry(700, 500, 1920, 1080, 0.7), 0.7, "layout at 70%")
 end)
 
 Test("the Apart theme is the default: QT Dark with the game's quest colours", function()
@@ -117,6 +120,12 @@ Test("the Apart theme is the default: QT Dark with the game's quest colours", fu
 	Near(g, 0.1, "red g")
 	r, g, b = QT:GetWindowTextColor(0.25, 0.75, 0.25, nil, "questTitle")
 	Near(r, 0.42, "green r"); Near(g, 0.78, "green g"); Near(b, 0.42, "green b")
+	-- "Missing" is a redder orange in Apart, unchanged in QT Dark.
+	local missing = theme.status.Missing
+	Near(missing[1], 1, "missing r"); Near(missing[2], 0.48, "missing g"); Near(missing[3], 0.36, "missing b")
+	QT:SelectWindowTheme("qt_dark")
+	Equal(QT:GetScrollWindowTheme().status.Missing[2] > 0.6, true, "QT Dark keeps its orange")
+	QT:SelectWindowTheme("apart")
 	-- Other text keeps QT's readability adjustment.
 	r = QT:GetWindowTextColor(0.25, 0.75, 0.25, true)
 	Equal(r > 0.5, true, "non-title text still lightened")

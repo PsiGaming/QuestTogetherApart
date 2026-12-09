@@ -122,10 +122,13 @@ local function DecodeCharacters(text)
 end
 
 -- Current quests, read the way QuestTogether's Party Quest Log reads them.
+-- nil when the quest log can't be read right now (e.g. the map is open), which
+-- is not the same as an empty quest log.
 local function ReadQuests()
 	local quests = {}
 	local entries, _, indices = Try(QT.BuildQuestCompareEntries, QT)
-	for _, entry in ipairs(type(entries) == "table" and entries or {}) do
+	if type(entries) ~= "table" then return nil end
+	for _, entry in ipairs(entries) do
 		local id = tonumber(entry.questId)
 		local quest = { id = id, title = entry.questTitle, complete = entry.isComplete == true, objectives = {} }
 		local rows = id and Try(QT.ReadQuestCompareObjectives, QT, id, indices and indices[id])
@@ -174,13 +177,16 @@ local function Hash(text)
 	return string.format("%08x", h)
 end
 
--- This character's data as sent to friends; the revision changes whenever it does.
+-- This character's data as sent to friends; the revision changes whenever it
+-- does. nil when the quest log or history can't be read right now.
 local function MyData()
 	local ids = Try(C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs)
-	local completed, count = EncodeIDs(type(ids) == "table" and ids or {})
+	local read = ReadQuests()
+	if type(ids) ~= "table" or not read then return nil end
+	local completed, count = EncodeIDs(ids)
 	local _, class = Try(UnitClass, "player")
 	local level = Try(UnitLevel, "player") or 0
-	local quests = EncodeQuests(ReadQuests())
+	local quests = EncodeQuests(read)
 	local body = table.concat({ Esc(class), tostring(level), tostring(count), completed, quests }, "^")
 	return body, Hash(body)
 end
@@ -329,15 +335,29 @@ local function CurrentData(force)
 	if InCombat() then return myBody, myRevision end
 	local now = GetTime and GetTime() or Now()
 	if force or not myBody or not myRevisionAt or now - myRevisionAt > 30 then
-		myBody, myRevision = MyData()
-		myRevisionAt = now
+		-- A failed read keeps the last good data and is retried next time.
+		local body, revision = MyData()
+		if body then myBody, myRevision, myRevisionAt = body, revision, now end
 	end
 	return myBody, myRevision
 end
 
+-- This character's data as a snapshot table, as friends store it (nil when it can't be read).
+function QT:ReadApartOwnSnapshot()
+	if InCombat() then return nil end
+	-- Only a fresh read counts: a saved time must never describe older data.
+	local body, revision = MyData()
+	if not body then return nil end
+	myBody, myRevision, myRevisionAt = body, revision, GetTime and GetTime() or Now()
+	local fields = Split(body, "^")
+	return { class = Unesc(fields[1]), level = tonumber(fields[2]), completedCount = tonumber(fields[3]),
+		completed = fields[4], quests = DecodeQuests(fields[5]), revision = revision, syncedAt = Now() }
+end
+
 local function Ping(s, person, target)
-	person.lastPing[target] = Now()
 	local _, revision = CurrentData()
+	if not revision then return end
+	person.lastPing[target] = Now()
 	Send(target, "PING", s.accountID, revision)
 end
 
@@ -345,6 +365,7 @@ local pendingPulls, pulling = {}, {}
 local function SendData(s, target)
 	if InCombat() then pendingPulls[target] = true; return end
 	local body, revision = CurrentData(true)
+	if not body then pendingPulls[target] = true; return end -- retried on the next round
 	Send(target, "DATA", s.accountID, revision, body)
 end
 

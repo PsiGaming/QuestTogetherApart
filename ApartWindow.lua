@@ -94,6 +94,20 @@ local function ShowFriendsMenu(addon, owner)
 			end
 		end
 		if not any then root:CreateTitle("No synced friends yet.") end
+		if addon:IsApartAltTracking() then
+			root:CreateDivider()
+			root:CreateTitle("My characters")
+			local alts = addon:GetApartAlts()
+			for _, name in ipairs(alts) do
+				local c = addon:GetApartAltSnapshot(name)
+				root:CreateCheckbox(name .. " · saved " .. addon:ApartAgo(c and c.syncedAt), function()
+					return addon:IsApartFriendLoaded(name)
+				end, function()
+					if addon:IsApartFriendLoaded(name) then addon:UnloadApartFriend(name, true) else addon:LoadApartFriend(name) end
+				end)
+			end
+			if #alts == 0 then root:CreateTitle("None saved yet: log in on another character once.") end
+		end
 		root:CreateDivider()
 		root:CreateButton("Unload all", function() addon:UnloadApartFriend(nil, true) end)
 		root:CreateButton("Send sync request to my target", function() addon:RequestApartFriend("") end)
@@ -185,7 +199,7 @@ end
 
 local function Extend(addon, frame)
 	frame.apartFriends = Button(addon, frame, 90, "Friends", function(button) ShowFriendsMenu(addon, button) end,
-		"Friends", "Show a sync friend's saved quest progress as a column, also while they are offline, or remove it again.")
+		"Friends", "Show a sync friend's or one of your own characters' saved quest progress as a column, also while they are offline, or remove it again.")
 	frame.apartZone = Button(addon, frame, 80, L("Quest area"), function(button) ShowZoneMenu(addon, button) end,
 		L("Quest area"),
 		"Show quests of your current zone, all zones, or one zone. Zones use known quest-zone data or Blizzard's next destination.")
