@@ -27,7 +27,20 @@ problems with this fork here, not upstream.
   (off by default) and "Clear collected data". With collection on, `/qta devdata` saves a
   snapshot and `/qta devping <character>` tests an addon whisper to a friend who also collects.
   The data stays in this addon's saved variables on your computer.
-- **Planned:** offline sync with whitelisted friends.
+- **Friend sync (first version).** Pair with a friend once and your addons keep a copy of each
+  other's completed and current quests per character, so you can look at a friend's progress after
+  they log off. Pairing needs a request and an accept; nothing is shared with anyone else. It works
+  between friends anywhere in the world, grouped or not, and both of you need QuestTogether Apart.
+  - `/qta friend request <character>`: ask an online player to pair (they get an Accept/Decline popup).
+  - `/qta friend list`: your sync friends, their characters and when each was last synced.
+  - `/qta friend show <character>`: a friend's saved quest progress.
+  - `/qta friend remove <name>` / `/qta friend forget <character>`: stop syncing with a friend /
+    delete one character's data (it comes back if that character syncs again).
+  - `/qta friend sync`: look for online friends now (otherwise every few minutes).
+
+  Friends are found online through Battle.net, your friends list, your group and your guild, and
+  their known characters are tried every ten minutes otherwise. Seeing a friend's progress in the
+  Party Quest Log comes next.
 
 ## Installing
 
@@ -45,6 +58,6 @@ QuestTogether Apart is licensed under the GNU General Public License, version 3 
 
 This is a modified version of QuestTogether 10.5.3, modified from 2026-12-08 on:
 names changed by [apart/rename.py](apart/rename.py), the new files `ApartTranslate.lua`,
-`ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `README.md` and `apart/`, and small marked edits
+`ApartDefaults.lua`, `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, `README.md` and `apart/`, and small marked edits
 to `Settings.lua` and `Options.lua`. The git history records every change; see
 [apart/MAINTAINING.md](apart/MAINTAINING.md) for how the fork is kept up to date.

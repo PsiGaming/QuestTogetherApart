@@ -69,8 +69,13 @@ local function BattleNetFriends()
 	info.numFriends, info.numOnline = Try(BNGetNumFriends)
 	info.wowProjectID = WOW_PROJECT_ID
 	info.online = {}
+	info.battleTagFriends, info.realIDFriends = 0, 0
 	if not info.api or type(info.numFriends) ~= "number" then return info end
 	for i = 1, info.numFriends do
+		local account = Try(C_BattleNet.GetFriendAccountInfo, i)
+		local battleTagFriend = type(account) == "table" and account.isBattleTagFriend or nil
+		if battleTagFriend == true then info.battleTagFriends = info.battleTagFriends + 1
+		elseif battleTagFriend == false then info.realIDFriends = info.realIDFriends + 1 end
 		local accounts = Try(C_BattleNet.GetFriendNumGameAccounts, i)
 		for j = 1, type(accounts) == "number" and accounts or 0 do
 			local game = Try(C_BattleNet.GetFriendGameAccountInfo, i, j)
@@ -80,7 +85,7 @@ local function BattleNetFriends()
 					hasRealmInfo = game.hasRealmInfo, wowProjectID = game.wowProjectID,
 					isInCurrentRegion = game.isInCurrentRegion, classFilename = game.classFilename,
 					characterLevel = game.characterLevel, areaName = game.areaName,
-					hasPlayerGuid = game.playerGuid ~= nil,
+					hasPlayerGuid = game.playerGuid ~= nil, isBattleTagFriend = battleTagFriend,
 				}
 			end
 		end
@@ -140,6 +145,15 @@ function QT:CollectApartDevSnapshot(reason)
 	return true
 end
 
+-- Event lists (the friend sync's message log, friends-list updates), kept only while collecting.
+function QT:RecordApartDevEvent(kind, entry)
+	if not Collecting(self) then return end
+	local store = Store(self)
+	if not store then return end
+	store[kind] = type(store[kind]) == "table" and store[kind] or {}
+	Push(store[kind], entry, 200)
+end
+
 function QT:ClearApartDevData()
 	local global = type(self.db) == "table" and self.db.global
 	if type(global) == "table" then global.apartDevData = nil end
@@ -167,12 +181,28 @@ function QT:SendApartDevPing(target)
 	print("|cff33ff99QuestTogether Apart|r: ping sent to " .. target .. " (result " .. tostring(result) .. ").")
 end
 
+local lastFriendCounts
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("CHAT_MSG_ADDON")
+events:RegisterEvent("FRIENDLIST_UPDATE")
 events:SetScript("OnEvent", function(_, event, ...)
+	if event == "FRIENDLIST_UPDATE" then
+		-- Is the character friends list really empty, or not loaded yet when a snapshot runs?
+		local num = Try(C_FriendList and C_FriendList.GetNumFriends)
+		local online = Try(C_FriendList and C_FriendList.GetNumOnlineFriends)
+		local counts = tostring(num) .. "/" .. tostring(online)
+		if counts ~= lastFriendCounts then
+			lastFriendCounts = counts
+			QT:RecordApartDevEvent("friendListEvents", { at = time(), num = num, numOnline = online })
+		end
+		return
+	end
 	if event == "PLAYER_ENTERING_WORLD" then
 		local isLogin, isReload = ...
+		if (isLogin or isReload) and Collecting(QT) and C_FriendList and C_FriendList.ShowFriends then
+			Try(C_FriendList.ShowFriends)
+		end
 		if (isLogin or isReload) and C_Timer then
 			C_Timer.After(15, function()
 				if Collecting(QT) then QT:CollectApartDevSnapshot(isLogin and "login" or "reload") end

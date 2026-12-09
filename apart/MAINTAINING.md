@@ -7,7 +7,7 @@ https://github.com/AlexAllocated/QuestTogether) and keeps its own changes small:
 - **Names** are changed only by `apart/rename.py`, never by hand. It is
   deterministic and idempotent: running it twice changes nothing.
 - **Our behaviour** lives in our own files (`ApartDefaults.lua`,
-  `ApartDevData.lua`, `ApartQuestie.lua`, loaded last by the `.toc`, and
+  `ApartDevData.lua`, `ApartQuestie.lua`, `ApartSync.lua`, loaded last by the `.toc`, and
   `ApartTranslate.lua`, loaded right after `Localization.lua`), which wrap
   upstream functions instead of editing them. `rename.py` keeps them in the `.toc`.
 - **Edits to upstream files** are few and marked `QuestTogether Apart`:
@@ -16,7 +16,9 @@ https://github.com/AlexAllocated/QuestTogether) and keeps its own changes small:
 - **Never change anything on the wire**: the `QuestTogether3` addon prefix, the
   chat-channel names, message formats and protocol versions stay upstream's, so
   players running the original keep working with us. The version sent to other
-  clients is the upstream base (`ApartDefaults.lua` strips `-apart.<n>`).
+  clients is the upstream base (`ApartDefaults.lua` strips `-apart.<n>`). The
+  friend sync (`ApartSync.lua`) uses its own addon prefix, `QTApart1`, by whisper
+  between paired players only.
 
 ## Updating to a new upstream release
 
@@ -42,6 +44,7 @@ top of upstream, and the wire strings above must be unchanged.
 ```sh
 lua apart/run-upstream-tests.lua  # upstream's full suite with upstream's defaults
 lua apart/test_apart.lua          # our defaults, profile, version, dev data, Questie adapter
+lua apart/test_sync.lua           # friend sync: two addon instances whispering to each other
 lua scripts/test_loader.lua       # startup and on-demand loading
 ```
 
