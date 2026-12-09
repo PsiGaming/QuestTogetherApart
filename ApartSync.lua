@@ -288,8 +288,8 @@ local function Accept(s, sender, accountID, characters)
 	QT:ScheduleApartSyncRound(2)
 end
 
-StaticPopupDialogs = StaticPopupDialogs or {}
-StaticPopupDialogs.QUESTTOGETHERAPART_SYNC_REQUEST = {
+-- Only add our own entry: assigning the StaticPopupDialogs global itself would taint Blizzard's UI.
+local REQUEST_POPUP = {
 	text = "%s wants to sync quest progress with you (QuestTogether Apart).\n\nYou would each keep a copy of the other's "
 		.. "completed and current quests, also while one of you is offline.",
 	button1 = ACCEPT or "Accept",
@@ -312,6 +312,9 @@ StaticPopupDialogs.QUESTTOGETHERAPART_SYNC_REQUEST = {
 	hideOnEscape = true,
 	preferredIndex = 3,
 }
+if type(StaticPopupDialogs) == "table" then
+	StaticPopupDialogs.QUESTTOGETHERAPART_SYNC_REQUEST = REQUEST_POPUP
+end
 
 -- Syncing -------------------------------------------------------------------
 

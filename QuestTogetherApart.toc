@@ -7,7 +7,7 @@
 ## Interface-Titan: 38001, 38002
 ## Title: QuestTogether Apart
 ## IconTexture: Interface\GossipFrame\AvailableQuestIcon
-## Version: 10.5.3-apart.1
+## Version: 10.5.3-apart.2
 ## Notes: Unofficial fork of QuestTogether for a small group of friends: party-only by default, plus offline friend sync.
 ## SavedVariables: QuestTogetherApartDB, QuestTogetherApartVIP
 ## Author: Chev (QuestTogether), Psipherious (Apart fork)
