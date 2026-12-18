@@ -1,0 +1,6 @@
+# Lua files are indented with 2 spaces.
+root = true
+
+[*.lua]
+indent_style = space
+indent_size = 2

@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: QuestTogether Apart
+## Notes: Quest progress with your friends: party quest log, offline catch-up and alt sync. Test build.
+## Author: Psipherious
+## Version: 0.1-test.00
+## Category: Quests
+## SavedVariables: QuestTogetherApartDB
+## IconTexture: Interface\Icons\INV_Scroll_03
+## X-License: MIT
+
+Core.lua
+Import.lua
+Conflict.lua

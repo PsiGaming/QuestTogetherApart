@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: QuestTogether Apart Debug
+## Notes: Collects debug data for QuestTogether Apart into its own file while debug data is on (/qta debug on). Loaded only then.
+## Author: Psipherious
+## Version: 0.1-test.00
+## Category: Quests
+## Dependencies: QuestTogetherApart
+## LoadOnDemand: 1
+## SavedVariables: QuestTogetherApart_DebugDB
+## IconTexture: Interface\Icons\INV_Scroll_03
+## X-License: MIT
+
+Debug.lua
