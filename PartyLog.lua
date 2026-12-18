@@ -431,13 +431,18 @@ local function DrawCatchUp(members)
     local facts = A:QuestFacts(id)
     return A:QuestTitle(id) or (facts and facts.name) or ("Quest " .. id)
   end
-  local function Where(id)
+  -- Where a quest starts; under a zone heading only the quest giver (the zone is in the heading).
+  local function Where(id, withZone)
     local start = A:QuestStart(id)
     if not start then return "" end
     local parts = {}
-    if start.zone then parts[#parts + 1] = start.zone end
+    if start.zone and withZone then parts[#parts + 1] = start.zone end
     if start.giver then parts[#parts + 1] = "from " .. start.giver end
     return #parts > 0 and ("  " .. grey .. "— " .. table.concat(parts, ", ") .. "|r") or ""
+  end
+  local function ZoneOf(entry)
+    local start = A:QuestStart(entry.id)
+    return start and start.zone
   end
   local function Needs(entry)
     local names = {}
@@ -502,15 +507,46 @@ local function DrawCatchUp(members)
       y = y - ROW
     end
   end
-  local function Bucket(key, title, entries, extraFn, defaultFolded)
+  -- byZone: the entries under a heading per zone where they start (each folds), the zone you're in first, then by
+  -- name, quests without a known zone last.
+  local here = U.Try(GetRealZoneText)
+  local function Bucket(key, title, entries, extraFn, defaultFolded, byZone)
     i = i + 1
     local _, folded = Section(i, y, key, string.format(title .. " (%d)", #entries), defaultFolded)
     y = y - ROW
     if folded then return end
-    for n, entry in ipairs(entries) do Entry(entry, n, extraFn(entry)) end
+    if not byZone then
+      for n, entry in ipairs(entries) do Entry(entry, n, extraFn(entry)) end
+      return
+    end
+    local zones, byName = {}, {}
+    for _, entry in ipairs(entries) do
+      local zone = ZoneOf(entry) or ""
+      if not byName[zone] then byName[zone] = {}; zones[#zones + 1] = zone end
+      table.insert(byName[zone], entry)
+    end
+    table.sort(zones, function(a, b)
+      if (a == here) ~= (b == here) then return a == here end
+      if (a == "") ~= (b == "") then return b == "" end
+      return a < b
+    end)
+    for _, zone in ipairs(zones) do
+      if i >= MAX_ROWS then return end
+      local list = byName[zone]
+      i = i + 1
+      local label = "   " .. (zone == "" and "Zone not known" or zone) .. (zone == here and "  " .. grey .. "(you're here)|r" or "")
+        .. string.format(" (%d)", #list)
+      local _, zoneFolded = Section(i, y, key .. ":" .. zone, label, false, ui:Color("heading"), ui:Color("row"))
+      y = y - ROW
+      if not zoneFolded then
+        for n, entry in ipairs(list) do Entry(entry, n, extraFn(entry)) end
+      end
+    end
   end
-  Bucket("catchup:ready", "Ready for " .. you .. " to pick up", plan.ready, function(e) return Where(e.id) end)
-  Bucket("catchup:locked", "Needs another quest first", plan.locked, Needs)
+  Bucket("catchup:ready", "Ready for " .. you .. " to pick up", plan.ready, function(e) return Where(e.id) end,
+    false, true)
+  Bucket("catchup:locked", "Needs another quest first", plan.locked,
+    function(e) return Where(e.id) .. Needs(e) end, false, true)
   Bucket("catchup:later", "Later: above " .. (who.kind == "me" and "your" or (Short(who.name) .. "'s")) .. " level",
     plan.later, From, true)
   if i >= MAX_ROWS then Text("... more not shown", ui:Color("muted")) end
