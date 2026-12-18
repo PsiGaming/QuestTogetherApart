@@ -12,7 +12,9 @@ local CLASS_SORT = { [61] = "WARLOCK", [81] = "WARRIOR", [82] = "SHAMAN", [141] 
   [162] = "ROGUE", [261] = "HUNTER", [262] = "PRIEST", [263] = "DRUID" }
 local PROFESSION_SORT = { [24] = true, [101] = true, [121] = true, [181] = true, [182] = true, [201] = true,
   [264] = true, [304] = true, [324] = true, [666] = true }
-local FIELDS = { "name", "questLevel", "requiredClasses", "requiredRaces", "requiredSkill", "zoneOrSort", "objectives" }
+local FIELDS = { "name", "questLevel", "requiredClasses", "requiredRaces", "requiredSkill", "zoneOrSort", "objectives",
+  "requiredLevel", "preQuestSingle", "preQuestGroup", "nextQuestInChain", "childQuests", "exclusiveTo",
+  "breadcrumbForQuestId", "breadcrumbs", "startedBy" }
 
 local lib -- nil: not looked for yet; false: not there
 
@@ -45,20 +47,70 @@ local function Key(value)
   return "{" .. table.concat(out, ",") .. "}"
 end
 
+local function IDs(value)
+  local out = {}
+  if type(value) == "table" then
+    for _, id in ipairs(value) do if tonumber(id) and id > 0 then out[#out + 1] = id end end
+  end
+  return out
+end
+
 local cache = {}
--- { name, level, classes, races, profession, classSort, objectives } or nil (no QuestieDB, or a quest it lacks).
+-- What QuestieDB says about a quest, or nil (no QuestieDB, or a quest it lacks):
+--   name, level, requiredLevel, classes, races, profession, classSort, objectives (a comparable text), zone (an
+--   area ID, or nil for category quests), preSingle (any one of these first), preGroup (all of these first), next,
+--   children (unlocked by it), exclusive (only one of them can be done), breadcrumbFor (leads to that quest),
+--   breadcrumbs, startedBy ({ npcs, objects, items })
 function A:QuestFacts(id)
   local db = self:QuestieDB()
-  if not db then return nil end
+  if not db or not id then return nil end
   if cache[id] ~= nil then return cache[id] or nil end
   local ok, v = pcall(db.Quest.GetAll, id, FIELDS)
   if not ok or type(v) ~= "table" then cache[id] = false; return nil end
-  local sort = tonumber(v[6]) or 0
-  local facts = { name = v[1], level = tonumber(v[2]) or 0, classes = tonumber(v[3]) or 0, races = tonumber(v[4]) or 0,
-    profession = type(v[5]) == "table" or (sort < 0 and PROFESSION_SORT[-sort] == true),
-    classSort = sort < 0 and CLASS_SORT[-sort] or nil, objectives = Key(v[7]) }
+  local f = {}
+  for i, key in ipairs(FIELDS) do f[key] = v[i] end
+  local sort = tonumber(f.zoneOrSort) or 0
+  local starters = type(f.startedBy) == "table" and f.startedBy or {}
+  local facts = { name = f.name, level = tonumber(f.questLevel) or 0, requiredLevel = tonumber(f.requiredLevel) or 0,
+    classes = tonumber(f.requiredClasses) or 0, races = tonumber(f.requiredRaces) or 0,
+    profession = type(f.requiredSkill) == "table" or (sort < 0 and PROFESSION_SORT[-sort] == true),
+    classSort = sort < 0 and CLASS_SORT[-sort] or nil, objectives = Key(f.objectives),
+    zone = sort > 0 and sort or nil, preSingle = IDs(f.preQuestSingle), preGroup = IDs(f.preQuestGroup),
+    next = tonumber(f.nextQuestInChain) ~= 0 and tonumber(f.nextQuestInChain) or nil, children = IDs(f.childQuests),
+    exclusive = IDs(f.exclusiveTo), breadcrumbs = IDs(f.breadcrumbs),
+    breadcrumbFor = tonumber(f.breadcrumbForQuestId) ~= 0 and tonumber(f.breadcrumbForQuestId) or nil,
+    startedBy = { npcs = IDs(starters[1]), objects = IDs(starters[2]), items = IDs(starters[3]) } }
   cache[id] = facts
   return facts
+end
+
+local zoneNames = {}
+function A:ZoneName(areaID)
+  if not areaID then return nil end
+  if zoneNames[areaID] == nil then
+    local name = C_Map and C_Map.GetAreaInfo and self.U.Try(C_Map.GetAreaInfo, areaID)
+    zoneNames[areaID] = type(name) == "string" and name ~= "" and name or false
+  end
+  return zoneNames[areaID] or nil
+end
+
+-- Where a quest starts: { zone = name or nil, giver = name or nil }.
+function A:QuestStart(id)
+  local facts, db = self:QuestFacts(id), self:QuestieDB()
+  if not facts then return nil end
+  local start = { zone = self:ZoneName(facts.zone) }
+  local s = facts.startedBy
+  local function Read(entity, ids, field)
+    if not ids[1] or type(db[entity]) ~= "table" or type(db[entity][field]) ~= "function" then return nil end
+    local ok, value = pcall(db[entity][field], ids[1])
+    return ok and value or nil
+  end
+  start.giver = Read("Npc", s.npcs, "name") or Read("Object", s.objects, "name") or Read("Item", s.items, "name")
+  if not start.zone then
+    local area = tonumber(Read("Npc", s.npcs, "zoneID")) or tonumber(Read("Object", s.objects, "zoneID"))
+    start.zone = area and area > 0 and self:ZoneName(area) or nil
+  end
+  return start
 end
 
 -- Is the quest for another class than `classFile` (e.g. "PRIEST")?

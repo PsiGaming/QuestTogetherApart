@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1-test.01b
+
+- **Smarter Catch up** (with QuestieDB, which comes with Questie): instead of one long list, what a friend has done that you haven't comes in three sections: **Ready for you to pick up** (your level is high enough and you've done what it needs first, with where it starts: zone and quest giver), **Needs another quest first** (naming the quest), and **Later: above your level** (folded). **Quest chains** show as one entry ("chain of 4: Friend 4/4, you 0/4"); unfold it for the parts in order, the next one marked. Quests you can no longer take are left out: the other side of a choice you made, and lead-ins to a quest you've done. Hover a quest for its level, where it starts, what it needs and what it leads to. Without QuestieDB, Catch up stays one list by level.
+- **Party quest log sections fold**: click a zone (Quests) or a section header (Catch up) to fold or unfold it; remembered.
+- **Minimap button**: minimap button collectors no longer take it over. Leatrix Plus' "Enhance minimap" replaced it with a standard round button ("This is a custom button..."); now it stays our own scroll artwork, floating past the minimap's corner, always shown.
+
 ## 0.1-test.01a
 
 - **Catch up filters** (new Catch up page in the options): hides completed quests more than 15 levels below the character you're catching up to and below level 10 (both adjustable; the higher limit applies), profession quests (Forever's Camping quests too), other classes' and other races' quests, and quests the game has no name for. Copies of a quest (same name and same objectives) count once, with "x2" etc.; quest chains whose parts share a name stay apart. Class, profession, race and copies need QuestieDB (comes with Questie); without it, right-click a quest to hide it, or every quest of that name. "Show filtered quests anyway" lists them with the reason. The footer says what was filtered out.

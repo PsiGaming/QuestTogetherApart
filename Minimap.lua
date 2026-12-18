@@ -24,7 +24,9 @@ local function Position()
 end
 
 local function Create()
-  button = CreateFrame("Button", "QuestTogetherApartMinimapButton", Minimap)
+  -- No global name: minimap button collectors (e.g. Leatrix Plus' "Replace non-standard buttons", which takes named
+  -- Minimap children with 3 or more regions) would hide it and put a standard round button in its place.
+  button = CreateFrame("Button", nil, Minimap)
   button:SetSize(32, 32)
   button:SetFrameStrata("MEDIUM")
   button:SetFrameLevel(8)

@@ -93,8 +93,16 @@ local function Row(i)
   row.title:SetJustifyH("LEFT")
   row.title:SetWordWrap(false)
   row.cells = {}
-  row:RegisterForClicks("RightButtonUp")
-  row:SetScript("OnClick", function(self) if view == "catchup" then A.CatchUpRowMenu(self) end end)
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row:SetScript("OnClick", function(self, mouse)
+    if self.section and mouse ~= "RightButton" then
+      -- A section header or a chain: fold or unfold it (saved).
+      A.db.collapsed[self.section] = not self.folded
+      A:RenderPartyLog()
+    elseif mouse == "RightButton" and view == "catchup" then
+      A.CatchUpRowMenu(self)
+    end
+  end)
   row:SetScript("OnEnter", function(self)
     if not self.tip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -125,8 +133,10 @@ local function Paint(fs, color)
 end
 
 local function QuestLabel(id, title, level)
-  level = level or A:QuestLevel(id)
-  return (level and ("[" .. level .. "] ") or "") .. (title or A:QuestTitle(id) or ("Quest " .. id))
+  local facts = A:QuestFacts(id)
+  level = level or A:QuestLevel(id) or (facts and facts.level ~= 0 and facts.level) or nil
+  return (level and ("[" .. level .. "] ") or "") .. (title or A:QuestTitle(id) or (facts and facts.name)
+    or ("Quest " .. id))
 end
 
 -- One person's state for a quest: text, status key, tooltip line.
@@ -155,13 +165,30 @@ local function Line(i, y, text, color, back)
   row:ClearAllPoints()
   row:SetPoint("TOPLEFT", 0, y)
   row:SetPoint("RIGHT", content, "RIGHT")
+  -- Catch up has no person columns: its lines use the whole width.
+  row.title:SetWidth(view == "catchup" and math.max(QUEST_WIDTH, (content:GetWidth() or QUEST_WIDTH) - 16)
+    or QUEST_WIDTH - 10)
   row.title:SetText(text)
   Paint(row.title, color)
   row.back:SetColorTexture(back[1], back[2], back[3], back[4] or 1)
   for _, cell in pairs(row.cells) do cell:SetText("") end
-  row.tip, row.questID, row.questTitle = nil, nil, nil
+  row.tip, row.questID, row.questTitle, row.section = nil, nil, nil, nil
   row:Show()
   return row
+end
+
+-- A line that folds (click it): a + or − in front, the state saved in db.collapsed[key] (true / false; unset:
+-- `defaultFolded`). Returns the row and whether it's folded.
+local PLUS = "|TInterface\\Buttons\\UI-PlusButton-Up:14:14|t "
+local MINUS = "|TInterface\\Buttons\\UI-MinusButton-Up:14:14|t "
+local function Section(i, y, key, text, defaultFolded, color, back)
+  local saved = A.db.collapsed[key]
+  local folded
+  if saved == nil then folded = defaultFolded == true else folded = saved == true end
+  local row = Line(i, y, (folded and PLUS or MINUS) .. text, color or A.ui:Color("heading"), back or A.ui:Color("header"))
+  row.section, row.folded = key, folded
+  row.tip = { text, folded and "Click to unfold." or "Click to fold." }
+  return row, folded
 end
 
 ---------------------------------------------------------------------------
@@ -228,9 +255,9 @@ local function DrawQuests(members)
       return (a.title or "") < (b.title or "")
     end)
     i = i + 1
-    Line(i, y, zone, ui:Color("heading"), ui:Color("header"))
+    local _, folded = Section(i, y, "zone:" .. zone, string.format("%s (%d)", zone, #list))
     y = y - ROW
-    for n, q in ipairs(list) do
+    for n, q in ipairs(folded and {} or list) do
       if i >= MAX_ROWS then break end
       i = i + 1
       local row = Line(i, y, QuestLabel(q.id, q.title, q.level), ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
@@ -314,18 +341,19 @@ local function DrawCatchUp(members)
     if not (who.log and who.log[q.id]) and Keep(q.id, q.title, false) then inLog[#inLog + 1] = q end
   end
   table.sort(inLog, function(a, b) return (a.level or 0) < (b.level or 0) end)
-  Text(string.format("In %s's quest log, not in %s (%d)", Short(to.name), who.kind == "me" and "yours"
-    or (Short(who.name) .. "'s"), #inLog), ui:Color("heading"), ui:Color("header"))
-  for n, q in ipairs(inLog) do
+  i = i + 1
+  local _, inLogFolded = Section(i, y, "catchup:inLog", string.format("In %s's quest log, not in %s (%d)",
+    Short(to.name), who.kind == "me" and "yours" or (Short(who.name) .. "'s"), #inLog))
+  y = y - ROW
+  for n, q in ipairs(inLogFolded and {} or inLog) do
     local done = who.done and who.done[q.id]
-    local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(done)|r" or ""),
-      ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
+    local text, status = State(to, q.id)
+    local c = ui:Status(status)
+    local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(done)|r" or "")
+      .. "  " .. ui:Hex(c) .. Short(to.name) .. ": " .. text .. "|r", ui:Color("body"),
+      n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
     Mark(row, q.id, q.title, s.showHidden and Reason(q.id, q.title, false))
     i, y = i + 1, y - ROW
-    local text, status = State(to, q.id)
-    local cell = Cell(row, 1)
-    cell:SetText(text)
-    Paint(cell, ui:Status(status))
   end
   -- Completed by them, not by you.
   if not to.done or not who.done then
@@ -363,24 +391,129 @@ local function DrawCatchUp(members)
     if la ~= lb then return la < lb end
     return a < b
   end)
-  local notes = {}
-  for why, n in pairs(hidden) do notes[#notes + 1] = n .. " " .. why end
-  table.sort(notes)
-  window.filterLabel:SetText(#notes > 0 and ((s.showHidden and "Shown though filtered: " or "Filtered out: ")
-    .. table.concat(notes, ", ")) or "")
-  Text(string.format("Done by %s, not by %s (%d)", Short(to.name), who.kind == "me" and "you" or Short(who.name),
-    #missing), ui:Color("heading"), ui:Color("header"))
-  for n, id in ipairs(missing) do
-    if i >= MAX_ROWS then
-      Text(string.format("... and %d more", #missing - n + 1), ui:Color("muted"))
-      break
-    end
-    i = i + 1
-    local row = Line(i, y, QuestLabel(id) .. (copies[id] and ("  |cff888888x" .. copies[id] .. "|r") or ""),
-      ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
-    Mark(row, id, nil, s.showHidden and Reason(id, nil, true))
-    y = y - ROW
+  local function Notes()
+    local notes = {}
+    for why, n in pairs(hidden) do notes[#notes + 1] = n .. " " .. why end
+    table.sort(notes)
+    window.filterLabel:SetText(#notes > 0 and ((s.showHidden and "Shown though filtered: " or "Filtered out: ")
+      .. table.concat(notes, ", ")) or "")
   end
+  local you = who.kind == "me" and "you" or Short(who.name)
+  local function Copies(id) return copies[id] and ("  |cff888888x" .. copies[id] .. "|r") or "" end
+
+  -- Without QuestieDB: one list, by level.
+  if not A:QuestieDB() then
+    Notes()
+    i = i + 1
+    local _, doneFolded = Section(i, y, "catchup:done", string.format("Done by %s, not by %s (%d)", Short(to.name),
+      you, #missing))
+    y = y - ROW
+    for n, id in ipairs(doneFolded and {} or missing) do
+      if i >= MAX_ROWS then
+        Text(string.format("... and %d more", #missing - n + 1), ui:Color("muted"))
+        break
+      end
+      i = i + 1
+      local row = Line(i, y, QuestLabel(id) .. Copies(id), ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
+      Mark(row, id, nil, s.showHidden and Reason(id, nil, true))
+      y = y - ROW
+    end
+    return i, y
+  end
+
+  -- With QuestieDB: what you can do now, what needs another quest first, what's above your level; chains as one
+  -- entry each (CatchUp.lua).
+  local plan = A:CatchUpPlan(who, to, missing)
+  for why, n in pairs(plan.dropped) do hidden[why] = (hidden[why] or 0) + n end
+  Notes()
+  local grey = "|cff999999"
+  local function Name(id)
+    local facts = A:QuestFacts(id)
+    return A:QuestTitle(id) or (facts and facts.name) or ("Quest " .. id)
+  end
+  local function Where(id)
+    local start = A:QuestStart(id)
+    if not start then return "" end
+    local parts = {}
+    if start.zone then parts[#parts + 1] = start.zone end
+    if start.giver then parts[#parts + 1] = "from " .. start.giver end
+    return #parts > 0 and ("  " .. grey .. "— " .. table.concat(parts, ", ") .. "|r") or ""
+  end
+  local function Needs(entry)
+    local names = {}
+    for _, p in ipairs(entry.missing or {}) do names[#names + 1] = Name(p) end
+    return #names > 0 and ("  " .. grey .. "needs: " .. table.concat(names, ", ") .. "|r") or ""
+  end
+  local function From(entry)
+    local facts = A:QuestFacts(entry.id)
+    return facts and facts.requiredLevel > 0 and ("  " .. grey .. "from level " .. facts.requiredLevel .. "|r") or ""
+  end
+  local function Tip(id)
+    local facts = A:QuestFacts(id)
+    local tip = { QuestLabel(id) }
+    if facts then
+      if facts.requiredLevel > 0 then tip[#tip + 1] = "Can be taken from level " .. facts.requiredLevel .. "." end
+      local start = A:QuestStart(id)
+      if start and (start.zone or start.giver) then
+        tip[#tip + 1] = "Starts: " .. (start.zone or "?") .. (start.giver and (", from " .. start.giver) or "")
+      end
+      local before = {}
+      for _, p in ipairs(facts.preGroup) do before[#before + 1] = Name(p) end
+      if #facts.preSingle > 0 then
+        local alts = {}
+        for _, p in ipairs(facts.preSingle) do alts[#alts + 1] = Name(p) end
+        before[#before + 1] = table.concat(alts, " or ")
+      end
+      if #before > 0 then tip[#tip + 1] = "Needs first: " .. table.concat(before, "; ") end
+      local after = {}
+      if facts.next then after[#after + 1] = Name(facts.next) end
+      for _, c in ipairs(facts.children) do after[#after + 1] = Name(c) end
+      if #after > 0 then tip[#tip + 1] = "Leads to: " .. table.concat(after, ", ") end
+    end
+    tip[#tip + 1] = "Right-click: hide."
+    return tip
+  end
+  local function Entry(entry, n, extra)
+    if i >= MAX_ROWS then return end
+    local back = n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 }
+    i = i + 1
+    if entry.kind == "quest" then
+      local row = Line(i, y, QuestLabel(entry.id) .. Copies(entry.id) .. extra, ui:Color("body"), back)
+      Mark(row, entry.id, nil, s.showHidden and Reason(entry.id, nil, true))
+      row.tip = Tip(entry.id)
+      y = y - ROW
+      return
+    end
+    local label = string.format("%s  %schain of %d: %s %d/%d, %s %d/%d|r%s", QuestLabel(entry.id), grey, entry.total,
+      Short(to.name), entry.toDone, entry.total, you, entry.whoDone, entry.total, extra)
+    local row, folded = Section(i, y, "chain:" .. entry.id, label, true, ui:Color("body"), back)
+    row.questID, row.questTitle = entry.id, A:QuestTitle(entry.id)
+    y = y - ROW
+    if folded then return end
+    for k, id in ipairs(entry.parts) do
+      if i >= MAX_ROWS then return end
+      i = i + 1
+      local state = entry.partState[id]
+      local note = k == 1 and (entry.state == "ready" and "  |cff66dd66next|r" or "")
+        or (state == "later" and ("  " .. grey .. "later|r") or "")
+      local part = Line(i, y, "      " .. k .. ". " .. QuestLabel(id) .. Copies(id) .. note, ui:Color("body"), back)
+      Mark(part, id)
+      part.tip = Tip(id)
+      y = y - ROW
+    end
+  end
+  local function Bucket(key, title, entries, extraFn, defaultFolded)
+    i = i + 1
+    local _, folded = Section(i, y, key, string.format(title .. " (%d)", #entries), defaultFolded)
+    y = y - ROW
+    if folded then return end
+    for n, entry in ipairs(entries) do Entry(entry, n, extraFn(entry)) end
+  end
+  Bucket("catchup:ready", "Ready for " .. you .. " to pick up", plan.ready, function(e) return Where(e.id) end)
+  Bucket("catchup:locked", "Needs another quest first", plan.locked, Needs)
+  Bucket("catchup:later", "Later: above " .. (who.kind == "me" and "your" or (Short(who.name) .. "'s")) .. " level",
+    plan.later, From, true)
+  if i >= MAX_ROWS then Text("... more not shown", ui:Color("muted")) end
   return i, y
 end
 
@@ -421,10 +554,15 @@ function A:RenderPartyLog()
   window.filterLabel:SetShown(view == "catchup")
   header:SetShown(view == "quests")
   local count, y
-  if view == "quests" then count, y = DrawQuests(members) else count, y = DrawCatchUp(members) end
+  if view == "quests" then
+    content:SetWidth(QUEST_WIDTH + math.max(1, #members) * CELL_WIDTH)
+    count, y = DrawQuests(members)
+  else
+    content:SetWidth(math.max(QUEST_WIDTH + CELL_WIDTH, scroll:GetWidth() or 0))
+    count, y = DrawCatchUp(members)
+  end
   for n = count + 1, #rows do rows[n]:Hide() end
   content:SetHeight(math.max(10, -y + 4))
-  content:SetWidth(QUEST_WIDTH + math.max(1, #members) * CELL_WIDTH)
   for name, tab in pairs(tabs) do tab:SetEnabled(name ~= view) end
   if view == "catchup" then window.UpdateCatchBar() end
 end
