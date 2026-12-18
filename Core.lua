@@ -98,9 +98,12 @@ A:On("PLAYER_LOGIN", function()
   QuestTogetherApartDB = A.db
   if A.importInfo.kind == "fork" then
     A:Print("carried over your sync data from the earlier QuestTogether Apart; its other settings were dropped. "
-      .. "/qta for details.")
+      .. "/qta status for details.")
   end
   if A.db.debug then A:LoadDebug() end
+  A:StartSync()
+  A:SetupOptions()
+  A:UpdateMinimapButton()
 end)
 
 ---------------------------------------------------------------------------
@@ -114,8 +117,7 @@ local function Count(t)
 end
 
 local function Status()
-  A:Print("version " .. A.version .. " (test build: collects debug data only; the party quest log and sync come "
-    .. "in the next builds).")
+  A:Print("version " .. A.version .. ".")
   local info = A.db.importInfo
   if info and info.kind == "fork" then
     print(string.format("   Carried over from the earlier QuestTogether Apart (%s): %d paired friend(s) with %d "
@@ -135,8 +137,21 @@ SlashCmdList.QUESTTOGETHERAPART = function(input)
     return
   end
   if not A.db then return end
-  if command == "" or command == "status" then
+  if command == "" then
+    A:TogglePartyLog()
+  elseif command == "status" then
     Status()
+  elseif command == "options" or command == "settings" or command == "config" then
+    A:ToggleOptions()
+  elseif command == "pair" then
+    -- Names keep their case: take them from the original input.
+    local name = (input or ""):match("^%s*%S+%s+(.-)%s*$")
+    A:RequestFriend(name ~= "" and name or nil)
+  elseif command == "private" then
+    local me = A.U.MyName()
+    if rest == "on" or rest == "off" then A:SetPrivate(me, rest == "on") end
+    A:Print(me .. " is " .. (A.db.private[me] and "private: not saved or shared." or "tracked and shared with "
+      .. "your paired friends.") .. " /qta private on | off")
   elseif command == "debug" then
     if rest == "on" then
       A:SetDebug(true)
@@ -148,6 +163,7 @@ SlashCmdList.QUESTTOGETHERAPART = function(input)
       A:Print("debug data is " .. (A.db.debug and "on" or "off") .. ". /qta debug on | off")
     end
   else
-    A:Print("commands: /qta (status), /qta debug on | off")
+    A:Print("commands: /qta (party quest log), /qta options, /qta status, /qta pair [character name], "
+      .. "/qta private on | off, /qta debug on | off")
   end
 end

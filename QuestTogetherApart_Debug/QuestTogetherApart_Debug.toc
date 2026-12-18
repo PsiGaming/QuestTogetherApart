@@ -2,7 +2,7 @@
 ## Title: QuestTogether Apart Debug
 ## Notes: Collects debug data for QuestTogether Apart into its own file while debug data is on (/qta debug on). Loaded only then.
 ## Author: Psipherious
-## Version: 0.1-test.00
+## Version: 0.1-test.01
 ## Category: Quests
 ## Dependencies: QuestTogetherApart
 ## LoadOnDemand: 1

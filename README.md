@@ -4,12 +4,24 @@ Quest progress with your friends in World of Warcraft: Forever: see where a frie
 
 **Not a fork of QuestTogether.** QuestTogether Apart is written from scratch and shares no code with [QuestTogether](https://www.curseforge.com/wow/addons/questtogether) (by Chev, [source on GitHub](https://github.com/AlexAllocated/QuestTogether)); it is only inspired by it. The two can't be used at the same time: with QuestTogether installed, QuestTogether Apart stays off and offers to disable QuestTogether for the character.
 
-**Test build.** `0.1-test.00` only collects data for development (see below); the party quest log, friend sync and options come in the next builds. Installing it replaces an earlier QuestTogether Apart (the old fork of QuestTogether, versions `10.5.x-apart.n`): its sync data (paired friends, their saved progress, your characters) is carried over once, everything else (all of its settings) is dropped.
+**Test build**, for a few friends.
+
+## What it does
+
+- **Party Quest Log** (`/qta`, or left-click the minimap button): you, your party members and the friends' characters you choose, side by side. **Quests** lists every quest in anyone's log by zone, with each person's state: done, ready to hand in, their progress, not done yet. **Catch up** shows what a friend has in their log that you don't, and every quest they've completed that you haven't, lowest level first. The list doesn't jump around while you read it: new data is drawn once per update, never piece by piece.
+- **Paired friends** keep a copy of each other's quests, also while one of you is offline: all your characters (alts included, the one you're playing first, then the highest levels), except the ones you make private. Pair once (`/qta pair <character name>` or the options' Friends page); the other side accepts. Your other computers pair by themselves with your Battle.net friends.
+- **Private characters** (`/qta private on`, or the Characters page): not saved or shared; your friends delete their copy.
+- **Party members** with QuestTogether Apart share their current quests with the group while you're grouped. Party members running QuestTogether are recognised as such (showing their quests may come later); nothing is sent to them.
+- **Options** (`/qta options`, right-click the minimap button, or Options > AddOns): minimap button, theme (Apart, Dark, Light), accent colour (Forever blue, gold, class colour), window opacity and scale.
+
+Installing it replaces an earlier QuestTogether Apart (the old fork of QuestTogether, versions `10.5.x-apart.n`): its sync data (paired friends, their saved progress, your characters) is carried over once, everything else (all of its settings) is dropped.
 
 ## Commands
 
-- `/qta` or `/qta status`: version, what was carried over from the earlier QuestTogether Apart, whether debug data is collected.
-- `/qta debug on` / `/qta debug off`: collect debug data or not (from the next login or `/reload` it loads or not).
+- `/qta`: the party quest log. `/qta options`, `/qta status`.
+- `/qta pair [character name]`: send a pair request (your target without a name).
+- `/qta private on | off`: this character private or not.
+- `/qta debug on | off`: collect debug data or not.
 
 ## QuestTogether Apart Debug
 

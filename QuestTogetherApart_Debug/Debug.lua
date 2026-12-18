@@ -16,17 +16,20 @@
 --   completed   how many completed quests the game returns (GetAllCompletedQuestIDs) and how long it took: at load,
 --               25 seconds later, every 5 minutes and at logout
 --   unitOnQuest in a group: for each party member, which of your quests C_QuestLog.IsUnitOnQuest says they have
---   addonMessage  addon messages on QuestTogether's prefix and the earlier QuestTogether Apart's: prefix, channel,
---               sender, length, and the start of the text (first SAMPLE per prefix), counts for all
+--   addonMessage  addon messages on QuestTogether's prefix and the earlier QuestTogether Apart's: prefix, message
+--               type, channel, sender, length and the full text (first SAMPLE per prefix and type), counts for all
+--   friendList  also read directly 12 seconds after loading (FRIENDLIST_UPDATE may not come)
+--   sync        QuestTogether Apart's sync messages sent and received: op, peer, pieces, bytes, delay
+--   snapshot    each save of your own character: reason, completed count, quests, hash, changed or not
 --   error       errors QuestTogether Apart reported
 
 local ADDON = ...
 local A = _G.QuestTogetherApart
 if not A then return end
 
-local LIMIT = 100
-local SAMPLE = 20
-local TEXT = 160
+local LIMIT = 200
+local SAMPLE = 5
+local TEXT = 2000
 local PREFIXES = { "QuestTogether3", "QTApart1", "QTApartDev1" }
 local WATCHED = {}
 for _, prefix in ipairs(PREFIXES) do WATCHED[prefix] = true end
@@ -223,12 +226,16 @@ local function UnitsOnQuests(reason)
   Add("unitOnQuest", { reason = reason, myQuests = quests, members = members })
 end
 
+-- Per prefix and message type (QuestTogether's second field, e.g. STATE, QCMP): the first SAMPLE in full.
 local function AddonMessage(prefix, text, channel, sender)
-  prefixCounts[prefix] = (prefixCounts[prefix] or 0) + 1
-  db.prefixCounts[prefix] = (db.prefixCounts[prefix] or 0) + 1
-  if prefixCounts[prefix] > SAMPLE then return end
-  Add("addonMessage", { prefix = prefix, channel = channel, sender = sender, length = #(text or ""),
-    text = (text or ""):sub(1, TEXT) })
+  text = text or ""
+  local kind = prefix == "QuestTogether3" and (text:match("^%d+|([%w_]+)|") or "?") or "all"
+  local key = prefix .. ":" .. kind
+  prefixCounts[key] = (prefixCounts[key] or 0) + 1
+  db.prefixCounts[key] = (db.prefixCounts[key] or 0) + 1
+  if prefixCounts[key] > SAMPLE then return end
+  Add("addonMessage", { prefix = prefix, kind = kind, channel = channel, sender = sender, length = #text,
+    text = text:sub(1, TEXT) })
 end
 
 ---------------------------------------------------------------------------
@@ -251,6 +258,8 @@ local function Start()
   Completed("load")
   Try(C_FriendList.ShowFriends)
   C_Timer.After(10, function() if Collecting() then BattleNetFriends() end end)
+  -- FRIENDLIST_UPDATE didn't come in test.00: read the list directly too.
+  C_Timer.After(12, function() if Collecting() then CharacterFriends() end end)
   C_Timer.After(20, function() if Collecting() then QuestData() end end)
   C_Timer.After(25, function() Completed("25s") end)
   C_Timer.NewTicker(300, function() Completed("5min") end)
