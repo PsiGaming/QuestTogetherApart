@@ -1,6 +1,6 @@
--- QuestTogether Apart: QuestTogether and QuestTogether Apart can't run together. With QuestTogether loaded,
--- QuestTogether Apart stays off for the session (Core.lua: A.off) and shows a window that offers to disable
--- QuestTogether for this character and reload. QuestTogether Apart never disables itself, so it works again
+-- QuestTogetherApart: QuestTogether and QuestTogetherApart can't run together. With QuestTogether loaded,
+-- QuestTogetherApart stays off for the session (Core.lua: A.off) and shows a window that offers to disable
+-- QuestTogether for this character and reload. QuestTogetherApart never disables itself, so it works again
 -- after the next reload once QuestTogether is gone.
 
 local _, A = ...
@@ -15,7 +15,7 @@ function A:FindConflict()
 end
 
 StaticPopupDialogs[POPUP] = {
-  text = "QuestTogether Apart: QuestTogether is also installed, and the two conflict.\n\nQuestTogether Apart stays "
+  text = "QuestTogetherApart: QuestTogether is also installed, and the two conflict.\n\nQuestTogetherApart stays "
     .. "off until QuestTogether is removed or disabled.\n\nDisable QuestTogether for this character and reload?",
   button1 = "Disable QuestTogether and reload",
   button2 = CLOSE,

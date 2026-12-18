@@ -1,6 +1,10 @@
--- QuestTogether Apart: the minimap button. Our own round scroll icon on a circle just outside the minimap (not the
--- standard tracking-border ring), dragged around it; left-click opens the party quest log, right-click the options.
--- The front scroll is a white layer tinted with the theme's accent colour. db.minimap = { angle, hide }.
+-- QuestTogetherApart: the minimap button. Our own scroll icon just outside the minimap, dragged around it; left-click
+-- opens the party quest log, right-click the options. The front scroll is a white layer tinted with the theme's
+-- accent colour. db.minimap = { angle, hide }.
+-- Placement as QuestTogether's: 8 px past the minimap's edge at the saved angle. A square minimap (an addon defines
+-- GetMinimapShape, e.g. Leatrix Plus' "Square minimap") moves it out to the square's outline, so at the default
+-- 225° it floats past the bottom left corner, clear of other buttons. Such addons may set the shape after login, so
+-- the button is placed again a moment later and every time it's shown.
 
 local ADDON, A = ...
 
@@ -35,17 +39,18 @@ local function Create()
   local outline = button:CreateTexture(nil, "ARTWORK", nil, 2)
   outline:SetAllPoints()
   outline:SetTexture(MEDIA .. "MinimapButtonOutline")
+  -- Only the artwork: no round background, ring or mask, unlike standard minimap buttons. Hovering lights up a
+  -- white silhouette of it.
   local highlight = button:CreateTexture(nil, "HIGHLIGHT")
   highlight:SetAllPoints()
-  highlight:SetTexture(MEDIA .. "MinimapButton")
+  highlight:SetTexture(MEDIA .. "MinimapButtonHighlight")
   highlight:SetBlendMode("ADD")
-  highlight:SetAlpha(0.3)
   button:SetScript("OnClick", function(_, mouse)
     if mouse == "RightButton" then A:ToggleOptions() else A:TogglePartyLog() end
   end)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("QuestTogether Apart " .. A.version, 1, 1, 1)
+    GameTooltip:AddLine("QuestTogetherApart " .. A.version, 1, 1, 1)
     GameTooltip:AddLine("Left-click: party quest log", 0.85, 0.85, 0.85)
     GameTooltip:AddLine("Right-click: options", 0.85, 0.85, 0.85)
     GameTooltip:AddLine("Drag: move around the minimap", 0.85, 0.85, 0.85)
@@ -63,6 +68,9 @@ local function Create()
     end)
   end)
   button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+  button:SetScript("OnShow", Position)
+  C_Timer.After(2, Position)
+  C_Timer.After(10, Position)
 end
 
 function A:UpdateMinimapButton()

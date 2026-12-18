@@ -1,4 +1,4 @@
--- QuestTogether Apart: this character's quests. Reads the quest log (each quest with its zone header, level and
+-- QuestTogetherApart: this character's quests. Reads the quest log (each quest with its zone header, level and
 -- objectives) and the completed quests, keeps a snapshot per own character (db.mine), and the quest titles and
 -- levels seen anywhere (db.quests, kept: they don't change).
 --
@@ -122,10 +122,13 @@ function A:TitlesArrived()
   askDone = {}
   for _, fn in ipairs(list) do fn() end
 end
+-- Quests the game had no name for when asked (this session).
+A.titleFailed = {}
 A:On("QUEST_DATA_LOAD_RESULT", function(_, id, success)
   if not asking[id] then return end
   asking[id] = nil
   if success then A:QuestTitle(id) end
+  if not A:QuestTitle(id) then A.titleFailed[id] = true end
   if askTimer then askTimer:Cancel() end
   askTimer = C_Timer.NewTimer(next(asking) and 5 or 1, function() A:TitlesArrived() end)
 end)

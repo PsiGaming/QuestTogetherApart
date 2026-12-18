@@ -1,4 +1,4 @@
--- QuestTogether Apart: the party quest log. Columns: you, your party members, and the friends' characters and your
+-- QuestTogetherApart: the party quest log. Columns: you, your party members, and the friends' characters and your
 -- own alts you chose to show (db.loaded). Two views:
 --   Quests    every quest in anyone's log shown, by zone, with each person's state: Done, Ready (complete, to hand
 --             in), progress (objectives), "not done", or "?" (no completed list known)
@@ -93,6 +93,8 @@ local function Row(i)
   row.title:SetJustifyH("LEFT")
   row.title:SetWordWrap(false)
   row.cells = {}
+  row:RegisterForClicks("RightButtonUp")
+  row:SetScript("OnClick", function(self) if view == "catchup" then A.CatchUpRowMenu(self) end end)
   row:SetScript("OnEnter", function(self)
     if not self.tip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -157,7 +159,7 @@ local function Line(i, y, text, color, back)
   Paint(row.title, color)
   row.back:SetColorTexture(back[1], back[2], back[3], back[4] or 1)
   for _, cell in pairs(row.cells) do cell:SetText("") end
-  row.tip = nil
+  row.tip, row.questID, row.questTitle = nil, nil, nil
   row:Show()
   return row
 end
@@ -246,7 +248,7 @@ local function DrawQuests(members)
   end
   if i == 0 then
     i = 1
-    Line(i, y, "No quests to show. Party members with QuestTogether Apart, and friends' characters you choose under "
+    Line(i, y, "No quests to show. Party members with QuestTogetherApart, and friends' characters you choose under "
       .. "\"Show\", appear here.", ui:Color("muted"), { 0, 0, 0, 0 })
     y = y - ROW
   end
@@ -274,13 +276,42 @@ local function DrawCatchUp(members)
   end
   if not to then
     Text("Nobody to compare with: show a friend's character under \"Show\", or group up with someone who has "
-      .. "QuestTogether Apart.", ui:Color("muted"))
+      .. "QuestTogetherApart.", ui:Color("muted"))
     return i, y
   end
-  -- In their log, not in yours.
+  local s = A.db.catchup
+  local race = who.kind == "me" and select(3, UnitRace("player")) or nil
+  local minLevel = math.max(s.minLevel or 0, (to.snapshot.level or 0) - (s.belowTarget or 999))
+  -- Why a quest is left out of the list (nil: shown). checkLevel: only for completed quests.
+  local hidden = {}
+  local function Reason(id, title, checkLevel)
+    title = title or A:QuestTitle(id)
+    if A.db.hiddenQuests[id] or (title and A.db.hiddenNames[title]) then return "hidden by you" end
+    local facts = A:QuestFacts(id)
+    if facts then
+      if s.hideProfession and facts.profession then return "profession" end
+      if s.hideOtherClass and A:IsOtherClassQuest(facts, who.snapshot and who.snapshot.class) then return "other class" end
+      if s.hideOtherRace and A:IsOtherRaceQuest(facts, race) then return "other race" end
+    end
+    if s.hideUnnamed and not title and A.titleFailed[id] then return "no name" end
+    local level = A:QuestLevel(id) or (facts and facts.level ~= 0 and facts.level) or nil
+    if checkLevel and level and level < minLevel then return "below level " .. minLevel end
+  end
+  local function Keep(id, title, checkLevel)
+    local why = Reason(id, title, checkLevel)
+    if not why then return true end
+    hidden[why] = (hidden[why] or 0) + 1
+    return s.showHidden
+  end
+  local function Mark(row, id, title, why)
+    row.questID, row.questTitle = id, title or A:QuestTitle(id)
+    if why then row.title:SetText(row.title:GetText() .. "  |cff888888(" .. why .. ")|r") end
+  end
+
+  -- In their log, not in yours (no level filter: these are current).
   local inLog = {}
   for _, q in ipairs(to.snapshot.quests or {}) do
-    if not (who.log and who.log[q.id]) then inLog[#inLog + 1] = q end
+    if not (who.log and who.log[q.id]) and Keep(q.id, q.title, false) then inLog[#inLog + 1] = q end
   end
   table.sort(inLog, function(a, b) return (a.level or 0) < (b.level or 0) end)
   Text(string.format("In %s's quest log, not in %s (%d)", Short(to.name), who.kind == "me" and "yours"
@@ -289,6 +320,7 @@ local function DrawCatchUp(members)
     local done = who.done and who.done[q.id]
     local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(done)|r" or ""),
       ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
+    Mark(row, q.id, q.title, s.showHidden and Reason(q.id, q.title, false))
     i, y = i + 1, y - ROW
     local text, status = State(to, q.id)
     local cell = Cell(row, 1)
@@ -301,21 +333,41 @@ local function DrawCatchUp(members)
       or (Short(who.name) .. "'s completed quests aren't known yet."), ui:Color("muted"))
     return i, y
   end
-  local missing = {}
+  local candidates = {}
   for id in pairs(to.done) do
-    if not who.done[id] and not (who.log and who.log[id]) then missing[#missing + 1] = id end
+    if not who.done[id] and not (who.log and who.log[id]) then candidates[#candidates + 1] = id end
   end
   local unknown = {}
-  for _, id in ipairs(missing) do if not A:QuestTitle(id) then unknown[#unknown + 1] = id end end
+  for _, id in ipairs(candidates) do if not A:QuestTitle(id) and not A.titleFailed[id] then unknown[#unknown + 1] = id end end
   if #unknown > 0 and not pendingTitles then
     pendingTitles = true
     A:RequestTitles(unknown, function() pendingTitles = false; A:RenderPartyLog() end)
+  end
+  -- Copies: the same name and the same objectives (QuestieDB) count once; chain parts that share a name differ in
+  -- their objectives and stay apart. Without QuestieDB nothing is merged.
+  local missing, copies, firstOf = {}, {}, {}
+  for _, id in ipairs(candidates) do
+    if Keep(id, nil, true) then
+      local facts = A:QuestFacts(id)
+      local key = facts and facts.name and (facts.name .. "|" .. facts.objectives)
+      if key and firstOf[key] then
+        copies[firstOf[key]] = (copies[firstOf[key]] or 1) + 1
+      else
+        if key then firstOf[key] = id end
+        missing[#missing + 1] = id
+      end
+    end
   end
   table.sort(missing, function(a, b)
     local la, lb = A:QuestLevel(a) or 999, A:QuestLevel(b) or 999
     if la ~= lb then return la < lb end
     return a < b
   end)
+  local notes = {}
+  for why, n in pairs(hidden) do notes[#notes + 1] = n .. " " .. why end
+  table.sort(notes)
+  window.filterLabel:SetText(#notes > 0 and ((s.showHidden and "Shown though filtered: " or "Filtered out: ")
+    .. table.concat(notes, ", ")) or "")
   Text(string.format("Done by %s, not by %s (%d)", Short(to.name), who.kind == "me" and "you" or Short(who.name),
     #missing), ui:Color("heading"), ui:Color("header"))
   for n, id in ipairs(missing) do
@@ -324,11 +376,40 @@ local function DrawCatchUp(members)
       break
     end
     i = i + 1
-    Line(i, y, QuestLabel(id), ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
+    local row = Line(i, y, QuestLabel(id) .. (copies[id] and ("  |cff888888x" .. copies[id] .. "|r") or ""),
+      ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
+    Mark(row, id, nil, s.showHidden and Reason(id, nil, true))
     y = y - ROW
   end
   return i, y
 end
+
+-- Right-click a quest in the catch-up view: hide it, or every quest of that name (both saved; the Catch up page
+-- in the options shows them again).
+local function RowMenu(row)
+  local id, title = row.questID, row.questTitle
+  if not id then return end
+  local function Toggle(fn) fn(); A:RenderPartyLog(); if A.ui then A.ui:Sync() end end
+  local function Fill(root)
+    root:CreateTitle(title or ("Quest " .. id))
+    if A.db.hiddenQuests[id] or (title and A.db.hiddenNames[title]) then
+      root:CreateButton("Show this quest again", function()
+        Toggle(function() A.db.hiddenQuests[id] = nil; if title then A.db.hiddenNames[title] = nil end end)
+      end)
+    else
+      root:CreateButton("Hide this quest", function() Toggle(function() A.db.hiddenQuests[id] = true end) end)
+      if title then
+        root:CreateButton("Hide all quests named \"" .. title .. "\"", function()
+          Toggle(function() A.db.hiddenNames[title] = true end)
+        end)
+      end
+    end
+  end
+  if MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(row, function(_, root) Fill(root) end)
+  end
+end
+A.CatchUpRowMenu = RowMenu
 
 function A:RenderPartyLog()
   if not window or not window:IsShown() then return end
@@ -336,6 +417,8 @@ function A:RenderPartyLog()
   window.members = members
   DrawHeader(view == "quests" and members or {})
   window.catchBar:SetShown(view == "catchup")
+  window.catchLabel:SetShown(view == "catchup")
+  window.filterLabel:SetShown(view == "catchup")
   header:SetShown(view == "quests")
   local count, y
   if view == "quests" then count, y = DrawQuests(members) else count, y = DrawCatchUp(members) end
@@ -450,6 +533,11 @@ local function CreateWindow()
   window.catchBar = catchBar
   window.catchLabel = ui:Text(window.footer, "GameFontDisableSmall", "muted")
   window.catchLabel:SetPoint("LEFT", 16, 0)
+  window.filterLabel = ui:Text(window.footer, "GameFontDisableSmall", "muted")
+  window.filterLabel:SetPoint("LEFT", window.catchLabel, "RIGHT", 16, 0)
+  window.filterLabel:SetPoint("RIGHT", -8, 0)
+  window.filterLabel:SetJustifyH("RIGHT")
+  window.filterLabel:SetWordWrap(false)
   window.UpdateCatchBar = function()
     if whoBox.GenerateMenu then whoBox:GenerateMenu() end
     if toBox.GenerateMenu then toBox:GenerateMenu() end

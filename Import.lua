@@ -1,4 +1,4 @@
--- QuestTogether Apart: the saved data's layout, and the one-time import from the earlier QuestTogether Apart (a fork
+-- QuestTogetherApart: the saved data's layout, and the one-time import from the earlier QuestTogetherApart (a fork
 -- of QuestTogether, versions 10.5.x-apart.n), which saved into the same QuestTogetherApartDB. From its file only the
 -- sync data is taken (paired friends and their characters' progress, your own characters, the friends loaded in the
 -- party quest log, characters left out of alt tracking, and whether debug data was on); all of its settings are
@@ -7,7 +7,7 @@
 -- Layout (schema 1):
 --   schema, installID (this installation), accountID (sync identity, Sync.lua), aliases (earlier IDs of ours),
 --   debug, qtCompat, minimap { angle, hide }, ui { theme, accent, opacity, scale }, quests[id] = { t, l } (titles
---   and levels seen)
+--   and levels seen), catchup { the catch-up view's filters }, hiddenQuests[id], hiddenNames[title], removed[id]
 --   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
 --   mine[name]   your own characters' snapshots
 --   characters[name]  your characters' class and level
@@ -26,6 +26,9 @@ local function Fresh()
     people = {}, mine = {}, characters = {}, private = {}, loaded = {}, aliases = {}, quests = {},
     minimap = { angle = 225, hide = false },
     ui = { theme = "apart", accent = "forever", opacity = 0.92, scale = 1 },
+    catchup = { belowTarget = 15, minLevel = 10, hideProfession = true, hideOtherClass = true, hideOtherRace = true,
+      hideUnnamed = true, showHidden = false },
+    hiddenQuests = {}, hiddenNames = {},
   }
 end
 

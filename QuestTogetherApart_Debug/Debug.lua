@@ -1,6 +1,6 @@
--- QuestTogetherApart_Debug: QuestTogether Apart's debug companion (same zip, loaded on demand). QuestTogether Apart
--- loads it at login, or on /qta debug on, and it collects what helps develop QuestTogether Apart into its own saved
--- file, QuestTogetherApart_Debug.lua (written on /reload or logout), apart from QuestTogether Apart's own data.
+-- QuestTogetherApart_Debug: QuestTogetherApart's debug companion (same zip, loaded on demand). QuestTogetherApart
+-- loads it at login, or on /qta debug on, and it collects what helps develop QuestTogetherApart into its own saved
+-- file, QuestTogetherApart_Debug.lua (written on /reload or logout), apart from QuestTogetherApart's own data.
 -- Switched off after loading, nothing more is recorded.
 --
 -- What it keeps (each kind capped at LIMIT entries, oldest dropped):
@@ -16,12 +16,12 @@
 --   completed   how many completed quests the game returns (GetAllCompletedQuestIDs) and how long it took: at load,
 --               25 seconds later, every 5 minutes and at logout
 --   unitOnQuest in a group: for each party member, which of your quests C_QuestLog.IsUnitOnQuest says they have
---   addonMessage  addon messages on QuestTogether's prefix and the earlier QuestTogether Apart's: prefix, message
+--   addonMessage  addon messages on QuestTogether's prefix and the earlier QuestTogetherApart's: prefix, message
 --               type, channel, sender, length and the full text (first SAMPLE per prefix and type), counts for all
 --   friendList  also read directly 12 seconds after loading (FRIENDLIST_UPDATE may not come)
---   sync        QuestTogether Apart's sync messages sent and received: op, peer, pieces, bytes, delay
+--   sync        QuestTogetherApart's sync messages sent and received: op, peer, pieces, bytes, delay
 --   snapshot    each save of your own character: reason, completed count, quests, hash, changed or not
---   error       errors QuestTogether Apart reported
+--   error       errors QuestTogetherApart reported
 
 local ADDON = ...
 local A = _G.QuestTogetherApart
@@ -183,6 +183,10 @@ local function QuestData()
       q.id = id
       q.titleAfter = Try(C_QuestLog.GetTitleForQuestID, id)
       q.levelAfter = Try(C_QuestLog.GetQuestDifficultyLevel, id)
+      -- Objectives of a quest not in the log: would let copies be merged without QuestieDB.
+      local objectives = Try(C_QuestLog.GetQuestObjectives, id)
+      q.objectivesAfter = type(objectives) == "table" and #objectives or nil
+      q.objectiveText = type(objectives) == "table" and objectives[1] and objectives[1].text or nil
       quests[#quests + 1] = q
     end
     local summary = { asked = probe.asked, answered = probe.answered, succeeded = probe.succeeded, wait = PROBE_WAIT,

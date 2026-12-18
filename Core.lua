@@ -1,4 +1,4 @@
--- QuestTogether Apart: core. Saved data, events, the debug companion and /qta.
+-- QuestTogetherApart: core. Saved data, events, the debug companion and /qta.
 -- Everything waits for PLAYER_LOGIN: by then every addon that loads at login has loaded (so the QuestTogether
 -- check in Conflict.lua is reliable) and the saved variables are in.
 
@@ -10,7 +10,7 @@ A.version = C_AddOns.GetAddOnMetadata(ADDON, "Version") or "?"
 A.SCHEMA = 1
 
 function A:Print(text)
-  print("|cff33ff99QuestTogether Apart|r: " .. text)
+  print("|cff33ff99QuestTogetherApart|r: " .. text)
 end
 
 -- A random ID of 18 hex digits.
@@ -97,7 +97,7 @@ A:On("PLAYER_LOGIN", function()
   A.db, A.importInfo = A:PrepareDB(QuestTogetherApartDB)
   QuestTogetherApartDB = A.db
   if A.importInfo.kind == "fork" then
-    A:Print("carried over your sync data from the earlier QuestTogether Apart; its other settings were dropped. "
+    A:Print("carried over your sync data from the earlier QuestTogetherApart; its other settings were dropped. "
       .. "/qta status for details.")
   end
   if A.db.debug then A:LoadDebug() end
@@ -120,7 +120,7 @@ local function Status()
   A:Print("version " .. A.version .. ".")
   local info = A.db.importInfo
   if info and info.kind == "fork" then
-    print(string.format("   Carried over from the earlier QuestTogether Apart (%s): %d paired friend(s) with %d "
+    print(string.format("   Carried over from the earlier QuestTogetherApart (%s): %d paired friend(s) with %d "
       .. "character(s), %d of your characters (%d without completed quests), %d private.",
       date("%Y-%m-%d %H:%M", info.at), info.people, info.friendCharacters, info.mine, info.emptyCompleted,
       info.private))

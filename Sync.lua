@@ -1,4 +1,4 @@
--- QuestTogether Apart: sync with paired friends, and the party.
+-- QuestTogetherApart: sync with paired friends, and the party.
 --
 -- Identity: the account ID is a hash of the player's BattleTag, salted, so every computer of the same Battle.net
 -- account has the same ID and the tag itself is never sent or saved. Without a BattleTag, the saved random ID.
@@ -125,7 +125,7 @@ A:On("CHAT_MSG_ADDON", function(_, prefix, message, channel, sender)
   if fields[1] ~= WIRE then
     -- The earlier fork's messages start with their op; a number is another wire version.
     local kind = tonumber(fields[1]) and "newer" or "fork"
-    A.peers[sender] = { kind = kind, version = kind == "fork" and "earlier QuestTogether Apart" or ("wire " .. fields[1]),
+    A.peers[sender] = { kind = kind, version = kind == "fork" and "earlier QuestTogetherApart" or ("wire " .. fields[1]),
       at = time() }
     A:PeersChanged()
     return
@@ -219,7 +219,7 @@ function A:RequestFriend(target)
   if target == U.MyName() then self:Print("that is you."); return end
   outgoing[target:lower()] = time()
   Whisper(target, "REQ", Introduce())
-  self:Print("pair request sent to " .. target .. ". They need to be online, with QuestTogether Apart, and to accept.")
+  self:Print("pair request sent to " .. target .. ". They need to be online, with QuestTogetherApart, and to accept.")
 end
 
 local function Accept(sender, accountID, characters, aliases)
@@ -253,9 +253,9 @@ local function Prompt(sender, accountID, characters, aliases, known)
   if prompted[sender] then return end
   prompted[sender] = true
   local text = known
-    and (sender .. " has you as a QuestTogether Apart sync friend, but you aren't paired on this computer.\n\n"
+    and (sender .. " has you as a QuestTogetherApart sync friend, but you aren't paired on this computer.\n\n"
       .. "Pair here too?")
-    or (sender .. " wants to sync quest progress with you (QuestTogether Apart).\n\nYou would each keep a copy of the "
+    or (sender .. " wants to sync quest progress with you (QuestTogetherApart).\n\nYou would each keep a copy of the "
       .. "other's completed and current quests, also while one of you is offline.")
   StaticPopup_Show("QUESTTOGETHERAPART_PAIR", text, nil,
     { sender = sender, accountID = accountID, characters = characters, aliases = aliases, known = known })

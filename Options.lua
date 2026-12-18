@@ -1,4 +1,4 @@
--- QuestTogether Apart: options, in the shared design (Libs/PsiUI): a floating window (/qta options, the minimap
+-- QuestTogetherApart: options, in the shared design (Libs/PsiUI): a floating window (/qta options, the minimap
 -- button's right-click) and the same pages in Blizzard's Options > AddOns.
 
 local _, A = ...
@@ -50,6 +50,22 @@ local function List(L, lines, items, lineHeight)
   end)
 end
 
+-- Asks before something that can't be undone: text (with %s for `name`), the button's label, and what to do.
+StaticPopupDialogs.QUESTTOGETHERAPART_CONFIRM = {
+  text = "%s",
+  button1 = OKAY,
+  button2 = CANCEL,
+  OnAccept = function(_, data) if data then data(); A.ui:Sync() end end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+  showAlert = true,
+  preferredIndex = 3,
+}
+local function Confirm(text, action)
+  StaticPopup_Show("QUESTTOGETHERAPART_CONFIRM", text, nil, action)
+end
+
 local function Status(person)
   if person.status == "notPairedThere" then return "|cffff9966not paired on the computer they're on now|r" end
   local last = 0
@@ -71,7 +87,7 @@ local pages = {
         .. "quest log. Nothing is sent to them. Showing their quests comes in a later version.",
         function() return A.db.qtCompat end, function(v) A.db.qtCompat = v end)
       L:Heading("Debug data")
-      L:Check("Collect debug data", "Collects data that helps develop QuestTogether Apart into its own file, "
+      L:Check("Collect debug data", "Collects data that helps develop QuestTogetherApart into its own file, "
         .. "QuestTogetherApart_Debug.lua in your SavedVariables (written on /reload or logout). It includes your "
         .. "and your friends' character names; it stays on your computer. Off: nothing is loaded from the next "
         .. "/reload.", function() return A.db.debug end, function(v) A:SetDebug(v) end)
@@ -81,7 +97,7 @@ local pages = {
     title = "Friends",
     build = function(L)
       L:Text("Paired friends keep a copy of each other's quests (all your characters but the private ones), also "
-        .. "while one of you is offline. Both need QuestTogether Apart. Your other computers pair by themselves "
+        .. "while one of you is offline. Both need QuestTogetherApart. Your other computers pair by themselves "
         .. "with your Battle.net friends.")
       L:Entry("Pair with", "Send request", function(text)
         A:RequestFriend(text ~= "" and text or nil)
@@ -97,7 +113,11 @@ local pages = {
           items[#items + 1] = { text = string.format("%s  |cff999999%s%s|r\n|cffaaaaaa%s|r", tostring(person.name),
             Status(person), person.version and (", " .. person.version) or "",
             #names > 0 and table.concat(names, ", ") or "no characters synced yet"),
-            buttons = { { label = "Remove", onClick = function() A:RemoveFriend(id) end } } }
+            buttons = { { label = "Remove", onClick = function()
+              Confirm("Stop syncing with " .. tostring(person.name) .. "?\n\nTheir saved quest progress is deleted "
+                .. "from this computer, and their pings are answered with \"not paired\" until one of you pairs again.",
+                function() A:RemoveFriend(id) end)
+            end } } }
         end
         table.sort(items, function(a, b) return a.text < b.text end)
         if #items == 0 then items[1] = { text = "|cff999999None yet.|r" } end
@@ -125,11 +145,55 @@ local pages = {
           local buttons = { { label = private and "Track" or "Make private",
             onClick = function() A:SetPrivate(name, not private) end } }
           if s and name ~= U.MyName() then
-            buttons[2] = { label = "Delete", onClick = function() A:DeleteCharacter(name) end }
+            buttons[2] = { label = "Delete", onClick = function()
+              Confirm("Delete the saved quest data of " .. name .. "?\n\nIt's saved again the next time you log in "
+                .. "on " .. name .. " (unless it's private).", function() A:DeleteCharacter(name) end)
+            end }
           end
           items[#items + 1] = { text = text, buttons = buttons }
         end
         return items
+      end)
+    end,
+  },
+  {
+    title = "Catch up",
+    build = function(L)
+      local s = function() return A.db.catchup end
+      L:Text("What the party quest log's Catch up view leaves out of \"Done by ..., not by you\".")
+      L:Heading("Levels")
+      L:Slider("Levels below target", 0, 60, 1, function() return s().belowTarget end,
+        function(v) s().belowTarget = v; A:RenderPartyLog() end)
+      L:Text("Hides completed quests more than this many levels below the character you're catching up to.")
+      L:Slider("Lowest level", 1, 60, 1, function() return s().minLevel end,
+        function(v) s().minLevel = v; A:RenderPartyLog() end)
+      L:Text("Hides completed quests below this level. The higher of the two limits applies.")
+      L:Heading("Quest types")
+      L:Text("", function()
+        return A:QuestieDB() and "|cff66dd66QuestieDB found|r: class, profession and race quests are recognised."
+          or "|cffff9966QuestieDB not found|r (it comes with Questie): class, profession and race quests can't be "
+          .. "recognised, and copies of a quest aren't merged. Right-click a quest in the Catch up view to hide it."
+      end)
+      L:Check("Hide profession quests", "Quests that need a profession (and Forever's Camping quests). Needs "
+        .. "QuestieDB.", function() return s().hideProfession end, function(v) s().hideProfession = v; A:RenderPartyLog() end)
+      L:Check("Hide other classes' quests", "Class quests for a class other than the catching-up character's. "
+        .. "Needs QuestieDB.", function() return s().hideOtherClass end, function(v) s().hideOtherClass = v; A:RenderPartyLog() end)
+      L:Check("Hide other races' quests", "Quests your race can't take (when you're the one catching up). Needs "
+        .. "QuestieDB.", function() return s().hideOtherRace end, function(v) s().hideOtherRace = v; A:RenderPartyLog() end)
+      L:Check("Hide quests without a name", "Quests the game gives no name for (hidden or retired quests).",
+        function() return s().hideUnnamed end, function(v) s().hideUnnamed = v; A:RenderPartyLog() end)
+      L:Check("Show filtered quests anyway", "Lists them, each with the reason it would be hidden.",
+        function() return s().showHidden end, function(v) s().showHidden = v; A:RenderPartyLog() end)
+      L:Heading("Hidden by you")
+      L:Text("", function()
+        return string.format("%d quests and %d quest names hidden (right-click a quest in the Catch up view).",
+          A.U.Count(A.db.hiddenQuests), A.U.Count(A.db.hiddenNames))
+      end)
+      L:Button("Show them all again", "Forgets every quest and name you hid.", function()
+        Confirm("Show every quest you hid in the Catch up view again?", function()
+          A.db.hiddenQuests, A.db.hiddenNames = {}, {}
+          A:RenderPartyLog()
+        end)
       end)
     end,
   },
@@ -151,7 +215,7 @@ local pages = {
 
 function A:SetupOptions()
   self.ui = self.PsiUI.New({
-    name = "QuestTogetherApart", title = "QuestTogether Apart", subtitle = "Quest progress with your friends",
+    name = "QuestTogetherApart", title = "QuestTogetherApart", subtitle = "Quest progress with your friends",
     version = self.version, settings = function() return A.db.ui end, pages = pages,
     onError = function(err) A:Debug("error", { where = "options", message = tostring(err) }) end,
   })

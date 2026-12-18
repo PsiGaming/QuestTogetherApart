@@ -1,9 +1,10 @@
 ## Interface: 16001
-## Title: QuestTogether Apart
+## Title: QuestTogetherApart
 ## Notes: Quest progress with your friends: party quest log, catch-up, offline progress and alts. Test build.
 ## Author: Psipherious
-## Version: 0.1-test.01
+## Version: 0.1-test.01a
 ## Category: Quests
+## OptionalDeps: QuestieDB
 ## SavedVariables: QuestTogetherApartDB
 ## IconTexture: Interface\AddOns\QuestTogetherApart\Media\MinimapButton
 ## X-License: MIT
@@ -14,6 +15,7 @@ Libs\PsiUI\PsiUI.lua
 Import.lua
 Conflict.lua
 QuestLog.lua
+QuestieDB.lua
 Sync.lua
 PartyLog.lua
 Options.lua

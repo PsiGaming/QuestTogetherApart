@@ -1,4 +1,4 @@
--- QuestTogether Apart: small helpers shared by the other files (text escaping, splitting, hashing, quest ID lists,
+-- QuestTogetherApart: small helpers shared by the other files (text escaping, splitting, hashing, quest ID lists,
 -- character names, safe calls).
 
 local _, A = ...

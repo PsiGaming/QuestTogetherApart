@@ -1,20 +1,29 @@
 # Changelog
 
+## 0.1-test.01a
+
+- **Catch up filters** (new Catch up page in the options): hides completed quests more than 15 levels below the character you're catching up to and below level 10 (both adjustable; the higher limit applies), profession quests (Forever's Camping quests too), other classes' and other races' quests, and quests the game has no name for. Copies of a quest (same name and same objectives) count once, with "x2" etc.; quest chains whose parts share a name stay apart. Class, profession, race and copies need QuestieDB (comes with Questie); without it, right-click a quest to hide it, or every quest of that name. "Show filtered quests anyway" lists them with the reason. The footer says what was filtered out.
+- **QuestieDB** is used when installed (optional; nothing needs it).
+- **Minimap button**: a new icon in the style of QuestTogether's: the bronze edge follows the two scrolls, no round button frame. With a square minimap (e.g. Leatrix Plus' "Square minimap") it now floats past the minimap's bottom left corner, clear of other buttons, as QuestTogether's does: it used to read the minimap's shape too early and stayed on the ring.
+- **Confirmations** before deleting a character's saved data and removing a friend.
+- The name is written **QuestTogetherApart** everywhere.
+- Debug data: whether the game gives objectives for quests not in the log.
+
 ## 0.1-test.01
 
 The first real build: friend sync, the party quest log and options.
 
 - **Party Quest Log** (`/qta`, the minimap button): you, your party and the friends' characters you choose. **Quests**: every quest in anyone's log by zone, with each person's state (done, ready, progress, not done). **Catch up**: what a friend has in their log that you don't, and what they've completed that you haven't, lowest level first, with quest names fetched from the game. Drawn once per update, never piece by piece.
 - **Friend sync**: pair once (`/qta pair`, or the Friends page); all your characters are shared (the one you're on first, then the highest levels), only what changed is sent. **Private characters** aren't saved or shared, and friends delete their copy. One identity per Battle.net account: your other computers pair by themselves with your Battle.net friends; a friend not paired on the computer you're on is told so, never ignored.
-- **Party**: party members with QuestTogether Apart share their current quests while grouped; QuestTogether users are recognised (nothing is sent to them); the earlier QuestTogether Apart is recognised as an old version.
+- **Party**: party members with QuestTogetherApart share their current quests while grouped; QuestTogether users are recognised (nothing is sent to them); the earlier QuestTogetherApart is recognised as an old version.
 - **Options** (`/qta options`, right-click the minimap button, Options > AddOns): minimap button, QuestTogether recognition, debug data, paired friends, your characters (private, delete), theme (Apart, Dark, Light), accent colour (Forever blue, gold, class colour), opacity and scale.
 - **Minimap button**: our own scroll icon, tinted with the accent colour, dragged around the minimap.
 - Debug data: full QuestTogether messages per type, the character friends list, sync and snapshot logs.
 
 ## 0.1-test.00
 
-First build of the new QuestTogether Apart, written from scratch (not a fork of QuestTogether).
+First build of the new QuestTogetherApart, written from scratch (not a fork of QuestTogether).
 
 - Collects debug data only (`/qta debug on`), into its own file: what the game tells addons about your friends lists, quest titles and levels, completed quests, party members' quests, and QuestTogether's messages in your party. The party quest log, friend sync and options come in the next builds.
-- Replaces the earlier QuestTogether Apart (the QuestTogether fork, `10.5.x-apart.n`): its sync data (paired friends and their saved progress, your characters, whether debug data was on) is carried over once; all of its other settings are dropped.
-- With QuestTogether installed, QuestTogether Apart stays off and offers to disable QuestTogether for the character and reload.
+- Replaces the earlier QuestTogetherApart (the QuestTogether fork, `10.5.x-apart.n`): its sync data (paired friends and their saved progress, your characters, whether debug data was on) is carried over once; all of its other settings are dropped.
+- With QuestTogether installed, QuestTogetherApart stays off and offers to disable QuestTogether for the character and reload.
