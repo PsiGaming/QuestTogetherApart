@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1-test.01c
+
+- **A friend paired twice shows once**: someone paired again (e.g. from their second computer) before your client knew their new account ID ended up as two entries; when their client tells yours that the old ID is theirs too, the two are merged into one (their characters from both, the newest data kept).
+
 ## 0.1-test.01b
 
 - **Smarter Catch up** (with QuestieDB, which comes with Questie): instead of one long list, what a friend has done that you haven't comes in three sections: **Ready for you to pick up** (your level is high enough and you've done what it needs first, with where it starts: zone and quest giver), **Needs another quest first** (naming the quest), and **Later: above your level** (folded). **Quest chains** show as one entry ("chain of 4: Friend 4/4, you 0/4"); unfold it for the parts in order, the next one marked. Quests you can no longer take are left out: the other side of a choice you made, and lead-ins to a quest you've done. Ready and Needs are **grouped by the zone where each quest starts** (each zone folds; the zone you're in first, marked "you're here"). Hover a quest for its level, where it starts, what it needs and what it leads to. Without QuestieDB, Catch up stays one list by level.

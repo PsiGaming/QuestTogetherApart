@@ -137,21 +137,43 @@ end)
 -- People
 ---------------------------------------------------------------------------
 
+-- Moves the record kept under an old ID (`from`) into `into`: characters (the newer snapshot wins), known
+-- characters, aliases; the old ID becomes an alias. Happens when someone was paired again under a new ID before
+-- their client told us that the old ID is theirs too.
+local function Merge(into, from, fromID)
+  into.aliases = into.aliases or {}
+  into.aliases[fromID] = true
+  for id in pairs(from.aliases or {}) do into.aliases[id] = true end
+  for name in pairs(from.known or {}) do into.known[name] = true end
+  for name, c in pairs(from.characters or {}) do
+    local mine = into.characters[name]
+    if not mine or (c.syncedAt or 0) > (mine.syncedAt or 0) then into.characters[name] = c end
+  end
+  for name, at in pairs(from.seen or {}) do into.seen[name] = math.max(into.seen[name] or 0, at) end
+  into.addedAt = math.min(into.addedAt or time(), from.addedAt or time())
+end
+
 -- The paired person this message is from: by account ID, or one of the aliases they send (their earlier IDs). A
--- person found under an old ID is moved to the new one.
+-- person found under an old ID is moved to the new one; a second record under an old ID is merged into it.
 local function PersonFor(accountID, aliases)
   local people = A.db.people
-  if people[accountID] then return people[accountID] end
-  local found
+  local person = people[accountID]
   for _, alias in ipairs(U.Split(aliases or "", ",")) do
-    if people[alias] then found = alias; break end
+    local old = alias ~= "" and alias ~= accountID and people[alias]
+    if old then
+      people[alias] = nil
+      if person then
+        Merge(person, old, alias)
+        A:Debug("sync", { dir = "merged", from = alias, into = accountID })
+      else
+        person = old
+        person.aliases = person.aliases or {}
+        person.aliases[alias] = true
+        people[accountID] = person
+      end
+      A:FriendsChanged()
+    end
   end
-  if not found then return nil end
-  local person = people[found]
-  people[found] = nil
-  person.aliases = person.aliases or {}
-  person.aliases[found] = true
-  people[accountID] = person
   return person
 end
 
