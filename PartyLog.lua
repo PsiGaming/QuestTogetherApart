@@ -49,6 +49,10 @@ local function Members()
         if stored then snapshot, note = stored, "saved " .. U.Ago(stored.syncedAt) end
       end
       if not snapshot then
+        snapshot = A:QuestieSnapshot(name, list[1].snapshot)
+        if snapshot then note = peer and peer.kind == "questtogether" and "QuestTogether" or "Questie" end
+      end
+      if not snapshot then
         note = peer and peer.kind == "questtogether" and "QuestTogether"
           or peer and peer.kind == "fork" and "old version"
           or peer and peer.kind == "newer" and "newer version" or "no addon"
@@ -227,6 +231,9 @@ local function DrawHeader(members)
     local s = m.snapshot
     cell.detail = s and string.format("Level %s. %s quests in the log, %s completed.", tostring(s.level or "?"),
       #(s.quests or {}), s.completedCount and tostring(s.completedCount) or "unknown number of") or m.note
+    if s and s.source == "questie" then
+      cell.detail = cell.detail .. " Quests from Questie: only those with objectives, while in your group."
+    end
     cell:Show()
   end
   for c = #members + 1, #headerCells do headerCells[c]:Hide() end
@@ -275,8 +282,8 @@ local function DrawQuests(members)
   end
   if i == 0 then
     i = 1
-    Line(i, y, "No quests to show. Party members with QuestTogetherApart, and friends' characters you choose under "
-      .. "\"Show\", appear here.", ui:Color("muted"), { 0, 0, 0, 0 })
+    Line(i, y, "No quests to show. Party members with QuestTogetherApart or Questie, and friends' characters you "
+      .. "choose under \"Show\", appear here.", ui:Color("muted"), { 0, 0, 0, 0 })
     y = y - ROW
   end
   return i, y

@@ -86,6 +86,12 @@ local pages = {
       L:Check("Recognise QuestTogether users", "Shows party members who run QuestTogether as such in the party "
         .. "quest log. Nothing is sent to them. Showing their quests comes in a later version.",
         function() return A.db.qtCompat end, function(v) A.db.qtCompat = v end)
+      L:Heading("Questie")
+      L:Check("Show Questie users' quests", "Shows the quests of party members who run Questie (without "
+        .. "QuestTogetherApart) in the party quest log, from what their Questie tells the party: only quests with "
+        .. "objectives, and no completed quests. Nothing is saved. Without Questie installed here, QuestTogetherApart "
+        .. "asks for their quest logs when you join a group or log in, as Questie does.",
+        function() return A.db.questieCompat end, function(v) A.db.questieCompat = v; A:FriendDataChanged() end)
       L:Heading("Debug data")
       L:Check("Collect debug data", "Collects data that helps develop QuestTogetherApart into its own file, "
         .. "QuestTogetherApart_Debug.lua in your SavedVariables (written on /reload or logout). It includes your "

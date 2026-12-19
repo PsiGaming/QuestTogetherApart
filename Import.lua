@@ -6,9 +6,9 @@
 --
 -- Layout (schema 1):
 --   schema, installID (this installation), accountID (sync identity, Sync.lua), aliases (earlier IDs of ours),
---   debug, qtCompat, minimap { angle, hide }, ui { theme, accent, opacity, scale }, quests[id] = { t, l } (titles
---   and levels seen), catchup { the catch-up view's filters }, hiddenQuests[id], hiddenNames[title], removed[id],
---   collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
+--   debug, qtCompat, questieCompat, minimap { angle, hide }, ui { theme, accent, opacity, scale }, quests[id] =
+--   { t, l } (titles and levels seen), catchup { the catch-up view's filters }, hiddenQuests[id],
+--   hiddenNames[title], removed[id], collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
 --   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
 --   mine[name]   your own characters' snapshots
 --   characters[name]  your characters' class and level
@@ -24,7 +24,7 @@ local _, A = ...
 local function Fresh()
   return {
     schema = A.SCHEMA, installID = A.RandomID(), accountID = A.RandomID(), debug = false, qtCompat = true,
-    people = {}, mine = {}, characters = {}, private = {}, loaded = {}, aliases = {}, quests = {},
+    questieCompat = true, people = {}, mine = {}, characters = {}, private = {}, loaded = {}, aliases = {}, quests = {},
     minimap = { angle = 225, hide = false },
     ui = { theme = "apart", accent = "forever", opacity = 0.92, scale = 1 },
     catchup = { belowTarget = 15, minLevel = 10, hideProfession = true, hideOtherClass = true, hideOtherRace = true,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1-test.02
+
+- **Questie users in the party**: party members who run Questie (without QuestTogetherApart) now show their quests in the party quest log, from what their Questie tells the party, with "Questie" under their name instead of "no addon". Their progress (e.g. "3/10") updates as they go; objective names come from your own log when you have the quest too, otherwise from QuestieDB. Questie only shares quests that have objectives and no completed quests, so quests outside their log show "?". Nothing is saved; their quests go when they leave the group. With Questie installed on your side, your Questie asks for their quest logs and QuestTogetherApart only listens; without it, QuestTogetherApart asks when you join a group or log in, as Questie does. Option: "Show Questie users' quests" (General page, on by default).
+
 ## 0.1-test.01c
 
 - **A friend paired twice shows once**: someone paired again (e.g. from their second computer) before your client knew their new account ID ended up as two entries; when their client tells yours that the old ID is theirs too, the two are merged into one (their characters from both, the newest data kept).
