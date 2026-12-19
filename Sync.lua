@@ -35,6 +35,7 @@ local SALT = "QuestTogetherApart:account:"
 
 A.peers = {}   -- sender -> { kind = "qta" | "fork" | "questtogether" | "newer", version, at }
 A.party = {}   -- party member -> their current character's snapshot (memory only)
+A.partyOps = {} -- op -> function(sender, fields): party messages handled by other files
 
 ---------------------------------------------------------------------------
 -- Identity
@@ -391,6 +392,11 @@ end
 local answered = {} -- party members whose HI we answered with our PARTY: their PARTY needs no answer
 Handle = function(sender, channel, f)
   local op, accountID = f[2], f[3]
+  -- Party messages of other files (Focus.lua): A.partyOps[op](sender, fields), group members only.
+  if A.partyOps[op] then
+    if channel == "PARTY" or channel == "RAID" then A.partyOps[op](sender, f) end
+    return
+  end
   if op == "HI" then
     Peer(sender, f[4])
     answered[sender] = true
@@ -626,6 +632,12 @@ local function GroupHasPeer()
   return false
 end
 
+-- A party message of another file (wire, op, accountID, fields), to group members who run QuestTogetherApart
+-- only (nothing when none does).
+function A:SendGroup(op, ...)
+  if IsInGroup() and GroupHasPeer() then Send(nil, IsInRaid() and "RAID" or "PARTY", op, A.db.accountID, ...) end
+end
+
 local partyTimer, partyFull, lastCompleted
 function A:SendParty(delay, full)
   if not IsInGroup() then return end
@@ -639,10 +651,13 @@ function A:SendParty(delay, full)
     local s = name and (private and A:ReadSnapshot() or A.db.mine[name])
     if not s then return end
     local fields = A:SnapshotFields(s)
-    if not partyFull and s.completed and s.completed == lastCompleted then fields[5] = "=" end
+    local full = partyFull
+    if not full and s.completed and s.completed == lastCompleted then fields[5] = "=" end
     lastCompleted, partyFull = s.completed, nil
     Send(nil, IsInRaid() and "RAID" or "PARTY", "PARTY", A.db.accountID, A.version, private and "1" or "",
       unpack(fields))
+    -- A full PARTY answers someone new: what other files share goes along (Focus.lua).
+    if full and A.OnFullPartySent then A:OnFullPartySent() end
   end)
 end
 

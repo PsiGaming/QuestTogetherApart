@@ -159,14 +159,7 @@ local function Member(name)
   return m
 end
 
--- The unit of a group member, by name (as U.Name gives it), or nil.
-local function UnitOf(name)
-  local raid = IsInRaid()
-  for i = 1, GetNumGroupMembers() or 0 do
-    local unit = (raid and "raid" or "party") .. i
-    if U.Name(GetUnitName(unit, true)) == name then return unit end
-  end
-end
+local UnitOf = U.GroupUnit
 
 -- The flat list of a full quest log block: entry count, then per quest its ID, objective count and per objective
 -- ID, type byte, current, required. Questie counts quests it then leaves out, so the list can end early.

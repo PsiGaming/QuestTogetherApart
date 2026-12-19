@@ -18,6 +18,8 @@ Quest progress with your friends in World of Warcraft: Forever: see where a frie
   3. **Questie**: their quests and progress, read from what their Questie tells the party (only quests with objectives, no completed quests). With Questie installed on your side, your Questie does the asking and QuestTogetherApart only listens; without it, QuestTogetherApart asks for their quest logs the way Questie does.
 
   Hover a party member's name to see which of the three they run. Party traffic only goes to party members who run QuestTogetherApart.
+- **Party quest focus**: the quest each party member has focused (the one they track with the focus button) shows as a dot in their class colour beside the quest on Questie's tracker, and in the party quest log. Between QuestTogetherApart users.
+- **Automation** (all off by default): let the party leader set your focused quest. Coming soon: auto-accepting shared quests, sharing the quests you pick up, and announcing quest progress in party chat or a channel of your choice.
 - **Kept characters**: for friends who don't run QuestTogetherApart, keep a character's quests (right-click their name in the party quest log, or the Friends page): what their Questie shares while you're grouped is saved, so you can still look at it after they leave.
 - **Options** (`/qta options`, right-click the minimap button, or Options > AddOns): minimap button, QuestTogether recognition, Questie users' quests, kept characters, theme (Apart, Dark, Light), accent colour (Forever blue, gold, class colour), window opacity and scale.
 

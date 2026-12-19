@@ -83,6 +83,15 @@ function U.MyName()
   return U.Name(GetUnitName("player", true))
 end
 
+-- The unit of a group member, by name (as U.Name gives it), or nil.
+function U.GroupUnit(name)
+  local raid = IsInRaid()
+  for i = 1, GetNumGroupMembers() or 0 do
+    local unit = (raid and "raid" or "party") .. i
+    if U.Name(GetUnitName(unit, true)) == name then return unit end
+  end
+end
+
 function U.Count(t)
   local n = 0
   for _ in pairs(t or {}) do n = n + 1 end

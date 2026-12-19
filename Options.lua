@@ -86,6 +86,11 @@ local pages = {
       L:Check("Recognise QuestTogether users", "Shows party members who run QuestTogether as such in the party "
         .. "quest log. Nothing is sent to them. Showing their quests comes in a later version.",
         function() return A.db.qtCompat end, function(v) A.db.qtCompat = v end)
+      L:Heading("Quest focus")
+      L:Check("Show party members' focus on Questie's tracker", "A dot in their class colour beside the quest each "
+        .. "party member with QuestTogetherApart has focused (the quest they track with the focus button). The "
+        .. "party quest log shows it too.",
+        function() return A.db.trackerFocus end, function(v) A.db.trackerFocus = v; A:RedrawFocusSoon() end)
       L:Heading("Questie")
       L:Check("Show Questie users' quests", "Shows the quests of party members who run Questie (without "
         .. "QuestTogetherApart) in the party quest log, from what their Questie tells the party: only quests with "
@@ -226,6 +231,20 @@ local pages = {
           A:RenderPartyLog()
         end)
       end)
+    end,
+  },
+  {
+    title = "Automation",
+    build = function(L)
+      L:Text("Things QuestTogetherApart can do for you. All off unless you turn them on.")
+      L:Heading("Quest focus")
+      L:Check("Let the party leader set my focused quest", "When the party leader (with QuestTogetherApart) "
+        .. "focuses a quest you have too, your focus follows. A quest you focus yourself afterwards stays until "
+        .. "the leader picks another one.",
+        function() return A.db.automation.leaderFocus end, function(v) A.db.automation.leaderFocus = v end)
+      L:Heading("Coming soon")
+      L:Text("Auto-accept quests shared with you; share the quests you pick up with your party; announce quest "
+        .. "progress, pickups and completions in party chat or a channel of your choice.")
     end,
   },
   {

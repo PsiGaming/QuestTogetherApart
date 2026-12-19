@@ -148,8 +148,17 @@ local function QuestLabel(id, title, level)
     or ("Quest " .. id))
 end
 
--- One person's state for a quest: text, status key, tooltip line.
+-- One person's state for a quest: text, status key, tooltip line. Their focused quest gets a dot (Focus.lua).
+local FOCUS_DOT = "|TInterface\\AddOns\\QuestTogetherApart\\Media\\FocusDot:9:9|t "
+local BaseState
 local function State(m, id)
+  local text, status, detail = BaseState(m, id)
+  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == id then
+    return FOCUS_DOT .. text, status, (detail and detail ~= "" and (detail .. "\n") or "") .. "focused"
+  end
+  return text, status, detail
+end
+BaseState = function(m, id)
   if not m.snapshot then return "", "unknown" end
   local q = m.log and m.log[id]
   if q then

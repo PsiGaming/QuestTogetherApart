@@ -32,13 +32,15 @@ end
 local eventFrame = CreateFrame("Frame")
 local handlers = {}
 
--- A:On(event, fn): fn(event, ...) runs on every `event`. Several handlers per event are fine.
+-- A:On(event, fn): fn(event, ...) runs on every `event`. Several handlers per event are fine. Returns false when
+-- this game build doesn't know the event (registering it would be an error).
 function A:On(event, fn)
   if not handlers[event] then
+    if not pcall(eventFrame.RegisterEvent, eventFrame, event) then return false end
     handlers[event] = {}
-    eventFrame:RegisterEvent(event)
   end
   table.insert(handlers[event], fn)
+  return true
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)
