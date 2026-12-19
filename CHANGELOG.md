@@ -2,7 +2,7 @@
 
 ## 0.1-test.03c
 
-- **QuestTogether users are named as such**: a party member we recognise as a QuestTogether user now has "QuestTogether" under their name (it said "Questie" when their quests came from Questie). Their quests still come from Questie for now; the tooltip says so.
+- A party member's name says where their quests come from (e.g. "Questie"). Hovering it now says outright whether their **QuestTogether** was detected ("QuestTogether: detected (version), last heard …" or "not detected"), besides the addons they run; for a QuestTogether user whose quests come from Questie it says QuestTogether's quests aren't read yet.
 - Debug data, to find out why QuestTogether users in the party aren't recognised: whether the addon-message prefixes QuestTogetherApart listens on are registered on your client, and a count of every addon message your party members send that reaches you, per addon and sender.
 
 ## 0.1-test.03a

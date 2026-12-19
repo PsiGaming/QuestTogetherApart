@@ -51,11 +51,10 @@ local function Members()
         if stored then snapshot, note = stored, "saved " .. U.Ago(stored.syncedAt) end
       end
       if not snapshot then
-        -- The note names their best addon (QuestTogether before Questie), even while the quests come from
-        -- Questie (QuestTogether's aren't read yet; the column's tooltip says where they come from).
+        -- The note names where the quests shown come from (a QuestTogether user whose quests come from Questie is
+        -- labelled Questie); the addons they run are in the column's tooltip.
         snapshot = A:QuestieSnapshot(name, list[1].snapshot)
-        local best = peer and peer.kind == "questtogether" and "QuestTogether" or "Questie"
-        if snapshot then note = snapshot.savedAt and (best .. ", " .. U.Ago(snapshot.savedAt)) or best end
+        if snapshot then note = snapshot.savedAt and ("Questie, " .. U.Ago(snapshot.savedAt)) or "Questie" end
       end
       if not snapshot then
         note = peer and peer.kind == "questtogether" and "QuestTogether"
@@ -271,6 +270,14 @@ local function DrawHeader(members)
     end
     local addons = m.kind ~= "me" and A:AddonsText(m.name)
     if addons then cell.detail = (cell.detail or "") .. "\nRuns: " .. addons .. "." end
+    -- Without QuestTogetherApart: say outright whether their QuestTogether was detected, and when we last heard it
+    -- (their profile: this session, or saved for kept characters).
+    if (m.kind == "party" or m.kind == "kept") and not A:RunsQTA(m.name) then
+      local p = A:Profile(m.name)
+      local qt = p and p.qt
+      cell.detail = (cell.detail or "") .. "\nQuestTogether: " .. (qt and ("detected" .. (qt.version
+        and (" (" .. qt.version .. ")") or "") .. ", last heard " .. U.Ago(qt.at)) or "not detected") .. "."
+    end
     if m.kind == "party" and not A:RunsQTA(m.name) then
       cell.detail = (cell.detail or "") .. "\nRight-click: " .. (A.db.kept[m.name] and "stop keeping their quests."
         or "keep their quests when they leave.")
