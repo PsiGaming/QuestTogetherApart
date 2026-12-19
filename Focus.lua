@@ -189,17 +189,23 @@ A.partyOps.FOCUS = function(sender, f)
   changeTimer = C_Timer.NewTimer(1, function() changeTimer = nil; Changed() end)
 end
 
-local function MineChanged()
+-- `by`: what noticed the change ("event", "check", or "check, missed by the event"), for the debug data.
+local function MineChanged(by)
+  A:Debug("focus", { mine = MyFocus() or 0, by = by })
   A:SendFocus()
   Changed()
 end
 
 A:On("PLAYER_LOGIN", function()
-  -- The game's event when there is one; else a look every 2 seconds while in a group (a number compare).
-  local event = A:On("SUPER_TRACKING_CHANGED", MineChanged)
-  if not event then
+  -- The game's event when there is one; else a look every 2 seconds while in a group (a number compare, nothing
+  -- sent unless it changed). With debug data on, the look also runs beside the event, to record any change the
+  -- event misses (whether Forever's event is enough on its own).
+  lastSent = MyFocus() or 0
+  local event = A:On("SUPER_TRACKING_CHANGED", function() MineChanged("event") end)
+  if not event or A.db.debug then
     C_Timer.NewTicker(2, function()
-      if IsInGroup() and (MyFocus() or 0) ~= lastSent then MineChanged() end
+      if not event and not IsInGroup() then return end
+      if (MyFocus() or 0) ~= lastSent then MineChanged(event and "check, missed by the event" or "check") end
     end)
   end
   A:Debug("focus", { superTrackingEvent = event, superTracking = C_SuperTrack ~= nil })
