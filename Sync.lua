@@ -12,8 +12,9 @@
 --                manifest (character`level`hash, ~), private characters (~): friends forget their data
 --   PULL         accountID, character names (~), in the order wanted
 --   DATA         accountID, character, snapshot (QuestLog.lua)
---   PARTY        accountID, version, snapshot of the current character (to the party, kept only in memory unless
---                the sender is paired)
+--   HI           accountID, version (to the party on joining a group or logging in; see "The party")
+--   PARTY        accountID, version, private, snapshot of the current character (to the party, kept only in
+--                memory unless the sender is paired); a completed list of "=" means unchanged
 --   REQ / ACC    accountID, installID, version, aliases, characters (name`class`level, ~); DEC  accountID
 --   NOTPAIRED    accountID: "you aren't paired with me on the computer I'm on now"
 -- Pairing on a second computer of ours: a PING from a Battle.net friend who has us paired (the account ID they send
@@ -69,6 +70,7 @@ end
 ---------------------------------------------------------------------------
 
 local queue, ticker, counter = {}, nil, math.random(0, 4095)
+local whispered = {} -- character -> when we last whispered them (NotFoundFilter)
 
 local function Pump()
   local item = table.remove(queue, 1)
@@ -76,6 +78,7 @@ local function Pump()
     if ticker then ticker:Cancel(); ticker = nil end
     return
   end
+  if item.channel == "WHISPER" then whispered[U.Name(item.target) or ""] = time() end
   local result = U.Try(C_ChatInfo.SendAddonMessage, PREFIX, item.text, item.channel, item.target)
   if item.first then
     A:Debug("sync", { dir = "sent", op = item.op, peer = item.target or item.channel, pieces = item.total,
@@ -127,6 +130,7 @@ A:On("CHAT_MSG_ADDON", function(_, prefix, message, channel, sender)
     local kind = tonumber(fields[1]) and "newer" or "fork"
     A.peers[sender] = { kind = kind, version = kind == "fork" and "earlier QuestTogetherApart" or ("wire " .. fields[1]),
       at = time() }
+    A:SeeAddon(sender, "qta", kind == "fork" and "earlier fork" or "newer")
     A:PeersChanged()
     return
   end
@@ -380,14 +384,31 @@ end
 
 local function Peer(sender, version)
   A.peers[sender] = { kind = "qta", version = version, at = time() }
+  A:SeeAddon(sender, "qta", version)
   A:PeersChanged()
 end
 
+local answered = {} -- party members whose HI we answered with our PARTY: their PARTY needs no answer
 Handle = function(sender, channel, f)
   local op, accountID = f[2], f[3]
+  if op == "HI" then
+    Peer(sender, f[4])
+    answered[sender] = true
+    A:SendParty(2, true)
+    return
+  end
   if op == "PARTY" then
     Peer(sender, f[4])
+    if not A.party[sender] and not answered[sender] then A:SendParty(2, true) end
+    answered[sender] = nil
+    local unchanged = f[10] == "="
+    if unchanged then f[10] = "" end
     local snapshot = A:SnapshotFromFields(f, 6)
+    if unchanged then
+      -- "=": the completed list they sent before.
+      local before = A.party[sender] or (PersonFor(accountID) or { characters = {} }).characters[sender]
+      snapshot.completed = before and before.completed
+    end
     A.party[sender] = snapshot
     for _, q in ipairs(snapshot.quests) do A:RememberQuest(q.id, q.title, q.level) end
     -- A private character's data is for the party view only, never stored.
@@ -487,8 +508,12 @@ local function OnlineNames()
       end
     end
   end
+  -- Group members only while connected (an offline one is still listed in the group).
   local raid = IsInRaid()
-  for i = 1, GetNumGroupMembers() or 0 do Add(GetUnitName((raid and "raid" or "party") .. i, true)) end
+  for i = 1, GetNumGroupMembers() or 0 do
+    local unit = (raid and "raid" or "party") .. i
+    if UnitIsConnected(unit) then Add(GetUnitName(unit, true)) end
+  end
   if IsInGuild() then
     for i = 1, math.min(GetNumGuildMembers() or 0, 1000) do
       local name, _, _, _, _, _, _, _, isOnline = GetGuildRosterInfo(i)
@@ -502,14 +527,13 @@ local function OnlineNames()
   return online
 end
 
--- Pinging characters that may be offline makes the game print "No player named ... is currently playing"; those
--- lines are hidden for 15 seconds after a guess.
-local guessed = {}
+-- Whispering a character who is offline makes the game print "No player named ... is currently playing"; that
+-- line is hidden for 15 seconds after each of our whispers to them (guesses, or someone who just logged off).
 local function NotFoundFilter(_, _, message)
   if type(message) ~= "string" or type(ERR_CHAT_PLAYER_NOT_FOUND_S) ~= "string" then return false end
   local pattern = "^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("%%%%s", "(.+)") .. "$"
   local name = U.Name(message:match(pattern))
-  return name ~= nil and guessed[name] ~= nil and time() - guessed[name] < 15
+  return name ~= nil and whispered[name] ~= nil and time() - whispered[name] < 15
 end
 
 function A:SyncRound(force)
@@ -528,10 +552,7 @@ function A:SyncRound(force)
       local names = {}
       for name in pairs(person.known) do names[#names + 1] = name end
       table.sort(names, function(a, b) return (person.seen[a] or 0) > (person.seen[b] or 0) end)
-      for i = 1, math.min(3, #names) do
-        guessed[names[i]] = now
-        Ping(person, names[i], "PING", id)
-      end
+      for i = 1, math.min(3, #names) do Ping(person, names[i], "PING", id) end
     end
   end
 end
@@ -589,9 +610,27 @@ end
 -- The party
 ---------------------------------------------------------------------------
 
-local partyTimer
-function A:SendParty(delay)
+-- Party traffic only reaches party members who run QuestTogetherApart:
+--   HI     when we join a group or log in / reload in one (a few bytes): QuestTogetherApart users answer with
+--          their PARTY, and we send ours when theirs arrives
+--   PARTY  our snapshot: in answer to a HI or to a new party member's PARTY ("full", completed list included),
+--          and on our own quest changes only while a party member runs QuestTogetherApart; the completed list
+--          is sent as "=" ("unchanged since my last PARTY") unless it changed
+-- Clients older than 0.1-test.03 ignore HI and keep sending PARTY on every change, which still reaches us.
+local function GroupHasPeer()
+  local raid = IsInRaid()
+  for i = 1, GetNumGroupMembers() or 0 do
+    local peer = A.peers[U.Name(GetUnitName((raid and "raid" or "party") .. i, true)) or ""]
+    if peer and peer.kind == "qta" then return true end
+  end
+  return false
+end
+
+local partyTimer, partyFull, lastCompleted
+function A:SendParty(delay, full)
   if not IsInGroup() then return end
+  if not full and not GroupHasPeer() then return end
+  partyFull = partyFull or full
   if partyTimer then partyTimer:Cancel() end
   partyTimer = C_Timer.NewTimer(delay or 1, function()
     partyTimer = nil
@@ -599,8 +638,11 @@ function A:SendParty(delay)
     local private = name and A.db.private[name]
     local s = name and (private and A:ReadSnapshot() or A.db.mine[name])
     if not s then return end
+    local fields = A:SnapshotFields(s)
+    if not partyFull and s.completed and s.completed == lastCompleted then fields[5] = "=" end
+    lastCompleted, partyFull = s.completed, nil
     Send(nil, IsInRaid() and "RAID" or "PARTY", "PARTY", A.db.accountID, A.version, private and "1" or "",
-      unpack(A:SnapshotFields(s)))
+      unpack(fields))
   end)
 end
 
@@ -620,7 +662,11 @@ A:On("GROUP_ROSTER_UPDATE", function()
     if not present[name] then A.party[name] = nil; changed = true end
   end
   if changed then A:FriendDataChanged() end
-  if size > groupSize then A:SendParty(2) end
+  if groupSize == 0 and size > 0 then
+    C_Timer.After(2, function()
+      if IsInGroup() then Send(nil, IsInRaid() and "RAID" or "PARTY", "HI", A.db.accountID, A.version) end
+    end)
+  end
   groupSize = size
   A:SyncSoon(5)
 end)
@@ -649,21 +695,6 @@ function A:StartSync()
     A:On(event, function() A:SyncSoon(10) end)
   end
 end
-
--- QuestTogether users in the group: recognised by their messages (they send to the party unprompted); nothing is
--- sent to them. Their quest logs come with the compatibility layer later.
-A:On("PLAYER_LOGIN", function()
-  C_ChatInfo.RegisterAddonMessagePrefix("QuestTogether3")
-end)
-A:On("CHAT_MSG_ADDON", function(_, prefix, message, channel, sender)
-  if prefix ~= "QuestTogether3" or not A.db or not A.db.qtCompat then return end
-  sender = U.Name(sender)
-  if not sender or sender == U.MyName() then return end
-  local peer = A.peers[sender]
-  if peer and peer.kind == "questtogether" and time() - peer.at < 60 then return end
-  A.peers[sender] = { kind = "questtogether", version = peer and peer.version, at = time() }
-  A:PeersChanged()
-end)
 
 -- Hooks for the windows (PartyLog.lua, Options.lua) to follow changes; batched there.
 function A:FriendsChanged() if self.OnFriendsChanged then self:OnFriendsChanged() end end

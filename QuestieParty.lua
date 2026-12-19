@@ -147,10 +147,12 @@ end
 -- Their quests
 ---------------------------------------------------------------------------
 
+-- A kept character continues from their saved quests (Players.lua) until a full log replaces them.
 local function Member(name)
   local m = A.questie[name]
   if not m then
-    m = { quests = {} }
+    local kept = A.db.kept[name]
+    m = { quests = kept and kept.quests or {} }
     A.questie[name] = m
   end
   m.at = time()
@@ -220,14 +222,21 @@ local function Handle(packet, channel, sender, bytes)
   end
   local id = packet.msgId
   local m = Member(sender)
+  A:SeeAddon(sender, "questie", type(packet.ver) == "string" and packet.ver or nil)
   local changed = {}
-  if id == LOG and type(packet[1]) == "table" then changed = ReadBlock(m, packet[1])
+  if id == LOG and type(packet[1]) == "table" then
+    -- A full log's blocks come 3 seconds apart; the first block of a new one starts the list afresh (quests
+    -- they finished or dropped while apart go).
+    if not m.logAt or time() - m.logAt > 10 then m.quests = {} end
+    m.logAt = time()
+    changed = ReadBlock(m, packet[1])
   elseif id == UPDATE then changed = ReadUpdate(m, packet.quest)
   elseif id == REMOVE and tonumber(packet.id) then m.quests[packet.id] = nil end
   seen[id] = (seen[id] or 0) + 1
   A:Debug("questie", { sender = sender, channel = channel, msgId = id, version = packet.ver, bytes = bytes,
     quests = #changed, packet = seen[id] <= 5 and packet or nil })
   if #changed > 0 then A:RequestTitles(changed) end
+  A:SaveKept(sender, "questie", m.quests, UnitOf(sender))
   Changed(id == LOG)
 end
 
@@ -296,10 +305,14 @@ local function ObjectiveText(n, o, mine)
   return base
 end
 
--- A party member's quests from Questie as a snapshot (no completed quests), or nil when nothing came from them.
--- `own`: your own snapshot (objective texts and zones of the quests you share).
+-- A character's quests from Questie as a snapshot (no completed quests): a party member's live data, else a kept
+-- character's saved data (with savedAt); nil when there's neither. `own`: your own snapshot (objective texts and
+-- zones of the quests you share).
 function A:QuestieSnapshot(name, own)
-  local m = self.db.questieCompat and self.questie[name]
+  if not self.db.questieCompat then return nil end
+  local m = self.questie[name]
+  local kept = self.db.kept[name]
+  if not m and kept and kept.source == "questie" and kept.quests then m = kept end
   if not m then return nil end
   local mine = {}
   for _, q in ipairs(own and own.quests or {}) do mine[q.id] = q end
@@ -320,6 +333,7 @@ function A:QuestieSnapshot(name, own)
   end
   table.sort(quests, function(a, b) return a.id < b.id end)
   local unit = UnitOf(name)
-  return { class = unit and select(2, UnitClass(unit)), level = unit and UnitLevel(unit), quests = quests,
-    source = "questie" }
+  return { class = unit and select(2, UnitClass(unit)) or (kept and kept.class),
+    level = unit and UnitLevel(unit) or (kept and kept.level), quests = quests, source = "questie",
+    savedAt = m == kept and kept.savedAt or nil }
 end

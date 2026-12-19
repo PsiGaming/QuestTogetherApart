@@ -42,6 +42,8 @@ local function Members()
   for i = 1, GetNumGroupMembers() or 0 do
     local name = U.Name(GetUnitName((raid and "raid" or "party") .. i, true))
     if name and name ~= me then
+      -- The best source first: QuestTogetherApart (live, else a paired friend's saved data), QuestTogether (not
+      -- read yet), Questie (live, else a kept character's saved data).
       local peer = A.peers[name]
       local snapshot, note = A.party[name], nil
       if not snapshot then
@@ -50,7 +52,7 @@ local function Members()
       end
       if not snapshot then
         snapshot = A:QuestieSnapshot(name, list[1].snapshot)
-        if snapshot then note = peer and peer.kind == "questtogether" and "QuestTogether" or "Questie" end
+        if snapshot then note = snapshot.savedAt and ("Questie, " .. U.Ago(snapshot.savedAt)) or "Questie" end
       end
       if not snapshot then
         note = peer and peer.kind == "questtogether" and "QuestTogether"
@@ -68,6 +70,9 @@ local function Members()
     local alt = A.db.mine[name]
     if friend then Add({ name = name, kind = "friend", snapshot = friend, note = "saved " .. U.Ago(friend.syncedAt) })
     elseif alt then Add({ name = name, kind = "alt", snapshot = alt, note = "your alt, " .. U.Ago(alt.syncedAt) })
+    elseif A.db.kept[name] then
+      local kept = A:QuestieSnapshot(name, list[1].snapshot)
+      if kept then Add({ name = name, kind = "kept", snapshot = kept, note = "Questie, " .. U.Ago(kept.savedAt) }) end
     end
   end
   for _, m in ipairs(list) do
@@ -220,6 +225,21 @@ local function DrawHeader(members)
         GameTooltip:Show()
       end)
       cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      -- Right-click: keep (or stop keeping) the quests of someone without QuestTogetherApart.
+      cell:RegisterForClicks("RightButtonUp")
+      cell:SetScript("OnClick", function(self)
+        local m = self.member
+        if not m or m.kind == "me" or m.kind == "alt" or m.kind == "friend" then return end
+        if not A.db.kept[m.name] and A:RunsQTA(m.name) then return end
+        MenuUtil.CreateContextMenu(self, function(_, root)
+          root:CreateTitle(m.name)
+          if A.db.kept[m.name] then
+            root:CreateButton("Stop keeping their quests", function() A:KeepCharacter(m.name, false) end)
+          else
+            root:CreateButton("Keep their quests (QuestTogether / Questie)", function() A:KeepCharacter(m.name, true) end)
+          end
+        end)
+      end)
       headerCells[c] = cell
     end
     cell.name:SetText(Short(m.name))
@@ -232,8 +252,16 @@ local function DrawHeader(members)
     cell.detail = s and string.format("Level %s. %s quests in the log, %s completed.", tostring(s.level or "?"),
       #(s.quests or {}), s.completedCount and tostring(s.completedCount) or "unknown number of") or m.note
     if s and s.source == "questie" then
-      cell.detail = cell.detail .. " Quests from Questie: only those with objectives, while in your group."
+      cell.detail = cell.detail .. " Quests from Questie: only those with objectives"
+        .. (A.db.kept[m.name] and ", saved while you're grouped." or ", while in your group.")
     end
+    local addons = m.kind ~= "me" and A:AddonsText(m.name)
+    if addons then cell.detail = (cell.detail or "") .. "\nRuns: " .. addons .. "." end
+    if m.kind == "party" and not A:RunsQTA(m.name) then
+      cell.detail = (cell.detail or "") .. "\nRight-click: " .. (A.db.kept[m.name] and "stop keeping their quests."
+        or "keep their quests when they leave.")
+    end
+    cell.member = m
     cell:Show()
   end
   for c = #members + 1, #headerCells do headerCells[c]:Hide() end
@@ -641,6 +669,17 @@ local function ShowMenu(root)
     end
   end
   if not any then root:CreateTitle("|cff888888none yet: pair in the options|r") end
+  local kept = {}
+  for name, k in pairs(A.db.kept) do if k.quests then kept[#kept + 1] = name end end
+  if #kept > 0 then
+    table.sort(kept)
+    root:CreateTitle("Kept characters (Questie)")
+    for _, name in ipairs(kept) do
+      root:CreateCheckbox(string.format("%s (%s)", name, tostring(A.db.kept[name].level or "?")),
+        function() return A.db.loaded[name] == true end,
+        function() A.db.loaded[name] = not A.db.loaded[name] or nil; A:RenderPartyLog() end)
+    end
+  end
   root:CreateTitle("Your characters")
   local mine = {}
   for name in pairs(A.db.mine) do if name ~= U.MyName() then mine[#mine + 1] = name end end

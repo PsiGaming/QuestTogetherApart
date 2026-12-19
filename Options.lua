@@ -117,12 +117,37 @@ local pages = {
           for name, c in pairs(person.characters) do names[#names + 1] = name .. " (" .. tostring(c.level or "?") .. ")" end
           table.sort(names)
           items[#items + 1] = { text = string.format("%s  |cff999999%s%s|r\n|cffaaaaaa%s|r", tostring(person.name),
-            Status(person), person.version and (", " .. person.version) or "",
+            Status(person), ", " .. (A:AddonsText(person.current or person.name)
+              or (person.version and ("QuestTogetherApart " .. person.version)) or "addons not seen yet"),
             #names > 0 and table.concat(names, ", ") or "no characters synced yet"),
             buttons = { { label = "Remove", onClick = function()
               Confirm("Stop syncing with " .. tostring(person.name) .. "?\n\nTheir saved quest progress is deleted "
                 .. "from this computer, and their pings are answered with \"not paired\" until one of you pairs again.",
                 function() A:RemoveFriend(id) end)
+            end } } }
+        end
+        table.sort(items, function(a, b) return a.text < b.text end)
+        if #items == 0 then items[1] = { text = "|cff999999None yet.|r" } end
+        return items
+      end, 34)
+      L:Heading("Kept characters (QuestTogether and Questie users)")
+      L:Text("For friends who don't run QuestTogetherApart: while you're grouped with a kept character, what their "
+        .. "Questie shares (their quests and progress, no completed quests) is saved, so you still see it after they "
+        .. "leave (\"Show...\" in the party quest log). One character at a time. QuestTogether's quests aren't read "
+        .. "yet. Also: right-click their column in the party quest log.")
+      L:Entry("Keep", "Add", function(text)
+        A:KeepCharacter(text ~= "" and text or nil, true)
+      end, "A character's full name (\"First Last\"), or leave it empty to use your target.")
+      List(L, 8, function()
+        local items = {}
+        for name, k in pairs(A.db.kept) do
+          local saved = k.quests and string.format("%d quests from %s, saved %s", U.Count(k.quests),
+            k.source == "questie" and "Questie" or tostring(k.source), U.Ago(k.savedAt)) or "nothing saved yet"
+          items[#items + 1] = { text = string.format("%s  |cff999999%s|r\n|cffaaaaaa%s|r", name, saved,
+            A:AddonsText(name) or "addons not seen yet"),
+            buttons = { { label = "Remove", onClick = function()
+              Confirm("Stop keeping " .. name .. "'s quests?\n\nTheir saved quests are deleted from this computer.",
+                function() A:KeepCharacter(name, false) end)
             end } } }
         end
         table.sort(items, function(a, b) return a.text < b.text end)

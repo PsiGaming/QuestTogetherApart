@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1-test.03
+
+- **Fixed: whispers to an offline party member.** A friend who logged off but stayed in your group still counted as online, so QuestTogetherApart kept whispering them and the game printed "No player named ... is currently playing". Offline group members now count as offline, and that line is hidden after any of QuestTogetherApart's whispers.
+- **Much less party traffic.** Your quests only go to the party when someone in it runs QuestTogetherApart; with nobody else running it, joining a group sends one tiny hello and nothing more (before: your whole quest log and completed list on every quest change, about 3.7 KB each time). Quest progress no longer resends your completed quests unless they changed.
+- **QuestTogetherApart, QuestTogether and Questie in priority order**: each party member's column uses the best source they have, QuestTogetherApart first, then QuestTogether (recognised; showing their quests is planned), then Questie. Hover a name to see which of the three they run and which versions (kept for paired friends' and kept characters).
+- **Kept characters**: for friends who don't run QuestTogetherApart, right-click their name in the party quest log (or use the Friends page) to keep their quests: what their Questie shares while you're grouped is saved, so you can still show them (Show...) after they leave. One character at a time; QuestTogetherApart users are paired instead.
+
 ## 0.1-test.02
 
 - **Questie users in the party**: party members who run Questie (without QuestTogetherApart) now show their quests in the party quest log, from what their Questie tells the party, with "Questie" under their name instead of "no addon". Their progress (e.g. "3/10") updates as they go; objective names come from your own log when you have the quest too, otherwise from QuestieDB. Questie only shares quests that have objectives and no completed quests, so quests outside their log show "?". Nothing is saved; their quests go when they leave the group. With Questie installed on your side, your Questie asks for their quest logs and QuestTogetherApart only listens; without it, QuestTogetherApart asks when you join a group or log in, as Questie does. Option: "Show Questie users' quests" (General page, on by default).
