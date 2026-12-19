@@ -1,16 +1,18 @@
 # Changelog
 
+## 0.1-test.03a
+
+- **Party quest focus**: your focused quest (the one you track with the focus button, e.g. on Questie's tracker) is shared with party members who run QuestTogetherApart. Theirs show as a dot in their class colour beside the quest on Questie's tracker (hover it for who), and as a dot in the party quest log. Can be turned off (General page).
+- **New Automation page** in the options, everything off by default: "Let the party leader set my focused quest" (when the leader focuses a quest you have, yours follows; a quest you pick yourself afterwards stays until the leader picks another). More to come: auto-accepting shared quests, sharing the quests you pick up, and quest announcements.
+- **New Debug page** in the options (last, set apart): "Collect debug data" moved there from General, plus a **Clear debug data** button (also `/qta debug clear`) that empties the debug file, even while collecting is off.
+- Debug data: what noticed each change of your focused quest (the game's event or the check), to learn whether the event alone is enough.
+
 ## 0.1-test.03
 
 - **Fixed: whispers to an offline party member.** A friend who logged off but stayed in your group still counted as online, so QuestTogetherApart kept whispering them and the game printed "No player named ... is currently playing". Offline group members now count as offline, and that line is hidden after any of QuestTogetherApart's whispers.
 - **Much less party traffic.** Your quests only go to the party when someone in it runs QuestTogetherApart; with nobody else running it, joining a group sends one tiny hello and nothing more (before: your whole quest log and completed list on every quest change, about 3.7 KB each time). Quest progress no longer resends your completed quests unless they changed.
 - **QuestTogetherApart, QuestTogether and Questie in priority order**: each party member's column uses the best source they have, QuestTogetherApart first, then QuestTogether (recognised; showing their quests is planned), then Questie. Hover a name to see which of the three they run and which versions (kept for paired friends' and kept characters).
 - **Kept characters**: for friends who don't run QuestTogetherApart, right-click their name in the party quest log (or use the Friends page) to keep their quests: what their Questie shares while you're grouped is saved, so you can still show them (Show...) after they leave. One character at a time; QuestTogetherApart users are paired instead.
-
-## 0.1-test.03a
-
-- **Party quest focus**: your focused quest (the one you track with the focus button, e.g. on Questie's tracker) is shared with party members who run QuestTogetherApart. Theirs show as a dot in their class colour beside the quest on Questie's tracker (hover it for who), and as a dot in the party quest log. Can be turned off (General page).
-- **New Automation page** in the options, everything off by default: "Let the party leader set my focused quest" (when the leader focuses a quest you have, yours follows; a quest you pick yourself afterwards stays until the leader picks another). More to come: auto-accepting shared quests, sharing the quests you pick up, and quest announcements.
 
 ## 0.1-test.02
 

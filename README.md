@@ -30,7 +30,7 @@ Installing it replaces an earlier QuestTogetherApart (the old fork of QuestToget
 - `/qta`: the party quest log. `/qta options`, `/qta status`.
 - `/qta pair [character name]`: send a pair request (your target without a name).
 - `/qta private on | off`: this character private or not.
-- `/qta debug on | off`: collect debug data or not.
+- `/qta debug on | off | clear`: collect debug data or not; empty the debug file (also the options' Debug page).
 
 ## QuestTogetherApart Debug
 

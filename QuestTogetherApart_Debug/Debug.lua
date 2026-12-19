@@ -253,6 +253,14 @@ local function Start()
   db.prefixCounts = type(db.prefixCounts) == "table" and db.prefixCounts or {}
   db.version = A.version
   A.debugSink = function(kind, data) Add(kind, type(data) == "table" and data or { value = data }) end
+  -- "Clear debug data" (the options' Debug page): empties the file (written at the next /reload or logout); while
+  -- collecting, a fresh session entry follows.
+  A.debugClear = function()
+    db.log, db.prefixCounts = {}, {}
+    wipe(prefixCounts)
+    Session()
+    A:Print("debug data cleared.")
+  end
   for _, prefix in ipairs(PREFIXES) do Try(C_ChatInfo.RegisterAddonMessagePrefix, prefix) end
   for _, event in ipairs({ "FRIENDLIST_UPDATE", "QUEST_DATA_LOAD_RESULT", "GROUP_ROSTER_UPDATE", "QUEST_LOG_UPDATE",
     "CHAT_MSG_ADDON", "PLAYER_LOGOUT" }) do

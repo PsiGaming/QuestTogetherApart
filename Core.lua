@@ -85,6 +85,16 @@ function A:SetDebug(on)
   if on then self:LoadDebug() end
 end
 
+-- Empties the debug file. With collecting off the companion isn't loaded: it's loaded just to clear its file
+-- (it records nothing while off).
+function A:ClearDebug()
+  self:OutOfCombat(function()
+    if not self.debugClear then pcall(C_AddOns.LoadAddOn, "QuestTogetherApart_Debug") end
+    if self.debugClear then self.debugClear()
+    else self:Print("couldn't load QuestTogetherApart_Debug: is it installed and enabled in the AddOns list?") end
+  end)
+end
+
 ---------------------------------------------------------------------------
 -- Login
 ---------------------------------------------------------------------------
@@ -161,11 +171,13 @@ SlashCmdList.QUESTTOGETHERAPART = function(input)
     elseif rest == "off" then
       A:SetDebug(false)
       A:Print("debug data off: nothing more is recorded; the companion isn't loaded from the next /reload.")
+    elseif rest == "clear" then
+      A:ClearDebug()
     else
-      A:Print("debug data is " .. (A.db.debug and "on" or "off") .. ". /qta debug on | off")
+      A:Print("debug data is " .. (A.db.debug and "on" or "off") .. ". /qta debug on | off | clear")
     end
   else
     A:Print("commands: /qta (party quest log), /qta options, /qta status, /qta pair [character name], "
-      .. "/qta private on | off, /qta debug on | off")
+      .. "/qta private on | off, /qta debug on | off | clear")
   end
 end

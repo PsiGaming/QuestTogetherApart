@@ -97,11 +97,6 @@ local pages = {
         .. "objectives, and no completed quests. Nothing is saved. Without Questie installed here, QuestTogetherApart "
         .. "asks for their quest logs when you join a group or log in, as Questie does.",
         function() return A.db.questieCompat end, function(v) A.db.questieCompat = v; A:FriendDataChanged() end)
-      L:Heading("Debug data")
-      L:Check("Collect debug data", "Collects data that helps develop QuestTogetherApart into its own file, "
-        .. "QuestTogetherApart_Debug.lua in your SavedVariables (written on /reload or logout). It includes your "
-        .. "and your friends' character names; it stays on your computer. Off: nothing is loaded from the next "
-        .. "/reload.", function() return A.db.debug end, function(v) A:SetDebug(v) end)
     end,
   },
   {
@@ -259,6 +254,22 @@ local pages = {
       L:Slider("Window opacity", 0.3, 1, 0.05, function() return A.db.ui.opacity end, function(v) A.db.ui.opacity = v end)
       L:Slider("Window scale", 0.6, 1.5, 0.05, function() return A.db.ui.scale end, function(v) A.db.ui.scale = v end)
       L:Text("The accent colour also tints the minimap button's scroll.")
+    end,
+  },
+  -- Debug data (its own page, last and set apart, as in Procable): the companion QuestTogetherApart_Debug (same
+  -- zip) collects into its own saved file; loaded only while on.
+  {
+    title = "Debug",
+    separated = true,
+    build = function(L)
+      L:Heading("Debug data")
+      L:Text("Collects what helps develop QuestTogetherApart (sync and party messages, Questie messages, quest "
+        .. "focus changes, quest data the game gives, errors) into its own file, QuestTogetherApart_Debug.lua in "
+        .. "your SavedVariables, written on /reload or logout. It includes your and your friends' character names; "
+        .. "it stays on your computer unless you send it. Off: nothing is loaded from the next /reload.")
+      L:Check("Collect debug data", nil, function() return A.db.debug end, function(v) A:SetDebug(v) end)
+      L:Button("Clear debug data", "Empties the debug file (takes effect at the next /reload or logout).",
+        function() A:ClearDebug() end)
     end,
   },
 }

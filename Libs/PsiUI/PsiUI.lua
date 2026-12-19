@@ -472,6 +472,14 @@ function UI:CreateOptionsWindow()
     self:Repaint()
   end
   for i, page in ipairs(spec.pages) do
+    -- A page set apart (e.g. Debug, last): a gap and a line above it.
+    if page.separated then
+      navY = navY - 12
+      local gap = self:Solid(nav, "ARTWORK", "line")
+      gap:SetHeight(1)
+      gap:SetPoint("TOPLEFT", 10, navY + 6)
+      gap:SetPoint("TOPRIGHT", -10, navY + 6)
+    end
     local button = CreateFrame("Button", nil, nav)
     button:SetSize(NAV_WIDTH, 28)
     button:SetPoint("TOPLEFT", 0, navY)
