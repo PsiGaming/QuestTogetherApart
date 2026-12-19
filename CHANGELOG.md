@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1-test.03c
+
+- **QuestTogether users are named as such**: a party member we recognise as a QuestTogether user now has "QuestTogether" under their name (it said "Questie" when their quests came from Questie). Their quests still come from Questie for now; the tooltip says so.
+- Debug data, to find out why QuestTogether users in the party aren't recognised: whether the addon-message prefixes QuestTogetherApart listens on are registered on your client, and a count of every addon message your party members send that reaches you, per addon and sender.
+
 ## 0.1-test.03a
 
 - **Party quest focus**: your focused quest (the one you track with the focus button, e.g. on Questie's tracker) is shared with party members who run QuestTogetherApart. Theirs show as a dot in their class colour beside the quest on Questie's tracker (hover it for who), and as a dot in the party quest log. Can be turned off (General page).

@@ -19,6 +19,10 @@
 --   addonMessage  addon messages on QuestTogether's prefix and the earlier QuestTogetherApart's: prefix, message
 --               type, channel, sender, length and the full text (first SAMPLE per prefix and type), counts for all
 --   friendList  also read directly 12 seconds after loading (FRIENDLIST_UPDATE may not come)
+--   prefixes    the result of registering our watched prefixes at load, and 60 seconds later whether
+--               QuestTogether3 / QTApart1 / questie are registered and how many prefixes this client has in all
+--   groupTraffic (not a log: db.groupTraffic[prefix][sender]) every addon message from a group member that
+--               reaches us, any prefix: count, bytes, channels, first and last time
 --   sync        QuestTogetherApart's sync messages sent and received: op, peer, pieces, bytes, delay
 --   snapshot    each save of your own character: reason, completed count, quests, hash, changed or not
 --   error       errors QuestTogetherApart reported
@@ -242,6 +246,36 @@ local function AddonMessage(prefix, text, channel, sender)
     text = text:sub(1, TEXT) })
 end
 
+-- Every addon message from a group member that reaches us, whatever its prefix (only prefixes some addon here
+-- registered arrive at all): counts per prefix and sender, with the channels and first/last time. Shows which
+-- addons party members talk with, e.g. whether their QuestTogether sends anything we can receive.
+local function GroupTraffic(prefix, text, channel, sender)
+  local name = A.U.Name(sender)
+  if not name or name == A.U.MyName() or not A.U.GroupUnit(name) then return end
+  local byPrefix = db.groupTraffic[prefix] or {}
+  db.groupTraffic[prefix] = byPrefix
+  local e = byPrefix[name]
+  local now = date("%Y-%m-%d %H:%M:%S")
+  if not e then
+    e = { count = 0, bytes = 0, channels = {}, first = now }
+    byPrefix[name] = e
+  end
+  e.count, e.bytes, e.last = e.count + 1, e.bytes + #(text or ""), now
+  e.channels[channel or "?"] = true
+end
+
+-- Whether the prefixes QuestTogetherApart listens on are registered here (a client can register only so many;
+-- an unregistered prefix's messages never arrive), with how many this client has registered in all.
+local LISTENED = { "QuestTogether3", "QTApart1", "questie" }
+local function Prefixes(when)
+  local registered = Try(C_ChatInfo.GetRegisteredAddonMessagePrefixes)
+  local entry = { when = when, total = type(registered) == "table" and #registered or nil, registered = {} }
+  for _, prefix in ipairs(LISTENED) do
+    entry.registered[prefix] = Try(C_ChatInfo.IsAddonMessagePrefixRegistered, prefix) and true or false
+  end
+  Add("prefixes", entry)
+end
+
 ---------------------------------------------------------------------------
 -- Start
 ---------------------------------------------------------------------------
@@ -251,17 +285,23 @@ local function Start()
   db = QuestTogetherApart_DebugDB
   db.log = type(db.log) == "table" and db.log or {}
   db.prefixCounts = type(db.prefixCounts) == "table" and db.prefixCounts or {}
+  db.groupTraffic = type(db.groupTraffic) == "table" and db.groupTraffic or {}
   db.version = A.version
   A.debugSink = function(kind, data) Add(kind, type(data) == "table" and data or { value = data }) end
   -- "Clear debug data" (the options' Debug page): empties the file (written at the next /reload or logout); while
   -- collecting, a fresh session entry follows.
   A.debugClear = function()
-    db.log, db.prefixCounts = {}, {}
+    db.log, db.prefixCounts, db.groupTraffic = {}, {}, {}
     wipe(prefixCounts)
     Session()
     A:Print("debug data cleared.")
   end
-  for _, prefix in ipairs(PREFIXES) do Try(C_ChatInfo.RegisterAddonMessagePrefix, prefix) end
+  local results = {}
+  for _, prefix in ipairs(PREFIXES) do
+    results[prefix] = tostring(Try(C_ChatInfo.RegisterAddonMessagePrefix, prefix))
+  end
+  Add("prefixes", { when = "registering", results = results })
+  C_Timer.After(60, function() Prefixes("60s") end)
   for _, event in ipairs({ "FRIENDLIST_UPDATE", "QUEST_DATA_LOAD_RESULT", "GROUP_ROSTER_UPDATE", "QUEST_LOG_UPDATE",
     "CHAT_MSG_ADDON", "PLAYER_LOGOUT" }) do
     frame:RegisterEvent(event)
@@ -298,6 +338,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
   elseif event == "CHAT_MSG_ADDON" then
     local prefix, text, channel, sender = ...
     if WATCHED[prefix] then AddonMessage(prefix, text, channel, sender) end
+    GroupTraffic(prefix, text, channel, sender)
   elseif event == "PLAYER_LOGOUT" then
     Completed("logout")
   end

@@ -51,8 +51,11 @@ local function Members()
         if stored then snapshot, note = stored, "saved " .. U.Ago(stored.syncedAt) end
       end
       if not snapshot then
+        -- The note names their best addon (QuestTogether before Questie), even while the quests come from
+        -- Questie (QuestTogether's aren't read yet; the column's tooltip says where they come from).
         snapshot = A:QuestieSnapshot(name, list[1].snapshot)
-        if snapshot then note = snapshot.savedAt and ("Questie, " .. U.Ago(snapshot.savedAt)) or "Questie" end
+        local best = peer and peer.kind == "questtogether" and "QuestTogether" or "Questie"
+        if snapshot then note = snapshot.savedAt and (best .. ", " .. U.Ago(snapshot.savedAt)) or best end
       end
       if not snapshot then
         note = peer and peer.kind == "questtogether" and "QuestTogether"
@@ -261,7 +264,9 @@ local function DrawHeader(members)
     cell.detail = s and string.format("Level %s. %s quests in the log, %s completed.", tostring(s.level or "?"),
       #(s.quests or {}), s.completedCount and tostring(s.completedCount) or "unknown number of") or m.note
     if s and s.source == "questie" then
-      cell.detail = cell.detail .. " Quests from Questie: only those with objectives"
+      local qt = A.peers[m.name] and A.peers[m.name].kind == "questtogether"
+      cell.detail = cell.detail .. " Quests from Questie" .. (qt and " (QuestTogether's aren't read yet)" or "")
+        .. ": only those with objectives"
         .. (A.db.kept[m.name] and ", saved while you're grouped." or ", while in your group.")
     end
     local addons = m.kind ~= "me" and A:AddonsText(m.name)
