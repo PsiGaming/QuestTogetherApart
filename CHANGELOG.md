@@ -6,6 +6,7 @@
 - **New Automation page** in the options, everything off by default: "Let the party leader set my focused quest" (when the leader focuses a quest you have, yours follows; a quest you pick yourself afterwards stays until the leader picks another). More to come: auto-accepting shared quests, sharing the quests you pick up, and quest announcements.
 - **New Debug page** in the options (last, set apart): "Collect debug data" moved there from General, plus a **Clear debug data** button (also `/qta debug clear`) that empties the debug file, even while collecting is off.
 - Debug data: what noticed each change of your focused quest (the game's event or the check), to learn whether the event alone is enough.
+- Options: section headings sit with their own section (less space around the line under a heading, a little more above it).
 
 ## 0.1-test.03
 

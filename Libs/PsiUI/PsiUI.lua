@@ -166,15 +166,18 @@ function UI:NewLayout(frame, refresh, x, y, width)
 
   function L:Gap(height) self.y = self.y - height end
 
+  -- A section heading with a thin line under it, kept close to its own section: more room above (except a
+  -- page's first heading), little around the line.
   function L:Heading(text)
-    self.y = self.y - 6
+    self.y = self.y - (self.y == y and 6 or 12)
     local fs = ui:Text(frame, "GameFontNormal", "heading")
     fs:SetPoint("TOPLEFT", self.x, self.y)
     fs:SetText(text)
     local line = ui:Solid(frame, "ARTWORK", "line")
-    line:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -4)
+    line:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -2)
     line:SetSize(self.width, 1)
-    self.y = self.y - 24
+    local height = fs:GetStringHeight()
+    self.y = self.y - (type(height) == "number" and height > 0 and height or 12) - 2 - 1 - 6
   end
 
   function L:Text(text, getText)
