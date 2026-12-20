@@ -29,6 +29,29 @@ local function FriendCharacter(name)
   end
 end
 
+-- A party member's quests from the best source: QuestTogetherApart (live, else a paired friend's saved data),
+-- QuestTogether (not read yet), Questie (live, else a kept character's saved data). Returns the snapshot (nil when
+-- there's none) and a note naming where the quests come from (a QuestTogether user whose quests come from Questie
+-- is labelled Questie; the addons they run are in the party log column's tooltip). `own`: your own snapshot.
+function A:PartySource(name, own)
+  local snapshot, note = self.party[name], nil
+  if not snapshot then
+    local stored = FriendCharacter(name)
+    if stored then snapshot, note = stored, "saved " .. U.Ago(stored.syncedAt) end
+  end
+  if not snapshot then
+    snapshot = self:QuestieSnapshot(name, own)
+    if snapshot then note = snapshot.savedAt and ("Questie, " .. U.Ago(snapshot.savedAt)) or "Questie" end
+  end
+  if not snapshot then
+    local peer = self.peers[name]
+    note = peer and peer.kind == "questtogether" and "QuestTogether"
+      or peer and peer.kind == "fork" and "old version"
+      or peer and peer.kind == "newer" and "newer version" or "no addon"
+  end
+  return snapshot, note
+end
+
 local function Members()
   local list, shown = {}, {}
   local function Add(m)
@@ -42,25 +65,7 @@ local function Members()
   for i = 1, GetNumGroupMembers() or 0 do
     local name = U.Name(GetUnitName((raid and "raid" or "party") .. i, true))
     if name and name ~= me then
-      -- The best source first: QuestTogetherApart (live, else a paired friend's saved data), QuestTogether (not
-      -- read yet), Questie (live, else a kept character's saved data).
-      local peer = A.peers[name]
-      local snapshot, note = A.party[name], nil
-      if not snapshot then
-        local stored = FriendCharacter(name)
-        if stored then snapshot, note = stored, "saved " .. U.Ago(stored.syncedAt) end
-      end
-      if not snapshot then
-        -- The note names where the quests shown come from (a QuestTogether user whose quests come from Questie is
-        -- labelled Questie); the addons they run are in the column's tooltip.
-        snapshot = A:QuestieSnapshot(name, list[1].snapshot)
-        if snapshot then note = snapshot.savedAt and ("Questie, " .. U.Ago(snapshot.savedAt)) or "Questie" end
-      end
-      if not snapshot then
-        note = peer and peer.kind == "questtogether" and "QuestTogether"
-          or peer and peer.kind == "fork" and "old version"
-          or peer and peer.kind == "newer" and "newer version" or "no addon"
-      end
+      local snapshot, note = A:PartySource(name, list[1].snapshot)
       Add({ name = name, kind = "party", snapshot = snapshot, note = note })
     end
   end

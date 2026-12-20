@@ -9,6 +9,8 @@ Quest progress with your friends in World of Warcraft: Forever: see where a frie
 ## What it does
 
 - **Party Quest Log** (`/qta`, or left-click the minimap button): you, your party members and the friends' characters you choose, side by side. **Quests** lists every quest in anyone's log by zone, with each person's state: done, ready to hand in, their progress, not done yet. **Catch up** shows what a friend has in their log that you don't, and every quest they've completed that you haven't, lowest level first. The list doesn't jump around while you read it: new data is drawn once per update, never piece by piece. Catch up leaves out what doesn't matter (options' Catch up page): quests far below the level you're catching up to, profession quests, other classes' and races' quests, and copies of the same quest; right-click a quest to hide it. With QuestieDB it sorts the rest into what you can pick up now (with where it starts), what needs another quest first, and what's above your level, and shows quest chains as one entry with their parts in order.
+- **Quest tooltips**: hover one of your quests in the world map's quest list or a quest tracker (Blizzard's or Questie's), and a small tooltip below the game's shows whether your party members and paired friends are on it and how far (or whether they've done it), wherever they are. The game's own party progress only covers members in range. Hold **Shift** for the quest's chain (with QuestieDB): which part this is, where it starts, and how far each of them is in it, ahead of or behind you. Party members the game already lists are left to the game unless you choose otherwise (General page); each friend can be left out (Friends page).
+- **Query a quest** (`/qta query <character name> <quest ID>`, or "Query quest..." in the minimap button's right-click menu): asks that character's QuestTogetherApart, wherever they are, whether they're on the quest (with their progress), whether they've completed it, and (with QuestieDB) which chain it belongs to and the chain's first quest. Anyone running QuestTogetherApart answers; a private character only says it's private.
 - **QuestieDB** (comes with [Questie](https://github.com/Questie/Questie); used through its public interface, no Questie code is copied), when installed, tells QuestTogetherApart which quests are class, profession or race quests and which are copies. Optional: everything else works without it.
 - **Paired friends** keep a copy of each other's quests, also while one of you is offline: all your characters (alts included, the one you're playing first, then the highest levels), except the ones you make private. Pair once (`/qta pair <character name>` or the options' Friends page); the other side accepts. Your other computers pair by themselves with your Battle.net friends.
 - **Private characters** (`/qta private on`, or the Characters page): not saved or shared; your friends delete their copy.
@@ -21,7 +23,7 @@ Quest progress with your friends in World of Warcraft: Forever: see where a frie
 - **Party quest focus**: the quest each party member has focused (the one they track with the focus button) shows as a dot in their class colour beside the quest on Questie's tracker, and in the party quest log. Between QuestTogetherApart users.
 - **Automation** (all off by default): let the party leader set your focused quest. Coming soon: auto-accepting shared quests, sharing the quests you pick up, and announcing quest progress in party chat or a channel of your choice.
 - **Kept characters**: for friends who don't run QuestTogetherApart, keep a character's quests (right-click their name in the party quest log, or the Friends page): what their Questie shares while you're grouped is saved, so you can still look at it after they leave.
-- **Options** (`/qta options`, right-click the minimap button, or Options > AddOns): minimap button, QuestTogether recognition, Questie users' quests, kept characters, theme (Apart, Dark, Light), accent colour (Forever blue, gold, class colour), window opacity and scale.
+- **Options** (`/qta options`, "Options" in the minimap button's right-click menu, or Options > AddOns): minimap button, quest tooltips, QuestTogether recognition, Questie users' quests, kept characters, theme (Apart, Dark, Light), accent colour (Forever blue, gold, class colour), window opacity and scale.
 
 Installing it replaces an earlier QuestTogetherApart (the old fork of QuestTogether, versions `10.5.x-apart.n`): its sync data (paired friends, their saved progress, your characters) is carried over once, everything else (all of its settings) is dropped.
 
@@ -29,6 +31,7 @@ Installing it replaces an earlier QuestTogetherApart (the old fork of QuestToget
 
 - `/qta`: the party quest log. `/qta options`, `/qta status`.
 - `/qta pair [character name]`: send a pair request (your target without a name).
+- `/qta query <character name> <quest ID>`: ask a character about a quest (your target with only the quest ID).
 - `/qta private on | off`: this character private or not.
 - `/qta debug on | off | clear`: collect debug data or not; empty the debug file (also the options' Debug page).
 

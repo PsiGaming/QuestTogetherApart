@@ -10,18 +10,6 @@
 
 local _, A = ...
 
-local MAX_CHAIN = 40
-
--- The quests directly related to `id` as parts of a chain (not lead-ins).
-local function Related(facts)
-  local out = {}
-  for _, list in ipairs({ facts.preSingle, facts.preGroup, facts.children }) do
-    for _, r in ipairs(list) do out[#out + 1] = r end
-  end
-  if facts.next then out[#out + 1] = facts.next end
-  return out
-end
-
 -- `who` (a party log member: done set, log set, snapshot) and the candidate quest IDs.
 function A:CatchUpPlan(who, to, ids)
   local whoDone, whoLog = who.done or {}, who.log or {}
@@ -57,7 +45,7 @@ function A:CatchUpPlan(who, to, ids)
   for _, id in ipairs(list) do parent[id] = id end
   for _, id in ipairs(list) do
     local facts = self:QuestFacts(id)
-    for _, r in ipairs(facts and Related(facts) or {}) do
+    for _, r in ipairs(facts and self:ChainRelated(facts) or {}) do
       if set[r] then
         local a, b = Find(id), Find(r)
         if a ~= b then parent[b] = a end
@@ -96,56 +84,9 @@ function A:CatchUpPlan(who, to, ids)
     return "ready"
   end
 
-  -- The order of a chain's parts: prerequisites first (within the group), then by level.
-  local function Ordered(members)
-    local inGroup, needs, out = {}, {}, {}
-    for _, id in ipairs(members) do inGroup[id] = true end
-    for _, id in ipairs(members) do
-      needs[id] = 0
-      local facts = self:QuestFacts(id)
-      if facts then
-        for _, list2 in ipairs({ facts.preSingle, facts.preGroup }) do
-          for _, p in ipairs(list2) do if inGroup[p] then needs[id] = needs[id] + 1 end end
-        end
-      end
-    end
-    local placed = {}
-    while #out < #members do
-      -- The part with the fewest prerequisites still to place (a loop in the data can't block it), then by level.
-      local best
-      for _, id in ipairs(members) do
-        if not placed[id] and (not best or needs[id] < needs[best] or (needs[id] == needs[best]
-          and (Level(id) < Level(best) or (Level(id) == Level(best) and id < best)))) then
-          best = id
-        end
-      end
-      placed[best] = true
-      out[#out + 1] = best
-      for _, id in ipairs(members) do
-        local facts = self:QuestFacts(id)
-        if not placed[id] and facts then
-          for _, list2 in ipairs({ facts.preSingle, facts.preGroup }) do
-            for _, p in ipairs(list2) do if p == best then needs[id] = math.max(0, needs[id] - 1) end end
-          end
-        end
-      end
-    end
-    return out
-  end
-
   -- The whole chain from QuestieDB (also parts outside the list), for the progress counts.
   local function WholeChain(members)
-    local seen, queue, count = {}, {}, 0
-    for _, id in ipairs(members) do queue[#queue + 1] = id end
-    while #queue > 0 and count < MAX_CHAIN do
-      local id = table.remove(queue, 1)
-      if not seen[id] then
-        seen[id] = true
-        count = count + 1
-        local facts = self:QuestFacts(id)
-        for _, r in ipairs(facts and Related(facts) or {}) do if not seen[r] then queue[#queue + 1] = r end end
-      end
-    end
+    local seen = self:ChainAround(members)
     local total, toDone, whoDoneCount = 0, 0, 0
     for id in pairs(seen) do
       total = total + 1
@@ -163,7 +104,7 @@ function A:CatchUpPlan(who, to, ids)
       local state, missing = State(id)
       entry = { kind = "quest", id = id, state = state, missing = missing, level = Level(id) }
     else
-      local parts = Ordered(members)
+      local parts = self:ChainOrder(members, Level)
       local first = parts[1]
       local state, missing = State(first)
       local total, toDone, whoDoneCount = WholeChain(members)

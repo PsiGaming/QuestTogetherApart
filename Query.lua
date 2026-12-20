@@ -1,0 +1,160 @@
+-- QuestTogetherApart: /qta query <character> <quest ID> (also "Query quest..." in the minimap button's menu). Asks
+-- that character's QuestTogetherApart about one quest, wherever they are, and prints whether they're on it (with
+-- their progress), whether they've completed it, and, with QuestieDB, the chain it belongs to and the chain's first
+-- quest (worked out here, Chains.lua). Anyone running QuestTogetherApart answers, paired or not; a private character
+-- only answers that it's private. Whispers on the sync prefix (Sync.lua, A.anyoneOps):
+--   QUERY   accountID, quest ID, token
+--   ANSWER  accountID, quest ID, token, private, on the quest, completed, ready to hand in ("1" or ""), objective
+--           texts (~), the quest's title (as their game knows it)
+-- Each asker gets at most one answer a second.
+
+local _, A = ...
+local U = A.U
+
+local TIMEOUT = 10
+local pending = {}    -- token -> { name, id }
+local answeredAt = {} -- asker -> GetTime() of our last answer
+local counter = 0
+
+local function Label(id)
+  local facts = A:QuestFacts(id)
+  local title = A:QuestTitle(id) or (facts and facts.name)
+  return title and string.format("\"%s\" (%d)", title, id) or ("quest " .. id)
+end
+
+local function ChainText(id)
+  local chain = A:QuestChain(id)
+  if chain == nil then
+    return A:QuestieDB() and "not known to QuestieDB" or "unknown (needs QuestieDB, which comes with Questie)"
+  end
+  if not chain then return "not part of a chain" end
+  return string.format("part %d of %d, starting with %s", chain.index[id], #chain.parts, Label(chain.parts[1]))
+end
+
+-- This character's answer about quest `id`: private, on the quest, completed, ready to hand in, objective texts.
+local function Look(id)
+  if A.db.private[U.MyName()] then return true end
+  local on = U.Try(C_QuestLog.IsOnQuest, id) == true
+  local completed = U.Try(C_QuestLog.IsQuestFlaggedCompleted, id) == true
+  local ready, objectives = false, {}
+  if on then
+    ready = U.Try(C_QuestLog.IsComplete, id) == true
+    for _, o in ipairs(U.Try(C_QuestLog.GetQuestObjectives, id) or {}) do
+      if type(o) == "table" and type(o.text) == "string" and o.text ~= "" then objectives[#objectives + 1] = o.text end
+    end
+  end
+  return false, on, completed, ready, objectives
+end
+
+local function Report(name, id, private, on, completed, ready, objectives)
+  A:Print(name .. ", " .. Label(id) .. ":")
+  if private then
+    print("   " .. name .. " is private: no quests shared.")
+    return
+  end
+  local onText = not on and "no" or ready and "yes, ready to hand in"
+    or (#objectives > 0 and ("yes: " .. table.concat(objectives, ", ")) or "yes")
+  print("   On it: " .. onText)
+  print("   Completed: " .. (completed and "yes" or "no"))
+  print("   Chain: " .. ChainText(id))
+end
+
+function A:QueryQuest(name, id)
+  name, id = U.Name(name), tonumber(id)
+  if not name and UnitIsPlayer("target") then name = U.Name(GetUnitName("target", true)) end
+  if not name or not id then
+    self:Print("/qta query <character's full name> <quest ID>, e.g. /qta query First Last 16876 (or target them and "
+      .. "type only the quest ID).")
+    return
+  end
+  self.lastQueried = name
+  if name:lower() == (U.MyName() or ""):lower() then
+    Report(U.MyName(), id, Look(id))
+    return
+  end
+  counter = counter + 1
+  local token = string.format("%x%x", time() % 65536, counter)
+  pending[token] = { name = name, id = id }
+  self:Whisper(name, "QUERY", id, token)
+  self:Print("asking " .. name .. " about " .. Label(id) .. "...")
+  C_Timer.After(TIMEOUT, function()
+    if not pending[token] then return end
+    pending[token] = nil
+    self:Print("no answer from " .. name .. " about quest " .. id .. ": they don't run QuestTogetherApart "
+      .. "0.1-test.04 or newer, or the name is misspelled.")
+  end)
+end
+
+-- The game says the character we whispered isn't online (Sync.lua's filter).
+function A:OnWhisperNotFound(name)
+  for token, p in pairs(pending) do
+    if p.name:lower() == name:lower() then
+      pending[token] = nil
+      self:Print(p.name .. " isn't online (asked about quest " .. p.id .. ").")
+    end
+  end
+end
+
+A.anyoneOps.QUERY = function(sender, f)
+  local id, token = tonumber(f[4]), f[5]
+  if not id or not token or token == "" then return end
+  local now = GetTime()
+  if answeredAt[sender] and now - answeredAt[sender] < 1 then return end
+  answeredAt[sender] = now
+  local private, on, completed, ready, objectives = Look(id)
+  local texts = {}
+  for n, text in ipairs(objectives or {}) do texts[n] = U.Esc(text) end
+  A:Whisper(sender, "ANSWER", id, token, private and "1" or "", on and "1" or "", completed and "1" or "",
+    ready and "1" or "", table.concat(texts, "~"), U.Esc(not private and A:QuestTitle(id) or ""))
+  A:Debug("query", { dir = "answered", peer = sender, quest = id, private = private or nil })
+end
+
+A.anyoneOps.ANSWER = function(sender, f)
+  local p = pending[f[5] or ""]
+  if not p or p.name:lower() ~= sender:lower() or tonumber(f[4]) ~= p.id then return end
+  pending[f[5]] = nil
+  local objectives = {}
+  for n, text in ipairs(U.Split(f[10] or "", "~")) do objectives[n] = U.Unesc(text) end
+  A:RememberQuest(p.id, U.Unesc(f[11] or ""))
+  A:SeeAddon(sender, "qta")
+  Report(sender, p.id, f[6] == "1", f[7] == "1", f[8] == "1", f[9] == "1", objectives)
+end
+
+-- "First Last 16876", or only "16876" for the target (/qta query and the popup).
+function A:QueryFromText(text)
+  local name, id = (text or ""):match("^%s*(.-)%s+(%d+)%s*$")
+  if not id then id = (text or ""):match("^%s*(%d+)%s*$") end
+  self:QueryQuest(name ~= "" and name or nil, id)
+end
+
+---------------------------------------------------------------------------
+-- The popup (minimap button's menu): one box, filled in with the target or the last character asked.
+---------------------------------------------------------------------------
+
+local function Submit(text) A:QueryFromText(text) end
+
+StaticPopupDialogs.QUESTTOGETHERAPART_QUERY = {
+  text = "Ask a character's QuestTogetherApart about a quest:\ntheir full name, then the quest ID.",
+  button1 = OKAY,
+  button2 = CANCEL,
+  hasEditBox = 1,
+  maxLetters = 80,
+  OnShow = function(dialog)
+    local box = dialog:GetEditBox()
+    local name = UnitIsPlayer("target") and U.Name(GetUnitName("target", true)) or A.lastQueried
+    box:SetText(name and (name .. " ") or "")
+    box:SetFocus()
+  end,
+  OnAccept = function(dialog) Submit(dialog:GetEditBox():GetText()) end,
+  EditBoxOnEnterPressed = function(box)
+    Submit(box:GetText())
+    box:GetParent():Hide()
+  end,
+  EditBoxOnEscapePressed = function(box) box:GetParent():Hide() end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+  preferredIndex = 3,
+}
+
+function A:ShowQueryPopup() StaticPopup_Show("QUESTTOGETHERAPART_QUERY") end

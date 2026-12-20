@@ -80,8 +80,17 @@ local pages = {
       L:Heading("Party Quest Log")
       L:Button("Open the party quest log", "Also: /qta, or left-click the minimap button.", function() A:TogglePartyLog() end)
       L:Check("Minimap button", "The scroll button by the minimap: left-click opens the party quest log, right-click "
-        .. "these options; drag it around the minimap.", function() return not A.db.minimap.hide end,
+        .. "a menu (these options, query a quest); drag it around the minimap.", function() return not A.db.minimap.hide end,
         function(v) A.db.minimap.hide = not v; A:UpdateMinimapButton() end)
+      L:Heading("Quest tooltips")
+      L:Text("Hovering one of your quests in the world map's quest list or a quest tracker (Blizzard's or Questie's) "
+        .. "shows, below the game's tooltip, whether your party members and paired friends are on it and how far, "
+        .. "wherever they are. Hold Shift for the quest's chain (needs QuestieDB). Friends can be left out on the "
+        .. "Friends page.")
+      L:Choice("Members the game shows", { { key = "game", label = "Leave them to the game" },
+        { key = "all", label = "List them here too" } }, function() return A.db.tooltips.gameListed end,
+        function(v) A.db.tooltips.gameListed = v end)
+      L:Text("The game lists party members on the quest itself, but only while they're in range.")
       L:Heading("QuestTogether")
       L:Check("Recognise QuestTogether users", "Shows party members who run QuestTogether as such in the party "
         .. "quest log. Nothing is sent to them. Showing their quests comes in a later version.",
@@ -110,6 +119,7 @@ local pages = {
       end, "A character's full name (\"First Last\"), or leave it empty to use your target. They get a request to "
         .. "accept.")
       L:Heading("Paired friends")
+      L:Text("\"Tooltips\": whether the friend appears in your quest tooltips while they're not in your party.")
       List(L, 12, function()
         local items = {}
         for id, person in pairs(A.db.people) do
@@ -120,7 +130,9 @@ local pages = {
             Status(person), ", " .. (A:AddonsText(person.current or person.name)
               or (person.version and ("QuestTogetherApart " .. person.version)) or "addons not seen yet"),
             #names > 0 and table.concat(names, ", ") or "no characters synced yet"),
-            buttons = { { label = "Remove", onClick = function()
+            buttons = { { label = person.hideInTips and "Tooltips: off" or "Tooltips: on", onClick = function()
+              person.hideInTips = not person.hideInTips or nil
+            end }, { label = "Remove", onClick = function()
               Confirm("Stop syncing with " .. tostring(person.name) .. "?\n\nTheir saved quest progress is deleted "
                 .. "from this computer, and their pings are answered with \"not paired\" until one of you pairs again.",
                 function() A:RemoveFriend(id) end)

@@ -9,9 +9,10 @@
 --   debug, qtCompat, questieCompat, minimap { angle, hide }, ui { theme, accent, opacity, scale }, quests[id] =
 --   { t, l } (titles and levels seen), catchup { the catch-up view's filters }, hiddenQuests[id],
 --   hiddenNames[title], removed[id], kept[name] and playerAddons[name] (Players.lua), trackerFocus and
---   automation { leaderFocus } (Focus.lua), collapsed[section]
---   (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
---   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
+--   automation { leaderFocus } (Focus.lua), tooltips { gameListed = "game" | "all" } (Tooltips.lua),
+--   collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
+--   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot, hideInTips
+--                (left out of the quest tooltips)
 --   mine[name]   your own characters' snapshots
 --   characters[name]  your characters' class and level
 --   private[name]  your characters that are not tracked or shared
@@ -32,7 +33,7 @@ local function Fresh()
     catchup = { belowTarget = 15, minLevel = 10, hideProfession = true, hideOtherClass = true, hideOtherRace = true,
       hideUnnamed = true, showHidden = false },
     hiddenQuests = {}, hiddenNames = {}, collapsed = {}, kept = {}, playerAddons = {},
-    trackerFocus = true, automation = { leaderFocus = false },
+    trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game" },
   }
 end
 

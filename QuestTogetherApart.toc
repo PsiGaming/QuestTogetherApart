@@ -2,7 +2,7 @@
 ## Title: QuestTogetherApart
 ## Notes: Quest progress with your friends: party quest log, catch-up, offline progress and alts. Test build.
 ## Author: Psipherious
-## Version: 0.1-test.03c
+## Version: 0.1-test.04
 ## Category: Quests
 ## OptionalDeps: QuestieDB
 ## SavedVariables: QuestTogetherApartDB
@@ -16,6 +16,7 @@ Import.lua
 Conflict.lua
 QuestLog.lua
 QuestieDB.lua
+Chains.lua
 CatchUp.lua
 Sync.lua
 Players.lua
@@ -23,5 +24,7 @@ QuestTogetherParty.lua
 QuestieParty.lua
 Focus.lua
 PartyLog.lua
+Tooltips.lua
+Query.lua
 Options.lua
 Minimap.lua

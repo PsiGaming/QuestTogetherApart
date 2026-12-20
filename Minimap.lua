@@ -1,5 +1,5 @@
 -- QuestTogetherApart: the minimap button. Our own scroll icon just outside the minimap, dragged around it; left-click
--- opens the party quest log, right-click the options. The front scroll is a white layer tinted with the theme's
+-- opens the party quest log, right-click a menu (options, query a quest). The front scroll is a white layer tinted with the theme's
 -- accent colour. db.minimap = { angle, hide }.
 -- Placement as QuestTogether's: 8 px past the minimap's edge at the saved angle. A square minimap (an addon defines
 -- GetMinimapShape, e.g. Leatrix Plus' "Square minimap") moves it out to the square's outline, so at the default
@@ -47,14 +47,19 @@ local function Create()
   highlight:SetAllPoints()
   highlight:SetTexture(MEDIA .. "MinimapButtonHighlight")
   highlight:SetBlendMode("ADD")
-  button:SetScript("OnClick", function(_, mouse)
-    if mouse == "RightButton" then A:ToggleOptions() else A:TogglePartyLog() end
+  button:SetScript("OnClick", function(self, mouse)
+    if mouse ~= "RightButton" then A:TogglePartyLog(); return end
+    GameTooltip:Hide()
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      root:CreateButton("Options", function() A:ToggleOptions() end)
+      root:CreateButton("Query quest...", function() A:ShowQueryPopup() end)
+    end)
   end)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine("QuestTogetherApart " .. A.version, 1, 1, 1)
     GameTooltip:AddLine("Left-click: party quest log", 0.85, 0.85, 0.85)
-    GameTooltip:AddLine("Right-click: options", 0.85, 0.85, 0.85)
+    GameTooltip:AddLine("Right-click: menu (options, query a quest)", 0.85, 0.85, 0.85)
     GameTooltip:AddLine("Drag: move around the minimap", 0.85, 0.85, 0.85)
     GameTooltip:Show()
   end)

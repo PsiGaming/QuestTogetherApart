@@ -159,6 +159,9 @@ SlashCmdList.QUESTTOGETHERAPART = function(input)
     -- Names keep their case: take them from the original input.
     local name = (input or ""):match("^%s*%S+%s+(.-)%s*$")
     A:RequestFriend(name ~= "" and name or nil)
+  elseif command == "query" then
+    -- Names keep their case: take them from the original input.
+    A:QueryFromText((input or ""):match("^%s*%S+%s+(.-)%s*$"))
   elseif command == "private" then
     local me = A.U.MyName()
     if rest == "on" or rest == "off" then A:SetPrivate(me, rest == "on") end
@@ -178,6 +181,6 @@ SlashCmdList.QUESTTOGETHERAPART = function(input)
     end
   else
     A:Print("commands: /qta (party quest log), /qta options, /qta status, /qta pair [character name], "
-      .. "/qta private on | off, /qta debug on | off | clear")
+      .. "/qta query <character name> <quest ID>, /qta private on | off, /qta debug on | off | clear")
   end
 end

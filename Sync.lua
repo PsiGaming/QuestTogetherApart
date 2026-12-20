@@ -17,6 +17,7 @@
 --                memory unless the sender is paired); a completed list of "=" means unchanged
 --   REQ / ACC    accountID, installID, version, aliases, characters (name`class`level, ~); DEC  accountID
 --   NOTPAIRED    accountID: "you aren't paired with me on the computer I'm on now"
+--   QUERY / ANSWER  one quest of one character, from anyone (Query.lua); FOCUS (Focus.lua) goes to the party
 -- Pairing on a second computer of ours: a PING from a Battle.net friend who has us paired (the account ID they send
 -- is ours) pairs silently, with one chat line; anyone else gets a prompt. Never ignored silently.
 
@@ -36,6 +37,7 @@ local SALT = "QuestTogetherApart:account:"
 A.peers = {}   -- sender -> { kind = "qta" | "fork" | "questtogether" | "newer", version, at }
 A.party = {}   -- party member -> their current character's snapshot (memory only)
 A.partyOps = {} -- op -> function(sender, fields): party messages handled by other files
+A.anyoneOps = {} -- op -> function(sender, fields): whispers from anyone (paired or not), handled by other files
 
 ---------------------------------------------------------------------------
 -- Identity
@@ -102,6 +104,9 @@ local function Send(target, channel, op, ...)
   if not ticker then ticker = C_Timer.NewTicker(1 / SEND_RATE, Pump) end
 end
 local function Whisper(target, op, ...) Send(target, "WHISPER", op, ...) end
+
+-- A whisper of another file (wire, op, accountID, fields).
+function A:Whisper(target, op, ...) Whisper(target, op, self.db.accountID, ...) end
 
 local partial = {}
 local Handle
@@ -397,6 +402,11 @@ Handle = function(sender, channel, f)
     if channel == "PARTY" or channel == "RAID" then A.partyOps[op](sender, f) end
     return
   end
+  -- Whispers of other files from anyone (Query.lua).
+  if A.anyoneOps[op] then
+    if channel == "WHISPER" then A.anyoneOps[op](sender, f) end
+    return
+  end
   if op == "HI" then
     Peer(sender, f[4])
     answered[sender] = true
@@ -539,7 +549,9 @@ local function NotFoundFilter(_, _, message)
   if type(message) ~= "string" or type(ERR_CHAT_PLAYER_NOT_FOUND_S) ~= "string" then return false end
   local pattern = "^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("%%%%s", "(.+)") .. "$"
   local name = U.Name(message:match(pattern))
-  return name ~= nil and whispered[name] ~= nil and time() - whispered[name] < 15
+  local ours = name ~= nil and whispered[name] ~= nil and time() - whispered[name] < 15
+  if ours and A.OnWhisperNotFound then A:OnWhisperNotFound(name) end
+  return ours
 end
 
 function A:SyncRound(force)

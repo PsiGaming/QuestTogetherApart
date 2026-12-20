@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1-test.04
+
+- **Quest tooltips**: hover one of your quests in the world map's quest list, Blizzard's quest tracker or Questie's tracker, and a QuestTogetherApart tooltip below the game's shows, for your party members and paired friends, whether they're on it and their progress ("ready to hand in", "done", "not on it"), wherever they are in the world. The game's own party progress only knows members in range. Friends who aren't in your party show the character that has the quest, else the one they played last.
+- **Hold Shift** on such a quest for its chain (needs QuestieDB, which comes with Questie): which part of the chain it is and its first quest, and for each person how far they are in it ("on part 3, 1 quest ahead of you"). For Questie users only the quests in their log are known.
+- Options: "Members the game shows" (General page): leave party members the game already lists (in range) to the game, or list them here too. Friends page: "Tooltips: on / off" per paired friend.
+- **Query a quest**: `/qta query <character name> <quest ID>` (or target them and type only the ID) asks that character's QuestTogetherApart whether they're on the quest (with progress), whether they've completed it, and, with QuestieDB, which chain it belongs to and the chain's first quest. They need this version or newer; a private character only answers that it's private.
+- **Minimap button**: right-click now opens a menu: Options, and "Query quest..." (a box for the character's name and the quest ID, filled in with your target).
+
 ## 0.1-test.03c
 
 - A party member's name says where their quests come from (e.g. "Questie"). Hovering it now says outright whether their **QuestTogether** was detected ("QuestTogether: detected (version), last heard …" or "not detected"), besides the addons they run; for a QuestTogether user whose quests come from Questie it says QuestTogether's quests aren't read yet.
