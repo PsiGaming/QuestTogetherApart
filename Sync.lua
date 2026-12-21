@@ -543,6 +543,13 @@ local function OnlineNames()
   return online
 end
 
+-- Is `name` online (Battle.net friends, group, guild, friends list)? Looked up at most every 5 seconds.
+local online, onlineAt = {}, nil
+function A:IsOnline(name)
+  if not onlineAt or GetTime() - onlineAt > 5 then online, onlineAt = OnlineNames(), GetTime() end
+  return online[name] == true
+end
+
 -- Whispering a character who is offline makes the game print "No player named ... is currently playing"; that
 -- line is hidden for 15 seconds after each of our whispers to them (guesses, or someone who just logged off).
 local function NotFoundFilter(_, _, message)

@@ -5,7 +5,7 @@
 -- only answers that it's private. Whispers on the sync prefix (Sync.lua, A.anyoneOps):
 --   QUERY   accountID, quest ID, token
 --   ANSWER  accountID, quest ID, token, private, on the quest, completed, ready to hand in ("1" or ""), objective
---           texts (~), the quest's title (as their game knows it)
+--           texts (~), the quest's title (as their game knows it), their class (for the name's colour)
 -- Each asker gets at most one answer a second.
 
 local _, A = ...
@@ -46,10 +46,12 @@ local function Look(id)
   return false, on, completed, ready, objectives
 end
 
-local function Report(name, id, private, on, completed, ready, objectives)
-  A:Print(name .. ", " .. Label(id) .. ":")
+-- `class`: theirs (from the answer), for the name's colour.
+local function Report(name, class, id, private, on, completed, ready, objectives)
+  local colored = U.ClassName(name, class or U.ClassOf(name), name)
+  A:Print(colored .. ", " .. Label(id) .. ":")
   if private then
-    print("   " .. name .. " is private: no quests shared.")
+    print("   " .. colored .. " is private: no quests shared.")
     return
   end
   local onText = not on and "no" or ready and "yes, ready to hand in"
@@ -69,7 +71,7 @@ function A:QueryQuest(name, id)
   end
   self.lastQueried = name
   if name:lower() == (U.MyName() or ""):lower() then
-    Report(U.MyName(), id, Look(id))
+    Report(U.MyName(), nil, id, Look(id))
     return
   end
   counter = counter + 1
@@ -105,7 +107,8 @@ A.anyoneOps.QUERY = function(sender, f)
   local texts = {}
   for n, text in ipairs(objectives or {}) do texts[n] = U.Esc(text) end
   A:Whisper(sender, "ANSWER", id, token, private and "1" or "", on and "1" or "", completed and "1" or "",
-    ready and "1" or "", table.concat(texts, "~"), U.Esc(not private and A:QuestTitle(id) or ""))
+    ready and "1" or "", table.concat(texts, "~"), U.Esc(not private and A:QuestTitle(id) or ""),
+    not private and select(2, UnitClass("player")) or "")
   A:Debug("query", { dir = "answered", peer = sender, quest = id, private = private or nil })
 end
 
@@ -117,7 +120,7 @@ A.anyoneOps.ANSWER = function(sender, f)
   for n, text in ipairs(U.Split(f[10] or "", "~")) do objectives[n] = U.Unesc(text) end
   A:RememberQuest(p.id, U.Unesc(f[11] or ""))
   A:SeeAddon(sender, "qta")
-  Report(sender, p.id, f[6] == "1", f[7] == "1", f[8] == "1", f[9] == "1", objectives)
+  Report(sender, f[12] ~= "" and f[12] or nil, p.id, f[6] == "1", f[7] == "1", f[8] == "1", f[9] == "1", objectives)
 end
 
 -- "First Last 16876", or only "16876" for the target (/qta query and the popup).

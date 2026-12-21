@@ -12,6 +12,7 @@ local _, A = ...
 local U = A.U
 
 local DOT = "Interface\\AddOns\\QuestTogetherApart\\Media\\FocusDot"
+A.FOCUS_DOT = "|T" .. DOT .. ":9:9|t " -- the dot inside a text (party quest log, quest tooltips)
 A.focus = {} -- party member -> the quest they focus (memory only)
 
 local function MyFocus()
@@ -190,8 +191,14 @@ A.partyOps.FOCUS = function(sender, f)
 end
 
 -- `by`: what noticed the change ("event", "check", or "check, missed by the event"), for the debug data.
+local lastSeen
 local function MineChanged(by)
-  A:Debug("focus", { mine = MyFocus() or 0, by = by })
+  -- The game's event can fire dozens of times a second with the focused quest unchanged (seen in game; why isn't
+  -- known): only a change counts.
+  local mine = MyFocus() or 0
+  if mine == lastSeen then return end
+  lastSeen = mine
+  A:Debug("focus", { mine = mine, by = by })
   A:SendFocus()
   Changed()
 end
@@ -201,6 +208,7 @@ A:On("PLAYER_LOGIN", function()
   -- sent unless it changed). With debug data on, the look also runs beside the event, to record any change the
   -- event misses (whether Forever's event is enough on its own).
   lastSent = MyFocus() or 0
+  lastSeen = lastSent
   local event = A:On("SUPER_TRACKING_CHANGED", function() MineChanged("event") end)
   if not event or A.db.debug then
     C_Timer.NewTicker(2, function()

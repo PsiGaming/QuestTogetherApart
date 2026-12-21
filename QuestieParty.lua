@@ -215,7 +215,8 @@ local function Handle(packet, channel, sender, bytes)
   end
   local id = packet.msgId
   local m = Member(sender)
-  A:SeeAddon(sender, "questie", type(packet.ver) == "string" and packet.ver or nil)
+  -- Version 0.0.0 is QuestTogetherApart asking in Questie's place (below), not a Questie.
+  if packet.ver ~= "0.0.0" then A:SeeAddon(sender, "questie", type(packet.ver) == "string" and packet.ver or nil) end
   local changed = {}
   if id == LOG and type(packet[1]) == "table" then
     -- A full log's blocks come 3 seconds apart; the first block of a new one starts the list afresh (quests

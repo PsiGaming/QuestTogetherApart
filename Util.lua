@@ -92,6 +92,21 @@ function U.GroupUnit(name)
   end
 end
 
+-- A character's class ("PRIEST"): from their snapshot, else from the game while they're you or in your group.
+function U.ClassOf(name, snapshot)
+  if snapshot and snapshot.class then return snapshot.class end
+  local unit = name and (name == U.MyName() and "player" or U.GroupUnit(name))
+  return unit and select(2, UnitClass(unit)) or nil
+end
+
+-- `text` (by default the character's first name) in the colour of `class`.
+function U.ClassName(name, class, text)
+  text = text or ((name or "?"):match("^(%S+)") or name or "?")
+  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+  if not c then return text end
+  return string.format("|cff%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, text)
+end
+
 function U.Count(t)
   local n = 0
   for _ in pairs(t or {}) do n = n + 1 end

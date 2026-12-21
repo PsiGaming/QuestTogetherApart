@@ -23,6 +23,9 @@ local function Short(name)
   return (name or "?"):match("^(%S+)") or name
 end
 
+-- A member's first name in their class colour.
+local function Who(m) return U.ClassName(m.name, U.ClassOf(m.name, m.snapshot)) end
+
 local function FriendCharacter(name)
   for _, person in pairs(A.db.people) do
     if person.characters[name] then return person.characters[name], person end
@@ -120,6 +123,7 @@ local function Row(i)
     end
   end)
   row:SetScript("OnEnter", function(self)
+    if self.quest then A:ShowQuestTip(self, self.quest.id, self.quest.members, self.quest.title); return end
     if not self.tip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     for n, line in ipairs(self.tip) do
@@ -156,33 +160,29 @@ local function QuestLabel(id, title, level)
 end
 
 -- One person's state for a quest: text, status key, tooltip line. Their focused quest gets a dot (Focus.lua).
-local FOCUS_DOT = "|TInterface\\AddOns\\QuestTogetherApart\\Media\\FocusDot:9:9|t "
+local FOCUS_DOT = A.FOCUS_DOT
 local BaseState
 local function State(m, id)
-  local text, status, detail = BaseState(m, id)
-  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == id then
-    return FOCUS_DOT .. text, status, (detail and detail ~= "" and (detail .. "\n") or "") .. "focused"
-  end
-  return text, status, detail
+  local text, status = BaseState(m, id)
+  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == id then return FOCUS_DOT .. text, status end
+  return text, status
 end
 BaseState = function(m, id)
   if not m.snapshot then return "", "unknown" end
   local q = m.log and m.log[id]
   if q then
-    if q.complete then return "Ready", "ready", "ready to hand in" end
-    local done, total, lines = 0, 0, {}
+    if q.complete then return "Ready", "ready" end
+    local done, total = 0, 0
     for _, o in ipairs(q.objectives or {}) do
       if o.required and o.required > 0 then done, total = done + math.min(o.current or 0, o.required), total + o.required end
-      lines[#lines + 1] = (o.finished and "|cff66dd66" or "") .. tostring(o.text) .. (o.finished and "|r" or "")
     end
-    local text = total > 0 and (done .. "/" .. total) or "Have"
-    return text, "have", table.concat(lines, "\n")
+    return total > 0 and (done .. "/" .. total) or "Have", "have"
   end
   if m.done then
-    if m.done[id] then return "Done", "done", "done" end
-    return "—", "missing", "not done"
+    if m.done[id] then return "Done", "done" end
+    return "—", "missing"
   end
-  return "?", "unknown", "completed quests not known"
+  return "?", "unknown"
 end
 
 local function Line(i, y, text, color, back)
@@ -197,7 +197,7 @@ local function Line(i, y, text, color, back)
   Paint(row.title, color)
   row.back:SetColorTexture(back[1], back[2], back[3], back[4] or 1)
   for _, cell in pairs(row.cells) do cell:SetText("") end
-  row.tip, row.questID, row.questTitle, row.section = nil, nil, nil, nil
+  row.tip, row.questID, row.questTitle, row.section, row.quest = nil, nil, nil, nil, nil
   row:Show()
   return row
 end
@@ -259,11 +259,11 @@ local function DrawHeader(members)
       headerCells[c] = cell
     end
     cell.name:SetText(Short(m.name))
-    local class = m.snapshot and m.snapshot.class
+    local class = U.ClassOf(m.name, m.snapshot)
     local color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if color then cell.name:SetTextColor(color.r, color.g, color.b) else Paint(cell.name, A.ui:Color("heading")) end
     cell.note:SetText(m.note or "")
-    cell.full = m.name
+    cell.full = U.ClassName(m.name, class, m.name)
     local s = m.snapshot
     cell.detail = s and string.format("Level %s. %s quests in the log, %s completed.", tostring(s.level or "?"),
       #(s.quests or {}), s.completedCount and tostring(s.completedCount) or "unknown number of") or m.note
@@ -322,15 +322,14 @@ local function DrawQuests(members)
       if i >= MAX_ROWS then break end
       i = i + 1
       local row = Line(i, y, QuestLabel(q.id, q.title, q.level), ui:Color("body"), n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
-      local tip = { QuestLabel(q.id, q.title, q.level) }
       for c, m in ipairs(members) do
-        local text, status, detail = State(m, q.id)
+        local text, status = State(m, q.id)
         local cell = Cell(row, c)
         cell:SetText(text)
         Paint(cell, ui:Status(status))
-        if detail and detail ~= "" then tip[#tip + 1] = Short(m.name) .. ": " .. detail end
       end
-      row.tip = tip
+      -- The same tooltip as on the game's quest logs (Tooltips.lua), for these columns.
+      row.quest = { id = q.id, members = members, title = QuestLabel(q.id, q.title, q.level) }
       y = y - ROW
     end
   end
@@ -355,7 +354,7 @@ local function DrawCatchUp(members)
     for _, m in ipairs(members) do if m ~= who and m.snapshot then to = m; break end end
   end
   catchWho, catchTo = who and who.name, to and to.name
-  window.catchLabel:SetText(to and (Short(who.name) .. " catching up to " .. Short(to.name)) or "")
+  window.catchLabel:SetText(to and (Who(who) .. " catching up to " .. Who(to)) or "")
   local i, y = 0, 0
   local function Text(text, color, back)
     i = i + 1
@@ -404,22 +403,22 @@ local function DrawCatchUp(members)
   table.sort(inLog, function(a, b) return (a.level or 0) < (b.level or 0) end)
   i = i + 1
   local _, inLogFolded = Section(i, y, "catchup:inLog", string.format("In %s's quest log, not in %s (%d)",
-    Short(to.name), who.kind == "me" and "yours" or (Short(who.name) .. "'s"), #inLog))
+    Who(to), who.kind == "me" and "yours" or (Who(who) .. "'s"), #inLog))
   y = y - ROW
   for n, q in ipairs(inLogFolded and {} or inLog) do
     local done = who.done and who.done[q.id]
     local text, status = State(to, q.id)
     local c = ui:Status(status)
     local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(done)|r" or "")
-      .. "  " .. ui:Hex(c) .. Short(to.name) .. ": " .. text .. "|r", ui:Color("body"),
+      .. "  " .. Who(to) .. ui:Hex(c) .. ": " .. text .. "|r", ui:Color("body"),
       n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
     Mark(row, q.id, q.title, s.showHidden and Reason(q.id, q.title, false))
     i, y = i + 1, y - ROW
   end
   -- Completed by them, not by you.
   if not to.done or not who.done then
-    Text(not to.done and (Short(to.name) .. "'s completed quests aren't known yet.")
-      or (Short(who.name) .. "'s completed quests aren't known yet."), ui:Color("muted"))
+    Text(not to.done and (Who(to) .. "'s completed quests aren't known yet.")
+      or (Who(who) .. "'s completed quests aren't known yet."), ui:Color("muted"))
     return i, y
   end
   local candidates = {}
@@ -459,14 +458,14 @@ local function DrawCatchUp(members)
     window.filterLabel:SetText(#notes > 0 and ((s.showHidden and "Shown though filtered: " or "Filtered out: ")
       .. table.concat(notes, ", ")) or "")
   end
-  local you = who.kind == "me" and "you" or Short(who.name)
+  local you = who.kind == "me" and "you" or Who(who)
   local function Copies(id) return copies[id] and ("  |cff888888x" .. copies[id] .. "|r") or "" end
 
   -- Without QuestieDB: one list, by level.
   if not A:QuestieDB() then
     Notes()
     i = i + 1
-    local _, doneFolded = Section(i, y, "catchup:done", string.format("Done by %s, not by %s (%d)", Short(to.name),
+    local _, doneFolded = Section(i, y, "catchup:done", string.format("Done by %s, not by %s (%d)", Who(to),
       you, #missing))
     y = y - ROW
     for n, id in ipairs(doneFolded and {} or missing) do
@@ -550,8 +549,8 @@ local function DrawCatchUp(members)
       y = y - ROW
       return
     end
-    local label = string.format("%s  %schain of %d: %s %d/%d, %s %d/%d|r%s", QuestLabel(entry.id), grey, entry.total,
-      Short(to.name), entry.toDone, entry.total, you, entry.whoDone, entry.total, extra)
+    local label = string.format("%s  %schain of %d:|r %s %s%d/%d,|r %s %s%d/%d|r%s", QuestLabel(entry.id), grey,
+      entry.total, Who(to), grey, entry.toDone, entry.total, you, grey, entry.whoDone, entry.total, extra)
     local row, folded = Section(i, y, "chain:" .. entry.id, label, true, ui:Color("body"), back)
     row.questID, row.questTitle = entry.id, A:QuestTitle(entry.id)
     y = y - ROW
@@ -608,7 +607,7 @@ local function DrawCatchUp(members)
     false, true)
   Bucket("catchup:locked", "Needs another quest first", plan.locked,
     function(e) return Where(e.id) .. Needs(e) end, false, true)
-  Bucket("catchup:later", "Later: above " .. (who.kind == "me" and "your" or (Short(who.name) .. "'s")) .. " level",
+  Bucket("catchup:later", "Later: above " .. (who.kind == "me" and "your" or (Who(who) .. "'s")) .. " level",
     plan.later, From, true)
   if i >= MAX_ROWS then Text("... more not shown", ui:Color("muted")) end
   return i, y

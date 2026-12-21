@@ -16,7 +16,8 @@
 --   completed   how many completed quests the game returns (GetAllCompletedQuestIDs) and how long it took: at load,
 --               25 seconds later, every 5 minutes and at logout
 --   unitOnQuest in a group: for each party member, which of your quests C_QuestLog.IsUnitOnQuest says they have
---   addonMessage  addon messages on QuestTogether's prefix and the earlier QuestTogetherApart's: prefix, message
+--   addonMessage  addon messages on QuestTogether's prefixes (QuestTogether3; QuestTogether2 of 7.x/8.x) and the
+--               earlier QuestTogetherApart's: prefix, message
 --               type, channel, sender, length and the full text (first SAMPLE per prefix and type), counts for all
 --   friendList  also read directly 12 seconds after loading (FRIENDLIST_UPDATE may not come)
 --   prefixes    the result of registering our watched prefixes at load, and 60 seconds later whether
@@ -34,7 +35,9 @@ if not A then return end
 local LIMIT = 200
 local SAMPLE = 5
 local TEXT = 2000
-local PREFIXES = { "QuestTogether3", "QTApart1", "QTApartDev1" }
+-- QuestTogether2: QuestTogether 7.x/8.x's prefix (9.0 changed it to QuestTogether3), listened to only to rule out
+-- party members on a version that old; to be removed once ruled out.
+local PREFIXES = { "QuestTogether3", "QTApart1", "QTApartDev1", "QuestTogether2" }
 local WATCHED = {}
 for _, prefix in ipairs(PREFIXES) do WATCHED[prefix] = true end
 -- Quests spread over Forever's quest table (wago.tools QuestV2, wowf 1.60.1.71542), the newest Forever quests
@@ -266,7 +269,7 @@ end
 
 -- Whether the prefixes QuestTogetherApart listens on are registered here (a client can register only so many;
 -- an unregistered prefix's messages never arrive), with how many this client has registered in all.
-local LISTENED = { "QuestTogether3", "QTApart1", "questie" }
+local LISTENED = { "QuestTogether3", "QTApart1", "questie", "QuestTogether2" }
 local function Prefixes(when)
   local registered = Try(C_ChatInfo.GetRegisteredAddonMessagePrefixes)
   local entry = { when = when, total = type(registered) == "table" and #registered or nil, registered = {} }

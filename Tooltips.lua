@@ -1,16 +1,18 @@
 -- QuestTogetherApart: quest tooltips. Hovering one of your quests in the world map's quest list, Blizzard's quest
--- tracker or Questie's tracker shows a small tooltip of ours right below the game's (or Questie's) own: for each
+-- tracker or Questie's tracker shows a small tooltip of ours right above the game's (or Questie's) own: for each
 -- party member and paired friend, whether they're on the quest and how far, from QuestTogetherApart's data, which
 -- has no range limit (the game's own party progress only knows members in range). Holding Shift adds the quest's
--- chain (with QuestieDB): which part this is, and how far each of them is in it, ahead of or behind you.
+-- chain (with QuestieDB): which part this is, and how far each of them is in it, ahead of or behind you. The party
+-- quest log's quest rows show the same tooltip for its columns (A:ShowQuestTip).
 -- Who is listed:
 --   party members with data, from the best source (A:PartySource). Members the game lists itself (in range and on
 --     the quest) are left out, unless the option (General page) says to list everyone.
---   paired friends who aren't in the party (each can be left out, Friends page): their characters with the quest in
---     their log, else only their most recent character.
+--   paired friends who aren't in the party, chosen per character of yours (Friends page, db.tipPicks): their
+--     online character first; else the character you picked; else (automatic) their characters with the quest in
+--     their log. "Don't show" leaves them out.
 -- A tooltip of our own rather than lines added to theirs: Questie redraws its tracker tooltip twice a second, and
--- Shift needs a redraw; ours redraws by itself and leaves Blizzard's and Questie's alone. It hides when the mouse
--- leaves what it belongs to.
+-- Shift needs a redraw; ours redraws by itself and leaves Blizzard's and Questie's alone. Above, so the mouse
+-- pointer doesn't cover it (below only when there's no room). It hides when the mouse leaves what it belongs to.
 -- Hooks: Blizzard's EventRegistry callbacks "QuestMapLogTitleButton.OnEnter" (the map's quest list) and
 -- "OnQuestBlockHeader.OnEnter" (the tracker), fired after their own tooltip is set up; Questie's
 -- TrackerQuestTooltip.Show (a Questie internal, looked up through QuestieLoader: fails silently when it changes).
@@ -21,13 +23,7 @@ local U = A.U
 local GREY, GREEN = "|cff999999", "|cff66dd66"
 local tip, hover, watch = nil, nil, 0
 
-local function Short(name) return (name or "?"):match("^(%S+)") or name end
-
-local function Colored(name, class)
-  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-  if not c then return name end
-  return string.format("|cff%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, name)
-end
+local function Name(p) return U.ClassName(p.name, U.ClassOf(p.name, p.snapshot)) end
 
 local function Title(id)
   local facts = A:QuestFacts(id)
@@ -41,9 +37,32 @@ local function Sets(snapshot)
   return log, snapshot.completed and U.IDSet(snapshot.completed) or nil
 end
 
+local function HasQuest(snapshot, id)
+  for _, q in ipairs(snapshot.quests or {}) do if q.id == id then return true end end
+  return false
+end
+
 ---------------------------------------------------------------------------
 -- Who and what
 ---------------------------------------------------------------------------
+
+-- A paired friend's characters to list for quest `id` (none when left out), each { name, snapshot, note }.
+local function FriendCharacters(person, pick, id)
+  local names = {}
+  for name in pairs(person.characters) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    if A:IsOnline(name) then return { { name = name, snapshot = person.characters[name], note = "online" } } end
+  end
+  local s = pick and person.characters[pick]
+  if s then return { { name = pick, snapshot = s, note = "saved " .. U.Ago(s.syncedAt) } } end
+  local out = {}
+  for _, name in ipairs(names) do
+    local c = person.characters[name]
+    if HasQuest(c, id) then out[#out + 1] = { name = name, snapshot = c, note = "saved " .. U.Ago(c.syncedAt) } end
+  end
+  return out
+end
 
 local function People(id)
   local list, inGroup = {}, {}
@@ -60,30 +79,14 @@ local function People(id)
       if snapshot and not gameLists then list[#list + 1] = { name = name, snapshot = snapshot, note = note } end
     end
   end
+  local picks = A.db.tipPicks[me] or {}
   local friends = {}
-  for _, person in pairs(A.db.people) do
+  for accountID, person in pairs(A.db.people) do
     local grouped = false
     for name in pairs(person.known or {}) do if inGroup[name] then grouped = true end end
-    if not person.hideInTips and not grouped then
-      local names = {}
-      for name in pairs(person.characters) do names[#names + 1] = name end
-      table.sort(names)
-      local added, latest = false, nil
-      for _, name in ipairs(names) do
-        local s = person.characters[name]
-        local has = false
-        for _, q in ipairs(s.quests or {}) do if q.id == id then has = true end end
-        if has then
-          friends[#friends + 1] = { name = name, snapshot = s, note = "saved " .. U.Ago(s.syncedAt) }
-          added = true
-        end
-        if not latest or (s.syncedAt or 0) > (person.characters[latest].syncedAt or 0) then latest = name end
-      end
-      if person.current and person.characters[person.current] then latest = person.current end
-      if not added and latest then
-        local s = person.characters[latest]
-        friends[#friends + 1] = { name = latest, snapshot = s, note = "saved " .. U.Ago(s.syncedAt) }
-      end
+    local pick = picks[accountID]
+    if pick ~= "off" and not grouped then
+      for _, c in ipairs(FriendCharacters(person, pick, id)) do friends[#friends + 1] = c end
     end
   end
   table.sort(friends, function(a, b) return a.name < b.name end)
@@ -94,8 +97,10 @@ end
 local function Progress(lines, p, id)
   local log, done = Sets(p.snapshot)
   local q = log[id]
-  local name = Colored(Short(p.name), p.snapshot.class)
-  local note = p.note and ("  " .. GREY .. p.note .. "|r") or ""
+  local name = Name(p)
+  if A:FocusOf(p.name) == id then name = A.FOCUS_DOT .. name end
+  local focused = A:FocusOf(p.name) == id and ("  " .. GREY .. "focused|r") or ""
+  local note = focused .. (p.note and p.kind ~= "me" and ("  " .. GREY .. p.note .. "|r") or "")
   if q and q.complete then
     lines[#lines + 1] = name .. ": " .. GREEN .. "ready to hand in|r" .. note
   elseif q then
@@ -122,31 +127,39 @@ local function Chain(lines, id, people)
   if not chain then lines[#lines + 1] = "Not part of a quest chain."; return end
   lines[#lines + 1] = string.format("Chain: part %d of %d, starting with %s", chain.index[id], #chain.parts,
     Title(chain.parts[1]))
-  local own = A.db.mine[U.MyName()]
-  local myLog, myDone = Sets(own or {})
-  myLog[id] = myLog[id] or true
+  local own = A.db.mine[U.MyName()] or {}
+  local myLog, myDone = Sets(own)
   local _, _, mine = A:ChainReach(chain, myDone, myLog)
   for _, p in ipairs(people) do
-    local log, done = Sets(p.snapshot)
-    local at, have, count = A:ChainReach(chain, done, log)
-    local text
-    if at == 0 then
-      text = done and "hasn't started it" or "no part in their quest log (completed quests not known)"
-    else
-      local where = have and ("on part " .. at) or (at == #chain.parts and "finished it")
-        or ("done up to part " .. at)
-      local diff = count - mine
-      local quests = math.abs(diff) == 1 and " quest" or " quests"
-      text = where .. ", " .. (diff > 0 and (diff .. quests .. " ahead of you")
-        or diff < 0 and (-diff .. quests .. " behind you") or "level with you")
+    if p.kind ~= "me" then
+      local log, done = Sets(p.snapshot)
+      local at, have, count = A:ChainReach(chain, done, log)
+      local text
+      if at == 0 then
+        text = done and "hasn't started it" or "no part in their quest log (completed quests not known)"
+      else
+        local where = have and ("on part " .. at) or (at == #chain.parts and "finished it")
+          or ("done up to part " .. at)
+        local diff = count - mine
+        local quests = math.abs(diff) == 1 and " quest" or " quests"
+        text = where .. ", " .. (diff > 0 and (diff .. quests .. " ahead of you")
+          or diff < 0 and (-diff .. quests .. " behind you") or "level with you")
+      end
+      lines[#lines + 1] = Name(p) .. ": " .. text
     end
-    lines[#lines + 1] = Colored(Short(p.name), p.snapshot.class) .. ": " .. text
   end
 end
 
 ---------------------------------------------------------------------------
 -- The tooltip
 ---------------------------------------------------------------------------
+
+-- The top of `frame` in UIParent's coordinates.
+local function Top(frame)
+  local top = frame:GetTop()
+  if not top then return nil end
+  return top * frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+end
 
 local SafeDraw
 local function Draw()
@@ -157,7 +170,10 @@ local function Draw()
     if tip then tip:Hide() end
     return
   end
-  local people = People(hover.id)
+  local people = {}
+  for _, p in ipairs(hover.people or People(hover.id)) do
+    if p.snapshot then people[#people + 1] = p end
+  end
   local lines = {}
   for _, p in ipairs(people) do Progress(lines, p, hover.id) end
   if IsShiftKeyDown() then
@@ -176,33 +192,31 @@ local function Draw()
       watch = watch + elapsed
       if watch < 0.1 then return end
       watch = 0
-      -- Gone when the mouse leaves; placed again when the tooltip it hangs below goes away.
+      -- Gone when the mouse leaves; placed again when the tooltip it sits on goes away.
       if not hover or not hover.owner:IsVisible() or not hover.owner:IsMouseOver() then
         hover = nil
         tip:Hide()
-      elseif hover.below and not hover.below:IsShown() then
+      elseif hover.on and not hover.on:IsShown() then
         SafeDraw()
       end
     end)
   end
   local main = hover.main
-  local below = main and main:IsShown() and main or nil
+  local on = main and main:IsShown() and main or nil
+  local anchor = on or owner
   tip:SetOwner(owner, "ANCHOR_NONE")
-  tip:AddLine("QuestTogetherApart", 1, 1, 1)
+  tip:AddLine(hover.title or "QuestTogetherApart", 1, 1, 1)
   for _, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85) end
   tip:ClearAllPoints()
-  if below then
-    tip:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, 0)
-  else
-    tip:SetPoint("TOPRIGHT", owner, "TOPLEFT", -4, 0)
-  end
+  tip:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, on and 0 or 2)
   tip:Show()
-  -- No room below the other tooltip: above it instead.
-  if below and (below:GetBottom() or 0) < (tip:GetHeight() or 0) then
+  -- No room above: below instead.
+  local top, screen = Top(anchor), UIParent:GetTop()
+  if top and screen and top + (tip:GetHeight() or 0) > screen then
     tip:ClearAllPoints()
-    tip:SetPoint("BOTTOMLEFT", below, "TOPLEFT", 0, 0)
+    tip:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, on and 0 or -2)
   end
-  hover.below = below
+  hover.on = on
 end
 
 -- Errors go to the debug data only, and end the hover (no error every tenth of a second).
@@ -215,17 +229,60 @@ SafeDraw = function()
   end
 end
 
--- `owner`: the hovered quest line; `main`: the tooltip shown for it by Blizzard or Questie, if any.
-local function Hover(owner, id, main)
+-- `owner`: the hovered line; `main`: the tooltip shown for it by Blizzard or Questie, if any; `people` (the party
+-- quest log's columns) and `title` replace the default list and heading.
+local function Hover(owner, id, main, people, title)
   if not A.db or A.off or type(id) ~= "number" or not owner then return end
-  hover = { owner = owner, id = id, main = main }
+  hover = { owner = owner, id = id, main = main, people = people, title = title }
   watch = 0
   SafeDraw()
 end
 
+-- The party quest log's quest rows: the same tooltip for its columns (members with kind, name, snapshot, note).
+function A:ShowQuestTip(row, id, members, title) Hover(row, id, nil, members, title) end
+
 A:On("MODIFIER_STATE_CHANGED", function()
   if hover then SafeDraw() end
 end)
+
+---------------------------------------------------------------------------
+-- Friends page: the character of a friend to show, per character of yours
+---------------------------------------------------------------------------
+
+-- The button's label for a friend, for the character you're on.
+function A:TipPickLabel(accountID)
+  local pick = (self.db.tipPicks[U.MyName()] or {})[accountID]
+  if pick == "off" then return "Tooltips: off" end
+  return "Tooltips: " .. (pick and (pick:match("^(%S+)") or pick) or "auto")
+end
+
+-- The menu of choices for a friend; `owner` is the button.
+function A:TipPickMenu(owner, accountID)
+  local person = self.db.people[accountID]
+  if not person then return end
+  local me = U.MyName()
+  local function Get() return (self.db.tipPicks[me] or {})[accountID] end
+  local function Set(value)
+    self.db.tipPicks[me] = self.db.tipPicks[me] or {}
+    self.db.tipPicks[me][accountID] = value
+    if next(self.db.tipPicks[me]) == nil then self.db.tipPicks[me] = nil end
+    if self.ui then self.ui:Sync() end
+  end
+  MenuUtil.CreateContextMenu(owner, function(_, root)
+    root:CreateTitle("In quest tooltips, while you're on " .. (me or "?"))
+    root:CreateRadio("Automatic: their online character, else those with the quest", function() return Get() == nil end,
+      function() Set(nil) end)
+    local names = {}
+    for name in pairs(person.characters) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+      local c = person.characters[name]
+      root:CreateRadio(U.ClassName(name, c.class, name) .. " (" .. tostring(c.level or "?") .. ")",
+        function() return Get() == name end, function() Set(name) end)
+    end
+    root:CreateRadio("Don't show", function() return Get() == "off" end, function() Set("off") end)
+  end)
+end
 
 ---------------------------------------------------------------------------
 -- Hooks

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1-test.04a
+
+- **Quest tooltips now sit above** the game's (or Questie's) tooltip instead of below it, where the mouse pointer covered part of them; below only when there's no room at the top of the screen.
+- **Names in class colours** everywhere: quest tooltips, the party quest log's column names and their tooltips, the Catch up view's texts, and `/qta query` answers.
+- **The party quest log's quests show the same tooltip** as the game's quest logs: each person's progress, notes, focus, and Shift for the quest's chain.
+- **Which of a friend's characters the quest tooltips show, per character of yours** (Friends page, "Tooltips: auto / name / off"): their online character comes first; otherwise the character you picked, or with "auto" their characters that have the quest in their log; "off" leaves them out while you're on that character. Replaces 04's single on/off per friend (and its guess at their last-played character).
+- Fixed: a friend whose QuestTogetherApart asks Questie users for their quests (when they don't have Questie) was listed as running "Questie 0.0.0".
+- Fixed: when the game reports dozens of focus changes a second with nothing actually changed, QuestTogetherApart no longer redraws for each one (or fills the debug data with them).
+- Debug data: also listens for QuestTogether 7.x/8.x's messages, to rule out party members on a QuestTogether that old.
+
 ## 0.1-test.04
 
 - **Quest tooltips**: hover one of your quests in the world map's quest list, Blizzard's quest tracker or Questie's tracker, and a QuestTogetherApart tooltip below the game's shows, for your party members and paired friends, whether they're on it and their progress ("ready to hand in", "done", "not on it"), wherever they are in the world. The game's own party progress only knows members in range. Friends who aren't in your party show the character that has the quest, else the one they played last.
