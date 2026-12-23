@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: QuestTogetherApart Quests
+## Notes: Quest data for QuestTogetherApart (chains and stages, class and faction versions, levels, where quests start, names). Loaded only when needed.
+## Author: Psipherious
+## Version: 0.1-test.05
+## Category: Quests
+## Dependencies: QuestTogetherApart
+## LoadOnDemand: 1
+## X-License: MIT (data partly from AllTheThings, MIT: LICENSE-ATT.txt)
+
+Quests.lua

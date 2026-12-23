@@ -2,8 +2,10 @@
 -- tracker or Questie's tracker shows a small tooltip of ours right above the game's (or Questie's) own: for each
 -- party member and paired friend, whether they're on the quest and how far, from QuestTogetherApart's data, which
 -- has no range limit (the game's own party progress only knows members in range). Holding Shift adds the quest's
--- chain (with QuestieDB): every part in order, numbered, this one highlighted, and how far each of them is in it,
--- ahead of or behind you. The party
+-- chain (our chain table, Chains.lua): its name, the stage this part is in (other stages one line each) or a window
+-- around it for a long chain, numbered, this one highlighted, and how far each of them is in their own version of
+-- it, ahead of or behind you. Each person's state is on their own version of the quest (another class's or
+-- faction's version of the same step), or "other class" / "other faction". The party
 -- quest log's quest rows show the same tooltip for its columns (A:ShowQuestTip).
 -- Who is listed:
 --   party members with data, from the best source (A:PartySource). Members the game lists itself (in range and on
@@ -38,10 +40,32 @@ local function Sets(snapshot)
   return log, snapshot.completed and U.IDSet(snapshot.completed) or nil
 end
 
+-- Has quest `id` (any class's or faction's version of it) in their log.
 local function HasQuest(snapshot, id)
-  for _, q in ipairs(snapshot.quests or {}) do if q.id == id then return true end end
+  local versions = {}
+  for _, v in ipairs(A:QuestVersions(id)) do versions[v] = true end
+  for _, q in ipairs(snapshot.quests or {}) do if versions[q.id] then return true end end
   return false
 end
+
+local function WhoOf(p)
+  p.who = p.who or A:WhoOf(p.name, p.snapshot)
+  return p.who
+end
+
+-- "Hunter" for "HUNTER".
+local function ClassText(class)
+  local names = rawget(_G, "LOCALIZED_CLASS_NAMES_MALE")
+  return names and names[class] or (class:sub(1, 1) .. class:sub(2):lower())
+end
+
+-- " (Hunter version)" when `v` is another class's version of quest `id`.
+local function VersionNote(v, id)
+  local class = v ~= id and A:QuestClass(v)
+  return class and ("  " .. GREY .. "(" .. ClassText(class) .. " version)|r") or ""
+end
+
+local Redraw -- SafeDraw, below
 
 ---------------------------------------------------------------------------
 -- Who and what
@@ -95,13 +119,21 @@ local function People(id)
   return list
 end
 
+-- Their state on their own version of quest `id`.
 local function Progress(lines, p, id)
   local log, done = Sets(p.snapshot)
-  local q = log[id]
   local name = Name(p)
-  if A:FocusOf(p.name) == id then name = A.FOCUS_DOT .. name end
-  local focused = A:FocusOf(p.name) == id and ("  " .. GREY .. "focused|r") or ""
-  local note = focused .. (p.note and p.kind ~= "me" and ("  " .. GREY .. p.note .. "|r") or "")
+  local v, closed = A:VersionFor(id, WhoOf(p), log, done)
+  if not v then
+    lines[#lines + 1] = name .. ": " .. GREY .. (closed == "faction" and "other faction" or "other class") .. "|r"
+    return
+  end
+  local q = log[v]
+  if A:FocusOf(p.name) == v then name = A.FOCUS_DOT .. name end
+  local focused = A:FocusOf(p.name) == v and ("  " .. GREY .. "focused|r") or ""
+  local note = (p.kind ~= "me" and VersionNote(v, id) or "") .. focused
+    .. (p.note and p.kind ~= "me" and ("  " .. GREY .. p.note .. "|r") or "")
+  id = v
   if q and q.complete then
     lines[#lines + 1] = name .. ": " .. GREEN .. "completed, ready to turn in|r" .. note
   elseif q then
@@ -118,40 +150,84 @@ local function Progress(lines, p, id)
   end
 end
 
+-- A long chain without stages shows a window around this part.
+local BEFORE, AFTER, LONG = 3, 6, 12
+
+local titlesAsked = {}
 local function Chain(lines, id, people)
-  if not A:QuestieDB() then
-    lines[#lines + 1] = GREY .. "Quest chains need QuestieDB (it comes with Questie).|r"
+  if not A:ChainsAvailable() then
+    lines[#lines + 1] = GREY .. "Quest chains need QuestTogetherApart Chains (it comes with QuestTogetherApart:"
+      .. " restart the game after installing).|r"
     return
   end
-  local chain = A:QuestChain(id)
-  if chain == nil then lines[#lines + 1] = GREY .. "QuestieDB doesn't know this quest.|r"; return end
+  local me = A:Me()
+  local own = A.db.mine[U.MyName()] or {}
+  local myLog, myDone = Sets(own)
+  local mine = A:VersionFor(id, me, myLog, myDone) or id
+  local chain = A:QuestChain(mine, me)
   if not chain then lines[#lines + 1] = "Not part of a quest chain."; return end
-  -- Every part in order, numbered; this quest highlighted.
-  lines[#lines + 1] = string.format("Quest chain: part %d of %d", chain.index[id], #chain.parts)
-  for n, q in ipairs(chain.parts) do
-    lines[#lines + 1] = q == id and string.format("%s> %d. %s|r", HERE, n, Title(q))
+  local here, total = chain.index[mine], #chain.parts
+  local shown = {}
+  local function Part(n)
+    local q = chain.parts[n]
+    shown[#shown + 1] = q
+    lines[#lines + 1] = n == here and string.format("%s> %d. %s|r", HERE, n, Title(q))
       or string.format("    %d. %s", n, Title(q))
   end
+  lines[#lines + 1] = string.format("%s: part %d of %d", chain.label or "Quest chain", here, total)
+  if #chain.stages > 0 then
+    -- Named stages: the one this part is in, listed; the others one line each.
+    for s, stage in ipairs(chain.stages) do
+      local count = stage.to - stage.from + 1
+      if here >= stage.from and here <= stage.to then
+        lines[#lines + 1] = string.format("Stage %d of %d: %s", s, #chain.stages, stage.name)
+        for n = stage.from, stage.to do Part(n) end
+      else
+        lines[#lines + 1] = string.format("%s    Stage %d: %s (%d %s)|r", GREY, s, stage.name, count,
+          count == 1 and "quest" or "quests")
+      end
+    end
+  elseif total > LONG then
+    local from, to = math.max(1, here - BEFORE), math.min(total, here + AFTER)
+    if from > 1 then lines[#lines + 1] = string.format("%s    ... %d earlier quests|r", GREY, from - 1) end
+    for n = from, to do Part(n) end
+    if to < total then lines[#lines + 1] = string.format("%s    ... %d more quests|r", GREY, total - to) end
+  else
+    for n = 1, total do Part(n) end
+  end
+  -- Titles the game hasn't given yet: asked for once, the tooltip redrawn when they're in.
+  local unknown = {}
+  for _, q in ipairs(shown) do
+    if not A:QuestTitle(q) and not titlesAsked[q] then titlesAsked[q] = true; unknown[#unknown + 1] = q end
+  end
+  if #unknown > 0 then A:RequestTitles(unknown, function() if hover and Redraw then Redraw() end end) end
+
+  -- Where each of them is in their own version of the chain.
   for _, p in ipairs(people) do
     if p.kind ~= "me" then lines[#lines + 1] = " "; break end
   end
-  local own = A.db.mine[U.MyName()] or {}
-  local myLog, myDone = Sets(own)
-  local _, _, mine = A:ChainReach(chain, myDone, myLog)
+  local _, _, myCount = A:ChainReach(chain, myDone, myLog)
   for _, p in ipairs(people) do
     if p.kind ~= "me" then
       local log, done = Sets(p.snapshot)
-      local at, have, count = A:ChainReach(chain, done, log)
+      local v, closed = A:VersionFor(mine, WhoOf(p), log, done)
       local text
-      if at == 0 then
-        text = done and "hasn't started it" or "no part in their quest log (turned-in quests not known)"
+      if not v then
+        text = GREY .. (closed == "faction" and "other faction" or "other class") .. "|r"
       else
-        local where = have and ("on part " .. at) or (at == #chain.parts and "turned in the whole chain")
-          or ("turned in up to part " .. at)
-        local diff = count - mine
-        local quests = math.abs(diff) == 1 and " quest" or " quests"
-        text = where .. ", " .. (diff > 0 and (diff .. quests .. " ahead of you")
-          or diff < 0 and (-diff .. quests .. " behind you") or "level with you")
+        local theirs = A:QuestChain(v, WhoOf(p)) or chain
+        local at, have, count = A:ChainReach(theirs, done, log)
+        if at == 0 then
+          text = done and "hasn't started it" or "no part in their quest log (turned-in quests not known)"
+        else
+          local where = have and ("on part " .. at) or (at == #theirs.parts and "turned in the whole chain")
+            or ("turned in up to part " .. at)
+          local diff = count - myCount
+          local quests = math.abs(diff) == 1 and " quest" or " quests"
+          text = where .. ", " .. (diff > 0 and (diff .. quests .. " ahead of you")
+            or diff < 0 and (-diff .. quests .. " behind you") or "level with you")
+        end
+        text = text .. VersionNote(v, mine)
       end
       lines[#lines + 1] = Name(p) .. ": " .. text
     end
@@ -187,8 +263,14 @@ local function Draw()
   if IsShiftKeyDown() then
     if #lines > 0 then lines[#lines + 1] = " " end
     Chain(lines, hover.id, people)
-  elseif #lines > 0 and A:QuestieDB() then
-    lines[#lines + 1] = GREY .. "Shift: quest chain|r"
+  elseif #lines > 0 and A:ChainsAvailable() then
+    local me = A:Me()
+    local mine = A:VersionFor(hover.id, me) or hover.id
+    local chain = A:QuestChain(mine, me)
+    if chain then
+      lines[#lines + 1] = string.format("%sShift: %s, part %d of %d|r", GREY, chain.label or "quest chain",
+        chain.index[mine], #chain.parts)
+    end
   end
   if #lines == 0 then
     if tip then tip:Hide() end
@@ -236,6 +318,7 @@ SafeDraw = function()
     A:Debug("error", { where = "tooltip", message = tostring(err) })
   end
 end
+Redraw = SafeDraw
 
 -- `owner`: the hovered line; `main`: the tooltip shown for it by Blizzard or Questie, if any; `people` (the party
 -- quest log's columns) and `title` replace the default list and heading.

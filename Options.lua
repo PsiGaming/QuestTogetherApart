@@ -85,8 +85,8 @@ local pages = {
       L:Heading("Quest tooltips")
       L:Text("Hovering one of your quests in the world map's quest list or a quest tracker (Blizzard's or Questie's) "
         .. "shows, above the game's tooltip, whether your party members and paired friends are on it and how far, "
-        .. "wherever they are (the party quest log's quests show the same). Hold Shift for the quest's chain (needs "
-        .. "QuestieDB). Which of a friend's characters are shown: Friends page.")
+        .. "wherever they are (the party quest log's quests show the same). Hold Shift for the quest's chain. Which "
+        .. "of a friend's characters are shown: Friends page.")
       L:Choice("Members the game shows", { { key = "game", label = "Leave them to the game" },
         { key = "all", label = "List them here too" } }, function() return A.db.tooltips.gameListed end,
         function(v) A.db.tooltips.gameListed = v end)
@@ -204,7 +204,7 @@ local pages = {
     title = "Catch up",
     build = function(L)
       local s = function() return A.db.catchup end
-      L:Text("What the party quest log's Catch up view leaves out of \"Done by ..., not by you\".")
+      L:Text("What the party quest log's Catch up view leaves out of \"Turned in by ..., not by you\".")
       L:Heading("Levels")
       L:Slider("Levels below target", 0, 60, 1, function() return s().belowTarget end,
         function(v) s().belowTarget = v; A:RenderPartyLog() end)
@@ -214,16 +214,21 @@ local pages = {
       L:Text("Hides completed quests below this level. The higher of the two limits applies.")
       L:Heading("Quest types")
       L:Text("", function()
-        return A:QuestieDB() and "|cff66dd66QuestieDB found|r: class, profession and race quests are recognised."
-          or "|cffff9966QuestieDB not found|r (it comes with Questie): class, profession and race quests can't be "
-          .. "recognised, and copies of a quest aren't merged. Right-click a quest in the Catch up view to hide it."
+        if A:QuestDataAvailable() then
+          return "|cff66dd66Quest data found|r (QuestTogetherApart Quests): class, profession and race quests are "
+            .. "recognised, and copies of a quest are merged." .. (A:QuestieDB() and " QuestieDB fills in quests "
+            .. "it's missing." or "")
+        end
+        return "|cffff9966Quest data not found|r: QuestTogetherApart Quests (in the same download) isn't installed or "
+          .. "enabled" .. (A:QuestieDB() and "; QuestieDB is used instead." or ", so class, profession and race "
+          .. "quests can't be recognised. Right-click a quest in the Catch up view to hide it.")
       end)
-      L:Check("Hide profession quests", "Quests that need a profession (and Forever's Camping quests). Needs "
-        .. "QuestieDB.", function() return s().hideProfession end, function(v) s().hideProfession = v; A:RenderPartyLog() end)
-      L:Check("Hide other classes' quests", "Class quests for a class other than the catching-up character's. "
-        .. "Needs QuestieDB.", function() return s().hideOtherClass end, function(v) s().hideOtherClass = v; A:RenderPartyLog() end)
-      L:Check("Hide other races' quests", "Quests your race can't take (when you're the one catching up). Needs "
-        .. "QuestieDB.", function() return s().hideOtherRace end, function(v) s().hideOtherRace = v; A:RenderPartyLog() end)
+      L:Check("Hide profession quests", "Quests that need a profession (and Forever's Camping quests).",
+        function() return s().hideProfession end, function(v) s().hideProfession = v; A:RenderPartyLog() end)
+      L:Check("Hide other classes' quests", "Class quests for a class other than the catching-up character's, in "
+        .. "every version.", function() return s().hideOtherClass end, function(v) s().hideOtherClass = v; A:RenderPartyLog() end)
+      L:Check("Hide other races' quests", "Quests your race can't take (when you're the one catching up).",
+        function() return s().hideOtherRace end, function(v) s().hideOtherRace = v; A:RenderPartyLog() end)
       L:Check("Hide quests without a name", "Quests the game gives no name for (hidden or retired quests).",
         function() return s().hideUnnamed end, function(v) s().hideUnnamed = v; A:RenderPartyLog() end)
       L:Check("Show filtered quests anyway", "Lists them, each with the reason it would be hidden.",

@@ -1,9 +1,10 @@
--- QuestTogetherApart: the Catch up view's plan (with QuestieDB; without it the view stays a plain list). From the
+-- QuestTogetherApart: the Catch up view's plan (with quest data, Quests.lua; without it the view stays a plain
+-- list). From the
 -- quests the friend has done and you haven't (already filtered, PartyLog.lua), it makes:
 --   ready   what you can pick up now: your level is high enough and you've done what it needs first
 --   locked  what needs another quest first (the first missing one is named)
 --   later   what's above your level for now
--- Quests that belong together (QuestieDB's prerequisites, next quest, unlocked quests) form one chain entry,
+-- Quests that belong together (our chain table, Chains.lua, walked for the one catching up) form one chain entry,
 -- its parts in the order they're done; the chain goes where its first part you haven't done goes. Quests you can
 -- no longer take are dropped: the other side of a choice you made (exclusiveTo), and lead-ins (breadcrumbs) to a
 -- quest you've done or have.
@@ -44,8 +45,7 @@ function A:CatchUpPlan(who, to, ids)
   end
   for _, id in ipairs(list) do parent[id] = id end
   for _, id in ipairs(list) do
-    local facts = self:QuestFacts(id)
-    for _, r in ipairs(facts and self:ChainRelated(facts) or {}) do
+    for _, r in ipairs(self:ChainLinks(id, who.who)) do
       if set[r] then
         local a, b = Find(id), Find(r)
         if a ~= b then parent[b] = a end
@@ -84,9 +84,9 @@ function A:CatchUpPlan(who, to, ids)
     return "ready"
   end
 
-  -- The whole chain from QuestieDB (also parts outside the list), for the progress counts.
+  -- The whole chain (also parts outside the list), for the progress counts.
   local function WholeChain(members)
-    local seen = self:ChainAround(members)
+    local seen = self:ChainAround(members, who.who)
     local total, toDone, whoDoneCount = 0, 0, 0
     for id in pairs(seen) do
       total = total + 1

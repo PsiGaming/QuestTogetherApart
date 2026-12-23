@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1-test.05
+
+- **Restart the game after updating**: this version adds a third folder, **QuestTogetherApart Quests**.
+- **Our own quest data** (the new companion, loaded only when needed): Forever's quests merged from AllTheThings' and QuestieDB's Forever data and checked against players' turned-in quests: chains, class/faction/race, profession quests, levels, where each quest starts (quest giver and coordinates), copies, and names. **Nothing needs QuestieDB or Questie any more**: quest chains, Catch up's "ready / needs another quest / later" sorting and its filters work without them. QuestieDB, when installed (on its own or with Questie), only fills in quests missing from our data.
+- Catch up's quest tooltips show the quest giver's coordinates ("Starts: Burning Steppes 85.8, 69.0, from Helendis Riverhorn").
+- The Catch up view's character dropdowns are wider, in a smaller font, and show each character's level in their class colour.
+- **Named chains with stages**: holding Shift on a quest of a well-known chain shows its name (e.g. "Onyxia's Lair attunement (Alliance)", "Tier 0.5 set"), the stage you're in with its quests, and the other stages one line each. Every chain that unlocks a dungeon or raid is named automatically. A long chain without stages shows the quests around the one you're on.
+- **Class and faction versions of the same step** (e.g. each class's own Tier 0.5 quests): one row in the party quest log, each person's column on their own version; in tooltips "(Hunter version)"; in Shift, each person's place in their own version of the chain; in Catch up the same quest.
+- **"Other class" / "Other faction"** (party quest log, tooltips, Legend): for a quest none of whose versions that person can take, instead of looking like one they haven't done.
+
 ## 0.1-test.04c
 
 - **Clearer quest states.** "Ready" is now **Completed** (finished, still in their log: ready to turn in) and "Done" is now **Turned in** (handed in), everywhere: the party quest log, quest tooltips, Catch up, `/qta query` ("Turned in: yes / no") and the chain details.

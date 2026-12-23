@@ -1,7 +1,8 @@
--- QuestTogetherApart: what QuestieDB knows about a quest, when QuestieDB is installed (it comes with Questie). An
--- optional extra: nothing depends on it, and without it the catch-up view simply has fewer filters. Used through
--- QuestieDB's public API (GetLibQuestieDB, contract 6; its docs/api.md): Quest.GetAll and Enum.classKeys /
--- Enum.raceMaskById. The deprecated LibQuestieDB global is never read.
+-- QuestTogetherApart: what QuestieDB knows about a quest, when QuestieDB is installed (on its own, or with Questie,
+-- whose download has the same QuestieDB folder). Only a fallback: Quests.lua asks it about quests missing from our
+-- own table (e.g. ones Forever added after our last build); nothing depends on it. Used through QuestieDB's public
+-- API (GetLibQuestieDB, contract 6; its docs/api.md): Quest.GetAll and Npc / Object / Item.name. The deprecated
+-- LibQuestieDB global is never read.
 --
 -- Forever's quest categories (zoneOrSort as a negative number; wago.tools QuestSort, wowf 1.60.1): the class ones
 -- and the professions (Camping, Forever's own, counted with them).
@@ -31,11 +32,6 @@ function A:QuestieDB()
   return lib or nil
 end
 
--- Is bit `flag` (a power of two) set in `mask`? Masks can pass 32 bits, so plain arithmetic, no bit library.
-local function Has(mask, flag)
-  return math.floor(mask / flag) % 2 == 1
-end
-
 -- A stable text for a value (objectives: nested tables of IDs), to compare two quests' objectives.
 local function Key(value)
   if type(value) ~= "table" then return tostring(value) end
@@ -60,8 +56,8 @@ local cache = {}
 --   name, level, requiredLevel, classes, races, profession, classSort, objectives (a comparable text), zone (an
 --   area ID, or nil for category quests), preSingle (any one of these first), preGroup (all of these first), next,
 --   children (unlocked by it), exclusive (only one of them can be done), breadcrumbFor (leads to that quest),
---   breadcrumbs, startedBy ({ npcs, objects, items })
-function A:QuestFacts(id)
+--   breadcrumbs, startedBy ({ npcs, objects, items }); the same shape as A:QuestFacts (Quests.lua)
+function A:QuestieFacts(id)
   local db = self:QuestieDB()
   if not db or not id then return nil end
   if cache[id] ~= nil then return cache[id] or nil end
@@ -94,38 +90,31 @@ function A:ZoneName(areaID)
   return zoneNames[areaID] or nil
 end
 
+local ENTITIES = { n = "Npc", o = "Object", i = "Item" }
+local function Read(db, entity, id, field)
+  if not id or type(db[entity]) ~= "table" or type(db[entity][field]) ~= "function" then return nil end
+  local ok, value = pcall(db[entity][field], id)
+  return ok and value or nil
+end
+
+-- The name of a creature ("n"), object ("o") or item ("i"), or nil.
+function A:QuestieEntityName(kind, id)
+  local db = self:QuestieDB()
+  local name = db and ENTITIES[kind] and Read(db, ENTITIES[kind], id, "name")
+  return type(name) == "string" and name ~= "" and name or nil
+end
+
 -- Where a quest starts: { zone = name or nil, giver = name or nil }.
-function A:QuestStart(id)
-  local facts, db = self:QuestFacts(id), self:QuestieDB()
+function A:QuestieStart(id)
+  local facts, db = self:QuestieFacts(id), self:QuestieDB()
   if not facts then return nil end
   local start = { zone = self:ZoneName(facts.zone) }
   local s = facts.startedBy
-  local function Read(entity, ids, field)
-    if not ids[1] or type(db[entity]) ~= "table" or type(db[entity][field]) ~= "function" then return nil end
-    local ok, value = pcall(db[entity][field], ids[1])
-    return ok and value or nil
-  end
-  start.giver = Read("Npc", s.npcs, "name") or Read("Object", s.objects, "name") or Read("Item", s.items, "name")
+  start.giver = Read(db, "Npc", s.npcs[1], "name") or Read(db, "Object", s.objects[1], "name")
+    or Read(db, "Item", s.items[1], "name")
   if not start.zone then
-    local area = tonumber(Read("Npc", s.npcs, "zoneID")) or tonumber(Read("Object", s.objects, "zoneID"))
+    local area = tonumber(Read(db, "Npc", s.npcs[1], "zoneID")) or tonumber(Read(db, "Object", s.objects[1], "zoneID"))
     start.zone = area and area > 0 and self:ZoneName(area) or nil
   end
   return start
-end
-
--- Is the quest for another class than `classFile` (e.g. "PRIEST")?
-function A:IsOtherClassQuest(facts, classFile)
-  if not facts or not classFile then return false end
-  if facts.classSort and facts.classSort ~= classFile then return true end
-  local keys = self:QuestieDB().Enum and self:QuestieDB().Enum.classKeys
-  local flag = keys and keys[classFile]
-  return facts.classes ~= 0 and type(flag) == "number" and flag > 0 and not Has(facts.classes, flag)
-end
-
--- Is the quest for other races than `raceID` (the third return of UnitRace)?
-function A:IsOtherRaceQuest(facts, raceID)
-  if not facts or not raceID or facts.races == 0 then return false end
-  local masks = self:QuestieDB().Enum and self:QuestieDB().Enum.raceMaskById
-  local flag = masks and masks[raceID]
-  return type(flag) == "number" and flag > 0 and not Has(facts.races, flag)
 end

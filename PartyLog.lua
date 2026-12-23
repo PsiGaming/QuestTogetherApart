@@ -87,6 +87,7 @@ local function Members()
     end
   end
   for _, m in ipairs(list) do
+    m.who = A:WhoOf(m.name, m.snapshot)
     if m.snapshot then
       m.log = {}
       for _, q in ipairs(m.snapshot.quests or {}) do m.log[q.id] = q end
@@ -170,11 +171,17 @@ A.STATE_LEGEND = {
   { "done", "Turned in", "Handed in: no longer in their log" },
   { "missing", "—", "Neither in their log nor turned in" },
   { "unknown", "?", "Not in their log; turned-in quests not known (e.g. Questie users)" },
+  { "unknown", "Other class", "Not for their class, in any version" },
+  { "unknown", "Other faction", "Only for the other faction" },
 }
 local BaseState
+-- On their own version of the quest (another class's or faction's version of the same step, Chains.lua).
 local function State(m, id)
-  local text, status = BaseState(m, id)
-  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == id then return FOCUS_DOT .. text, status end
+  if not m.snapshot then return "", "unknown" end
+  local version, why = A:VersionFor(id, m.who, m.log, m.done)
+  if not version then return why == "faction" and "Other faction" or "Other class", "unknown" end
+  local text, status = BaseState(m, version)
+  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == version then return FOCUS_DOT .. text, status end
   return text, status
 end
 BaseState = function(m, id)
@@ -304,15 +311,17 @@ local function DrawHeader(members)
 end
 
 local function DrawQuests(members)
-  local zones, byZone = {}, {}
+  -- One row per quest, or per step that has versions for other classes or factions (Chains.lua): the first version
+  -- seen (yours first) gives the row its title and zone; each column shows that person's own version.
+  local zones, byZone, placed = {}, {}, {}
   for _, m in ipairs(members) do
     for _, q in ipairs(m.snapshot and m.snapshot.quests or {}) do
-      local zone = q.zone or "Other"
-      if not byZone[zone] then byZone[zone] = {}; zones[#zones + 1] = zone end
-      local list = byZone[zone]
-      if not list[q.id] then
-        list[q.id] = q
-        list[#list + 1] = q
+      local key = A:QuestVersions(q.id)[1]
+      if not placed[key] then
+        placed[key] = true
+        local zone = q.zone or "Other"
+        if not byZone[zone] then byZone[zone] = {}; zones[#zones + 1] = zone end
+        table.insert(byZone[zone], q)
       end
     end
   end
@@ -384,6 +393,10 @@ local function DrawCatchUp(members)
   local function Reason(id, title, checkLevel)
     title = title or A:QuestTitle(id)
     if A.db.hiddenQuests[id] or (title and A.db.hiddenNames[title]) then return "hidden by you" end
+    -- Our chain table's class and faction (Chains.lua); `id` is already their own version where one exists.
+    local open, closed = A:QuestOpenTo(id, who.who)
+    if not open and closed == "class" and s.hideOtherClass then return "other class" end
+    if not open and closed == "faction" and s.hideOtherRace then return "other faction" end
     local facts = A:QuestFacts(id)
     if facts then
       if s.hideProfession and facts.profession then return "profession" end
@@ -405,10 +418,14 @@ local function DrawCatchUp(members)
     if why then row.title:SetText(row.title:GetText() .. "  |cff888888(" .. why .. ")|r") end
   end
 
+  -- Their version of a quest of the friend's (another class's or faction's version of the same step), else the
+  -- quest itself.
+  local function Theirs(id) return A:VersionFor(id, who.who, who.log, who.done) or id end
+
   -- In their log, not in yours (no level filter: these are current).
   local inLog = {}
   for _, q in ipairs(to.snapshot.quests or {}) do
-    if not (who.log and who.log[q.id]) and Keep(q.id, q.title, false) then inLog[#inLog + 1] = q end
+    if not (who.log and who.log[Theirs(q.id)]) and Keep(Theirs(q.id), q.title, false) then inLog[#inLog + 1] = q end
   end
   table.sort(inLog, function(a, b) return (a.level or 0) < (b.level or 0) end)
   i = i + 1
@@ -416,7 +433,7 @@ local function DrawCatchUp(members)
     Who(to), who.kind == "me" and "yours" or (Who(who) .. "'s"), #inLog))
   y = y - ROW
   for n, q in ipairs(inLogFolded and {} or inLog) do
-    local done = who.done and who.done[q.id]
+    local done = who.done and who.done[Theirs(q.id)]
     local text, status = State(to, q.id)
     local c = ui:Status(status)
     local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(turned in)|r" or "")
@@ -431,9 +448,14 @@ local function DrawCatchUp(members)
       or (Who(who) .. "'s completed quests aren't known yet."), ui:Color("muted"))
     return i, y
   end
-  local candidates = {}
+  -- Each as their own version: a step the friend turned in for their class is the same step for yours.
+  local candidates, seenVersion = {}, {}
   for id in pairs(to.done) do
-    if not who.done[id] and not (who.log and who.log[id]) then candidates[#candidates + 1] = id end
+    local v = Theirs(id)
+    if not seenVersion[v] and not who.done[v] and not (who.log and who.log[v]) then
+      seenVersion[v] = true
+      candidates[#candidates + 1] = v
+    end
   end
   local unknown = {}
   for _, id in ipairs(candidates) do if not A:QuestTitle(id) and not A.titleFailed[id] then unknown[#unknown + 1] = id end end
@@ -441,8 +463,9 @@ local function DrawCatchUp(members)
     pendingTitles = true
     A:RequestTitles(unknown, function() pendingTitles = false; A:RenderPartyLog() end)
   end
-  -- Copies: the same name and the same objectives (QuestieDB) count once; chain parts that share a name differ in
-  -- their objectives and stay apart. Without QuestieDB nothing is merged.
+  -- Copies: the same name and the same objectives (our quest table's copy groups, or QuestieDB's objectives) count
+  -- once; chain parts that share a name differ in their objectives and stay apart. Without quest data nothing is
+  -- merged.
   local missing, copies, firstOf = {}, {}, {}
   for _, id in ipairs(candidates) do
     if Keep(id, nil, true) then
@@ -471,8 +494,8 @@ local function DrawCatchUp(members)
   local you = who.kind == "me" and "you" or Who(who)
   local function Copies(id) return copies[id] and ("  |cff888888x" .. copies[id] .. "|r") or "" end
 
-  -- Without QuestieDB: one list, by level.
-  if not A:QuestieDB() then
+  -- Without any quest data (neither our table nor QuestieDB): one list, by level.
+  if not A:QuestFactsAvailable() then
     Notes()
     i = i + 1
     local _, doneFolded = Section(i, y, "catchup:done", string.format("Turned in by %s, not by %s (%d)", Who(to),
@@ -491,7 +514,7 @@ local function DrawCatchUp(members)
     return i, y
   end
 
-  -- With QuestieDB: what you can do now, what needs another quest first, what's above your level; chains as one
+  -- With quest data: what you can do now, what needs another quest first, what's above your level; chains as one
   -- entry each (CatchUp.lua).
   local plan = A:CatchUpPlan(who, to, missing)
   for why, n in pairs(plan.dropped) do hidden[why] = (hidden[why] or 0) + n end
@@ -530,7 +553,9 @@ local function DrawCatchUp(members)
       if facts.requiredLevel > 0 then tip[#tip + 1] = "Can be taken from level " .. facts.requiredLevel .. "." end
       local start = A:QuestStart(id)
       if start and (start.zone or start.giver) then
-        tip[#tip + 1] = "Starts: " .. (start.zone or "?") .. (start.giver and (", from " .. start.giver) or "")
+        tip[#tip + 1] = "Starts: " .. (start.zone or "?")
+          .. (start.x and start.y and string.format(" %.1f, %.1f", start.x, start.y) or "")
+          .. (start.giver and (", from " .. start.giver) or "")
       end
       local before = {}
       for _, p in ipairs(facts.preGroup) do before[#before + 1] = Name(p) end
@@ -727,11 +752,16 @@ local function ShowMenu(root)
   end
 end
 
+-- Each member as "Name Lastname (level)" in their class colour (also the dropdown's text once picked).
+local function MemberText(m)
+  local level = m.snapshot and m.snapshot.level
+  return U.ClassName(m.name, U.ClassOf(m.name, m.snapshot), m.name) .. (level and (" (" .. level .. ")") or "")
+end
 local function MemberMenu(get, set)
   return function(_, root)
     for _, m in ipairs(window.members or {}) do
       if m.snapshot then
-        root:CreateRadio(m.name, function() return get() == m.name end, function() set(m.name); A:RenderPartyLog() end)
+        root:CreateRadio(MemberText(m), function() return get() == m.name end, function() set(m.name); A:RenderPartyLog() end)
       end
     end
   end
@@ -792,17 +822,21 @@ local function CreateWindow()
   catchBar:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
   catchBar:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -6)
   catchBar:SetHeight(28)
+  -- Wide enough for "First Last (level)" in the smaller font; both still fit the window at its narrowest.
   local whoBox = CreateFrame("DropdownButton", nil, catchBar, "WowStyle1DropdownTemplate")
-  whoBox:SetWidth(170)
+  whoBox:SetWidth(195)
   whoBox:SetPoint("LEFT", 0, 0)
   whoBox:SetupMenu(MemberMenu(function() return catchWho end, function(v) catchWho = v end))
   local word = ui:Text(catchBar, "GameFontHighlight", "body")
   word:SetPoint("LEFT", whoBox, "RIGHT", 8, 0)
   word:SetText("catching up to")
   local toBox = CreateFrame("DropdownButton", nil, catchBar, "WowStyle1DropdownTemplate")
-  toBox:SetWidth(170)
+  toBox:SetWidth(195)
   toBox:SetPoint("LEFT", word, "RIGHT", 8, 0)
   toBox:SetupMenu(MemberMenu(function() return catchTo end, function(v) catchTo = v end))
+  for _, box in ipairs({ whoBox, toBox }) do
+    if box.Text and box.Text.SetFontObject and GameFontHighlightSmall then box.Text:SetFontObject(GameFontHighlightSmall) end
+  end
   window.catchBar = catchBar
   window.catchLabel = ui:Text(window.footer, "GameFontDisableSmall", "muted")
   window.catchLabel:SetPoint("LEFT", 16, 0)
@@ -814,8 +848,12 @@ local function CreateWindow()
   window.UpdateCatchBar = function()
     if whoBox.GenerateMenu then whoBox:GenerateMenu() end
     if toBox.GenerateMenu then toBox:GenerateMenu() end
-    whoBox:SetDefaultText(catchWho or "")
-    toBox:SetDefaultText(catchTo or "")
+    local function Text(name)
+      for _, m in ipairs(window.members or {}) do if m.name == name then return MemberText(m) end end
+      return name or ""
+    end
+    whoBox:SetDefaultText(Text(catchWho))
+    toBox:SetDefaultText(Text(catchTo))
   end
 
   header = CreateFrame("Frame", nil, window.content)

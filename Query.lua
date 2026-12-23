@@ -1,6 +1,6 @@
 -- QuestTogetherApart: /qta query <character> <quest ID> (also "Query quest..." in the minimap button's menu). Asks
 -- that character's QuestTogetherApart about one quest, wherever they are, and prints whether they're on it (with
--- their progress, or completed: ready to turn in), whether they've turned it in, and, with QuestieDB, the chain it belongs to and the chain's first
+-- their progress, or completed: ready to turn in), whether they've turned it in, and the chain it belongs to (our chain table, for their class) and the chain's first
 -- quest (worked out here, Chains.lua). Anyone running QuestTogetherApart answers, paired or not; a private character
 -- only answers that it's private. Whispers on the sync prefix (Sync.lua, A.anyoneOps):
 --   QUERY   accountID, quest ID, token
@@ -22,13 +22,13 @@ local function Label(id)
   return title and string.format("\"%s\" (%d)", title, id) or ("quest " .. id)
 end
 
-local function ChainText(id)
-  local chain = A:QuestChain(id)
-  if chain == nil then
-    return A:QuestieDB() and "not known to QuestieDB" or "unknown (needs QuestieDB, which comes with Questie)"
-  end
+-- The chain of quest `id` for the one asked about (`who`: their class and faction when known).
+local function ChainText(id, who)
+  local chain = A:QuestChain(id, who)
+  if chain == nil then return "unknown (needs QuestTogetherApart Chains, which comes with QuestTogetherApart)" end
   if not chain then return "not part of a chain" end
-  return string.format("part %d of %d, starting with %s", chain.index[id], #chain.parts, Label(chain.parts[1]))
+  return string.format("part %d of %d%s, starting with %s", chain.index[id], #chain.parts,
+    chain.label and (" of " .. chain.label) or "", Label(chain.parts[1]))
 end
 
 -- This character's answer about quest `id`: private, on the quest, completed, ready to hand in, objective texts.
@@ -58,7 +58,7 @@ local function Report(name, class, id, private, on, completed, ready, objectives
     or (#objectives > 0 and ("yes: " .. table.concat(objectives, ", ")) or "yes")
   print("   On it: " .. onText)
   print("   Turned in: " .. (completed and "yes" or "no"))
-  print("   Chain: " .. ChainText(id))
+  print("   Chain: " .. ChainText(id, { class = class or U.ClassOf(name) }))
 end
 
 function A:QueryQuest(name, id)

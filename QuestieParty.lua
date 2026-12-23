@@ -282,18 +282,13 @@ end)
 -- For the party quest log
 ---------------------------------------------------------------------------
 
--- An objective's text: from your own log when you have the quest, else the NPC, item or object's name from
--- QuestieDB, else "Objective n"; with their counts.
-local ENTITY = { m = "Npc", i = "Item", o = "Object" }
+-- An objective's text: from your own log when you have the quest, else the creature, item or object's name (our
+-- quest table, else QuestieDB: A:EntityName), else "Objective n"; with their counts.
+local ENTITY = { m = "n", i = "i", o = "o" } -- Questie's objective types -> our entity kinds
 local function ObjectiveText(n, o, mine)
   local base = mine and mine.objectives and mine.objectives[n] and mine.objectives[n].text
   base = base and base:gsub(":%s*%d+%s*/%s*%d+%s*$", "") or nil
-  local db = A:QuestieDB()
-  if not base and db and o.id and ENTITY[o.type] and type(db[ENTITY[o.type]]) == "table"
-    and type(db[ENTITY[o.type]].name) == "function" then
-    local ok, name = pcall(db[ENTITY[o.type]].name, o.id)
-    if ok and type(name) == "string" and name ~= "" then base = name end
-  end
+  if not base and o.id and ENTITY[o.type] then base = A:EntityName(ENTITY[o.type], o.id) end
   base = base or ("Objective " .. n)
   if o.required and o.required > 1 then return base .. ": " .. (o.current or 0) .. "/" .. o.required end
   return base
