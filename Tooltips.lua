@@ -2,7 +2,8 @@
 -- tracker or Questie's tracker shows a small tooltip of ours right above the game's (or Questie's) own: for each
 -- party member and paired friend, whether they're on the quest and how far, from QuestTogetherApart's data, which
 -- has no range limit (the game's own party progress only knows members in range). Holding Shift adds the quest's
--- chain (with QuestieDB): which part this is, and how far each of them is in it, ahead of or behind you. The party
+-- chain (with QuestieDB): every part in order, numbered, this one highlighted, and how far each of them is in it,
+-- ahead of or behind you. The party
 -- quest log's quest rows show the same tooltip for its columns (A:ShowQuestTip).
 -- Who is listed:
 --   party members with data, from the best source (A:PartySource). Members the game lists itself (in range and on
@@ -20,7 +21,7 @@
 local _, A = ...
 local U = A.U
 
-local GREY, GREEN = "|cff999999", "|cff66dd66"
+local GREY, GREEN, HERE = "|cff999999", "|cff66dd66", "|cffffd100" -- HERE: the game's gold, for the hovered part
 local tip, hover, watch = nil, nil, 0
 
 local function Name(p) return U.ClassName(p.name, U.ClassOf(p.name, p.snapshot)) end
@@ -102,14 +103,14 @@ local function Progress(lines, p, id)
   local focused = A:FocusOf(p.name) == id and ("  " .. GREY .. "focused|r") or ""
   local note = focused .. (p.note and p.kind ~= "me" and ("  " .. GREY .. p.note .. "|r") or "")
   if q and q.complete then
-    lines[#lines + 1] = name .. ": " .. GREEN .. "ready to hand in|r" .. note
+    lines[#lines + 1] = name .. ": " .. GREEN .. "completed, ready to turn in|r" .. note
   elseif q then
     lines[#lines + 1] = name .. ": on it" .. note
     for _, o in ipairs(q.objectives or {}) do
       lines[#lines + 1] = "    " .. (o.finished and GREEN or "") .. tostring(o.text) .. (o.finished and "|r" or "")
     end
   elseif done and done[id] then
-    lines[#lines + 1] = name .. ": " .. GREEN .. "done|r" .. note
+    lines[#lines + 1] = name .. ": " .. GREEN .. "turned in|r" .. note
   elseif done then
     lines[#lines + 1] = name .. ": not on it" .. note
   else
@@ -125,8 +126,15 @@ local function Chain(lines, id, people)
   local chain = A:QuestChain(id)
   if chain == nil then lines[#lines + 1] = GREY .. "QuestieDB doesn't know this quest.|r"; return end
   if not chain then lines[#lines + 1] = "Not part of a quest chain."; return end
-  lines[#lines + 1] = string.format("Chain: part %d of %d, starting with %s", chain.index[id], #chain.parts,
-    Title(chain.parts[1]))
+  -- Every part in order, numbered; this quest highlighted.
+  lines[#lines + 1] = string.format("Quest chain: part %d of %d", chain.index[id], #chain.parts)
+  for n, q in ipairs(chain.parts) do
+    lines[#lines + 1] = q == id and string.format("%s> %d. %s|r", HERE, n, Title(q))
+      or string.format("    %d. %s", n, Title(q))
+  end
+  for _, p in ipairs(people) do
+    if p.kind ~= "me" then lines[#lines + 1] = " "; break end
+  end
   local own = A.db.mine[U.MyName()] or {}
   local myLog, myDone = Sets(own)
   local _, _, mine = A:ChainReach(chain, myDone, myLog)
@@ -136,10 +144,10 @@ local function Chain(lines, id, people)
       local at, have, count = A:ChainReach(chain, done, log)
       local text
       if at == 0 then
-        text = done and "hasn't started it" or "no part in their quest log (completed quests not known)"
+        text = done and "hasn't started it" or "no part in their quest log (turned-in quests not known)"
       else
-        local where = have and ("on part " .. at) or (at == #chain.parts and "finished it")
-          or ("done up to part " .. at)
+        local where = have and ("on part " .. at) or (at == #chain.parts and "turned in the whole chain")
+          or ("turned in up to part " .. at)
         local diff = count - mine
         local quests = math.abs(diff) == 1 and " quest" or " quests"
         text = where .. ", " .. (diff > 0 and (diff .. quests .. " ahead of you")

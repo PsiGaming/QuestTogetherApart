@@ -1,6 +1,6 @@
 -- QuestTogetherApart: /qta query <character> <quest ID> (also "Query quest..." in the minimap button's menu). Asks
 -- that character's QuestTogetherApart about one quest, wherever they are, and prints whether they're on it (with
--- their progress), whether they've completed it, and, with QuestieDB, the chain it belongs to and the chain's first
+-- their progress, or completed: ready to turn in), whether they've turned it in, and, with QuestieDB, the chain it belongs to and the chain's first
 -- quest (worked out here, Chains.lua). Anyone running QuestTogetherApart answers, paired or not; a private character
 -- only answers that it's private. Whispers on the sync prefix (Sync.lua, A.anyoneOps):
 --   QUERY   accountID, quest ID, token
@@ -54,10 +54,10 @@ local function Report(name, class, id, private, on, completed, ready, objectives
     print("   " .. colored .. " is private: no quests shared.")
     return
   end
-  local onText = not on and "no" or ready and "yes, ready to hand in"
+  local onText = not on and "no" or ready and "yes, completed (ready to turn in)"
     or (#objectives > 0 and ("yes: " .. table.concat(objectives, ", ")) or "yes")
   print("   On it: " .. onText)
-  print("   Completed: " .. (completed and "yes" or "no"))
+  print("   Turned in: " .. (completed and "yes" or "no"))
   print("   Chain: " .. ChainText(id))
 end
 

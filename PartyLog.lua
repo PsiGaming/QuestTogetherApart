@@ -1,9 +1,10 @@
 -- QuestTogetherApart: the party quest log. Columns: you, your party members, and the friends' characters and your
 -- own alts you chose to show (db.loaded). Two views:
---   Quests    every quest in anyone's log shown, by zone, with each person's state: Done, Ready (complete, to hand
---             in), progress (objectives), "not done", or "?" (no completed list known)
+--   Quests    every quest in anyone's log shown, by zone, with each person's state (the window's Legend lists them):
+--             progress (3/8), Have, Completed (in their log, objectives finished), Turned in, "—" (neither), or "?"
+--             (not in their log, turned-in quests not known)
 --   Catch up  pick who catches up to whom: the quests in their log that aren't in yours, then the quests they have
---             completed that you haven't, lowest level first (titles asked from the game all at once)
+--             turned in that you haven't, lowest level first (titles asked from the game all at once)
 -- It never shifts while you read it: new data is drawn once per completed snapshot (a friend's sync, a party
 -- member's update, your own quest changes), never per message, and nothing shows as "loading".
 
@@ -161,6 +162,15 @@ end
 
 -- One person's state for a quest: text, status key, tooltip line. Their focused quest gets a dot (Focus.lua).
 local FOCUS_DOT = A.FOCUS_DOT
+-- The states BaseState shows, for the window's Legend: status key (its colour), text, meaning.
+A.STATE_LEGEND = {
+  { "have", "3/8", "In their log: objectives done of those needed" },
+  { "have", "Have", "In their log, with nothing to count" },
+  { "ready", "Completed", "In their log, objectives finished: ready to turn in" },
+  { "done", "Turned in", "Handed in: no longer in their log" },
+  { "missing", "—", "Neither in their log nor turned in" },
+  { "unknown", "?", "Not in their log; turned-in quests not known (e.g. Questie users)" },
+}
 local BaseState
 local function State(m, id)
   local text, status = BaseState(m, id)
@@ -171,7 +181,7 @@ BaseState = function(m, id)
   if not m.snapshot then return "", "unknown" end
   local q = m.log and m.log[id]
   if q then
-    if q.complete then return "Ready", "ready" end
+    if q.complete then return "Completed", "ready" end
     local done, total = 0, 0
     for _, o in ipairs(q.objectives or {}) do
       if o.required and o.required > 0 then done, total = done + math.min(o.current or 0, o.required), total + o.required end
@@ -179,7 +189,7 @@ BaseState = function(m, id)
     return total > 0 and (done .. "/" .. total) or "Have", "have"
   end
   if m.done then
-    if m.done[id] then return "Done", "done" end
+    if m.done[id] then return "Turned in", "done" end
     return "—", "missing"
   end
   return "?", "unknown"
@@ -409,7 +419,7 @@ local function DrawCatchUp(members)
     local done = who.done and who.done[q.id]
     local text, status = State(to, q.id)
     local c = ui:Status(status)
-    local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(done)|r" or "")
+    local row = Line(i + 1, y, QuestLabel(q.id, q.title, q.level) .. (done and "  |cff888888(turned in)|r" or "")
       .. "  " .. Who(to) .. ui:Hex(c) .. ": " .. text .. "|r", ui:Color("body"),
       n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 })
     Mark(row, q.id, q.title, s.showHidden and Reason(q.id, q.title, false))
@@ -465,7 +475,7 @@ local function DrawCatchUp(members)
   if not A:QuestieDB() then
     Notes()
     i = i + 1
-    local _, doneFolded = Section(i, y, "catchup:done", string.format("Done by %s, not by %s (%d)", Who(to),
+    local _, doneFolded = Section(i, y, "catchup:done", string.format("Turned in by %s, not by %s (%d)", Who(to),
       you, #missing))
     y = y - ROW
     for n, id in ipairs(doneFolded and {} or missing) do
@@ -759,6 +769,24 @@ local function CreateWindow()
     A:SendParty()
     A:RenderPartyLog()
   end)
+  -- Legend (hover): what each state in the person columns means, in its colour.
+  local legend = CreateFrame("Button", nil, bar)
+  legend:SetSize(60, 22)
+  legend:SetPoint("RIGHT", refresh, "LEFT", -8, 0)
+  legend.text = ui:Text(legend, "GameFontHighlightSmall", "muted")
+  legend.text:SetPoint("CENTER")
+  legend.text:SetText("Legend")
+  legend:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("What the columns show", 1, 1, 1)
+    for _, e in ipairs(A.STATE_LEGEND) do
+      GameTooltip:AddDoubleLine(ui:Hex(ui:Status(e[1])) .. e[2] .. "|r", e[3], 1, 1, 1, 0.85, 0.85, 0.85)
+    end
+    GameTooltip:AddDoubleLine(FOCUS_DOT, "Their focused quest", 1, 1, 1, 0.85, 0.85, 0.85)
+    GameTooltip:AddLine("Hover a quest for each person's details; hold Shift for its quest chain.", 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+  end)
+  legend:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   local catchBar = CreateFrame("Frame", nil, window.content)
   catchBar:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)

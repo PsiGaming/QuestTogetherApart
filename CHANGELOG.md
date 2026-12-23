@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1-test.04c
+
+- **Clearer quest states.** "Ready" is now **Completed** (finished, still in their log: ready to turn in) and "Done" is now **Turned in** (handed in), everywhere: the party quest log, quest tooltips, Catch up, `/qta query` ("Turned in: yes / no") and the chain details.
+- **Legend** in the party quest log (top bar, hover it): every state the columns can show, in its colour, with what it means, and the focus dot.
+- **Hold Shift for the whole chain:** every quest of the chain in order, numbered, the one you're hovering highlighted, then how far each person is in it.
+
 ## 0.1-test.04a
 
 - **Quest tooltips now sit above** the game's (or Questie's) tooltip instead of below it, where the mouse pointer covered part of them; below only when there's no room at the top of the screen.
