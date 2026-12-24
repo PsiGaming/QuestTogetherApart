@@ -127,9 +127,15 @@ local pages = {
       end, "A character's full name (\"First Last\"), or leave it empty to use your target. They get a request to "
         .. "accept.")
       L:Heading("Paired friends")
-      L:Text("\"Tooltips\": which of the friend's characters your quest tooltips show while they're not in your "
-        .. "party, set for the character you're on now: character (their online character, else their characters "
-        .. "with the quest in their log), one character (shown when none of theirs is online), or off.")
+      L:Text("Tooltips: which of a friend's characters your quest tooltips show while they're not in your party, "
+        .. "set per character of yours. Online Char: their online one, else those with the quest.")
+      L:Custom(16, function(frame, x, y, width)
+        local head = A.ui:Text(frame, "GameFontNormalSmall", "heading")
+        head:SetPoint("TOPRIGHT", frame, "TOPLEFT", x + width, y)
+        head:SetWidth(100)
+        head:SetJustifyH("CENTER")
+        head:SetText("Tooltips")
+      end)
       List(L, 12, function()
         local items = {}
         for id, person in pairs(A.db.people) do

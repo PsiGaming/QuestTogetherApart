@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1-test.05c
+
+- **One quest tooltip everywhere**: the game's quest logs, the party quest log and now **Catch up** show the same tooltip, headed "[level] Title" in the game's difficulty colour. Catch up adds its own lines below (level needed, where it starts, what it needs first, what it leads to, right-click to hide).
+- **The Legend is a small table**: each state right-aligned in its colour, a short meaning left-aligned, rows striped like the log's.
+- **Friends page**: a "Tooltips" column; its buttons say "Online Char", the character's name, or "Off"; the menu is titled "Quest Tooltips, while on <your character>"; a shorter description.
+
 ## 0.1-test.05a
 
 - **Quest tooltips are headed by the quest's title**, in the colour the game's quest log gives it (by difficulty), instead of "QuestTogetherApart".

@@ -12,7 +12,7 @@
 --   party members with data, from the best source (A:PartySource). Members the game lists itself (in range and on
 --     the quest) are left out, unless the option (General page) says to list everyone.
 --   paired friends who aren't in the party, chosen per character of yours (Friends page, db.tipPicks): their
---     online character first; else the character you picked; else ("character") their characters with the quest in
+--     online character first; else the character you picked; else ("Online Char") their characters with the quest in
 --     their log. "Don't show" leaves them out.
 -- A tooltip of our own rather than lines added to theirs: Questie redraws its tracker tooltip twice a second, and
 -- Shift needs a redraw; ours redraws by itself and leaves Blizzard's and Questie's alone. Above, so the mouse
@@ -56,6 +56,13 @@ end
 local function Title(id)
   local facts = A:QuestFacts(id)
   return A:QuestTitle(id) or (facts and facts.name) or ("Quest " .. id)
+end
+
+-- The tooltip's heading: "[level] Title", as the game's quest log writes it.
+local function Label(id, title)
+  local facts = A:QuestFacts(id)
+  local level = A:QuestLevel(id) or (facts and facts.level ~= 0 and facts.level) or nil
+  return (level and ("[" .. level .. "] ") or "") .. (title or Title(id))
 end
 
 -- A snapshot's quest log and completed quests as sets (completed: nil when not known).
@@ -278,8 +285,13 @@ local function Draw()
   for _, p in ipairs(hover.people or People(hover.id)) do
     if p.snapshot then people[#people + 1] = p end
   end
-  local lines = {}
+  local lines, wrap = {}, {}
   for _, p in ipairs(people) do Progress(lines, p, hover.id) end
+  -- The view's own lines (Catch up: where it starts, what it needs), wrapped when long.
+  for _, line in ipairs(hover.extra or {}) do
+    lines[#lines + 1] = line
+    wrap[#lines] = true
+  end
   if IsShiftKeyDown() then
     if #lines > 0 then lines[#lines + 1] = " " end
     Chain(lines, hover.id, people)
@@ -316,9 +328,9 @@ local function Draw()
   local anchor = on or owner
   tip:SetOwner(owner, "ANCHOR_NONE")
   local colour = TitleColour(hover.id)
-  if colour then tip:AddLine(hover.title or Title(hover.id), colour.r, colour.g, colour.b)
-  else tip:AddLine(hover.title or Title(hover.id), 1, 1, 1) end
-  for _, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85) end
+  colour = colour or { r = 1, g = 1, b = 1 }
+  tip:AddLine(Label(hover.id, hover.title), colour.r, colour.g, colour.b)
+  for n, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85, wrap[n]) end
   tip:ClearAllPoints()
   tip:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, on and 0 or 2)
   tip:Show()
@@ -343,16 +355,18 @@ end
 Redraw = SafeDraw
 
 -- `owner`: the hovered line; `main`: the tooltip shown for it by Blizzard or Questie, if any; `people` (the party
--- quest log's columns) and `title` replace the default list and heading.
-local function Hover(owner, id, main, people, title)
+-- quest log's columns) replaces the default list, `title` the quest's own title (a version group's row title);
+-- `extra`: lines of the view's own, after the people.
+local function Hover(owner, id, main, people, title, extra)
   if not A.db or A.off or type(id) ~= "number" or not owner then return end
-  hover = { owner = owner, id = id, main = main, people = people, title = title }
+  hover = { owner = owner, id = id, main = main, people = people, title = title, extra = extra }
   watch = 0
   SafeDraw()
 end
 
--- The party quest log's quest rows: the same tooltip for its columns (members with kind, name, snapshot, note).
-function A:ShowQuestTip(row, id, members, title) Hover(row, id, nil, members, title) end
+-- The party quest log's quest rows (Quests and Catch up): the same tooltip for its columns (members with kind,
+-- name, snapshot, note), plus the view's own lines.
+function A:ShowQuestTip(row, id, members, title, extra) Hover(row, id, nil, members, title, extra) end
 
 A:On("MODIFIER_STATE_CHANGED", function()
   if hover then SafeDraw() end
@@ -365,8 +379,8 @@ end)
 -- The button's label for a friend, for the character you're on.
 function A:TipPickLabel(accountID)
   local pick = (self.db.tipPicks[U.MyName()] or {})[accountID]
-  if pick == "off" then return "Tooltips: off" end
-  return "Tooltips: " .. (pick and (pick:match("^(%S+)") or pick) or "character")
+  if pick == "off" then return "Off" end
+  return pick and (pick:match("^(%S+)") or pick) or "Online Char"
 end
 
 -- The menu of choices for a friend; `owner` is the button.
@@ -382,8 +396,8 @@ function A:TipPickMenu(owner, accountID)
     if self.ui then self.ui:Sync() end
   end
   MenuUtil.CreateContextMenu(owner, function(_, root)
-    root:CreateTitle("In quest tooltips, while you're on " .. (me or "?"))
-    root:CreateRadio("Character: their online one, else those with the quest", function() return Get() == nil end,
+    root:CreateTitle("Quest Tooltips, while on " .. (me or "?"))
+    root:CreateRadio("Online Char (else those with the quest)", function() return Get() == nil end,
       function() Set(nil) end)
     local names = {}
     for name in pairs(person.characters) do names[#names + 1] = name end

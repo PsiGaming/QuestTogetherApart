@@ -11,7 +11,7 @@
 --   hiddenNames[title], removed[id], kept[name] and playerAddons[name] (Players.lua), trackerFocus and
 --   automation { leaderFocus } (Focus.lua), tooltips { gameListed = "game" | "all", times = "long" | "short",
 --   priest = "white" | "lavender" | "cream" } and tipPicks[your character][friend's id] = "off" | their character
---   (unset: "character", automatic) (Tooltips.lua),
+--   (unset: "Online Char", automatic) (Tooltips.lua),
 --   collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
 --   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
 --   mine[name]   your own characters' snapshots

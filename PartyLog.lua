@@ -125,7 +125,8 @@ local function Row(i)
     end
   end)
   row:SetScript("OnEnter", function(self)
-    if self.quest then A:ShowQuestTip(self, self.quest.id, self.quest.members, self.quest.title); return end
+    local q = self.quest
+    if q then A:ShowQuestTip(self, q.id, q.members, q.title, q.extra); return end
     if not self.tip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     for n, line in ipairs(self.tip) do
@@ -165,14 +166,14 @@ end
 local FOCUS_DOT = A.FOCUS_DOT
 -- The states BaseState shows, for the window's Legend: status key (its colour), text, meaning.
 A.STATE_LEGEND = {
-  { "have", "3/8", "In their log: objectives done of those needed" },
-  { "have", "Have", "In their log, with nothing to count" },
-  { "ready", "Completed", "In their log, objectives finished: ready to turn in" },
-  { "done", "Turned in", "Handed in: no longer in their log" },
-  { "missing", "—", "Neither in their log nor turned in" },
-  { "unknown", "?", "Not in their log; turned-in quests not known (e.g. Questie users)" },
-  { "unknown", "Other class", "Not for their class, in any version" },
-  { "unknown", "Other faction", "Only for the other faction" },
+  { "have", "3/8", "Objectives done / needed" },
+  { "have", "Have", "In log, nothing to count" },
+  { "ready", "Completed", "Ready to turn in" },
+  { "done", "Turned in", "Handed in" },
+  { "missing", "—", "Not picked up" },
+  { "unknown", "?", "Not in log, turned-in not known" },
+  { "unknown", "Other class", "Not for their class" },
+  { "unknown", "Other faction", "Not for their faction" },
 }
 local BaseState
 -- On their own version of the quest (another class's or faction's version of the same step, Chains.lua).
@@ -348,7 +349,7 @@ local function DrawQuests(members)
         Paint(cell, ui:Status(status))
       end
       -- The same tooltip as on the game's quest logs (Tooltips.lua), for these columns.
-      row.quest = { id = q.id, members = members, title = QuestLabel(q.id, q.title, q.level) }
+      row.quest = { id = q.id, members = members, title = q.title }
       y = y - ROW
     end
   end
@@ -413,8 +414,10 @@ local function DrawCatchUp(members)
     hidden[why] = (hidden[why] or 0) + 1
     return s.showHidden
   end
+  -- A quest's line: right-click to hide it; hover for the same quest tooltip as everywhere (Tooltips.lua).
   local function Mark(row, id, title, why)
     row.questID, row.questTitle = id, title or A:QuestTitle(id)
+    row.quest = { id = id, members = members, title = title }
     if why then row.title:SetText(row.title:GetText() .. "  |cff888888(" .. why .. ")|r") end
   end
 
@@ -548,9 +551,9 @@ local function DrawCatchUp(members)
   end
   local function Tip(id)
     local facts = A:QuestFacts(id)
-    local tip = { QuestLabel(id) }
+    local tip = {}
     if facts then
-      if facts.requiredLevel > 0 then tip[#tip + 1] = "Can be taken from level " .. facts.requiredLevel .. "." end
+      if facts.requiredLevel > 0 then tip[#tip + 1] = "From level " .. facts.requiredLevel end
       local start = A:QuestStart(id)
       if start and (start.zone or start.giver) then
         tip[#tip + 1] = "Starts: " .. (start.zone or "?")
@@ -580,7 +583,7 @@ local function DrawCatchUp(members)
     if entry.kind == "quest" then
       local row = Line(i, y, QuestLabel(entry.id) .. Copies(entry.id) .. extra, ui:Color("body"), back)
       Mark(row, entry.id, nil, s.showHidden and Reason(entry.id, nil, true))
-      row.tip = Tip(entry.id)
+      row.quest.extra = Tip(entry.id)
       y = y - ROW
       return
     end
@@ -588,6 +591,9 @@ local function DrawCatchUp(members)
       entry.total, Who(to), grey, entry.toDone, entry.total, you, grey, entry.whoDone, entry.total, extra)
     local row, folded = Section(i, y, "chain:" .. entry.id, label, true, ui:Color("body"), back)
     row.questID, row.questTitle = entry.id, A:QuestTitle(entry.id)
+    local lines = Tip(entry.id)
+    lines[#lines + 1] = folded and "Click: show the chain." or "Click: hide the chain."
+    row.quest = { id = entry.id, members = members, extra = lines }
     y = y - ROW
     if folded then return end
     for k, id in ipairs(entry.parts) do
@@ -598,7 +604,7 @@ local function DrawCatchUp(members)
         or (state == "later" and ("  " .. grey .. "later|r") or "")
       local part = Line(i, y, "      " .. k .. ". " .. QuestLabel(id) .. Copies(id) .. note, ui:Color("body"), back)
       Mark(part, id)
-      part.tip = Tip(id)
+      part.quest.extra = Tip(id)
       y = y - ROW
     end
   end
@@ -806,17 +812,51 @@ local function CreateWindow()
   legend.text = ui:Text(legend, "GameFontHighlightSmall", "muted")
   legend.text:SetPoint("CENTER")
   legend.text:SetText("Legend")
-  legend:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("What the columns show", 1, 1, 1)
-    for _, e in ipairs(A.STATE_LEGEND) do
-      GameTooltip:AddDoubleLine(ui:Hex(ui:Status(e[1])) .. e[2] .. "|r", e[3], 1, 1, 1, 0.85, 0.85, 0.85)
+  -- A small table on hover: each state right-aligned in its colour, its meaning left-aligned, rows striped like the
+  -- log's.
+  local LEGEND_ROW, KEY_WIDTH, TEXT_WIDTH = 18, 84, 190
+  local panel = CreateFrame("Frame", nil, window)
+  panel:SetFrameStrata("TOOLTIP")
+  panel:SetPoint("TOPRIGHT", legend, "BOTTOMRIGHT", 0, -2)
+  ui:Solid(panel, "BACKGROUND", "window"):SetAllPoints()
+  ui:Border(panel)
+  panel.rows = {}
+  local entries = {}
+  for _, e in ipairs(A.STATE_LEGEND) do entries[#entries + 1] = e end
+  entries[#entries + 1] = { nil, FOCUS_DOT, "Their focused quest" }
+  local heading = ui:Text(panel, "GameFontNormalSmall", "heading")
+  heading:SetPoint("TOPLEFT", 8, -6)
+  heading:SetText("Legend")
+  local y = -22
+  for n, e in ipairs(entries) do
+    if n % 2 == 0 then
+      local stripe = ui:Solid(panel, "ARTWORK", "row")
+      stripe:SetPoint("TOPLEFT", 1, y)
+      stripe:SetPoint("TOPRIGHT", -1, y)
+      stripe:SetHeight(LEGEND_ROW)
     end
-    GameTooltip:AddDoubleLine(FOCUS_DOT, "Their focused quest", 1, 1, 1, 0.85, 0.85, 0.85)
-    GameTooltip:AddLine("Hover a quest for each person's details; hold Shift for its quest chain.", 0.6, 0.6, 0.6, true)
-    GameTooltip:Show()
-  end)
-  legend:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local key = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    key:SetPoint("TOPLEFT", 4, y - 3)
+    key:SetWidth(KEY_WIDTH)
+    key:SetJustifyH("RIGHT")
+    key:SetText(e[2])
+    if e[1] then ui:Track(function() Paint(key, ui:Status(e[1])) end) end
+    local text = ui:Text(panel, "GameFontHighlightSmall", "body")
+    text:SetPoint("TOPLEFT", KEY_WIDTH + 16, y - 3)
+    text:SetWidth(TEXT_WIDTH)
+    text:SetJustifyH("LEFT")
+    text:SetText(e[3])
+    panel.rows[n] = { key = key, text = text }
+    y = y - LEGEND_ROW
+  end
+  local hint = ui:Text(panel, "GameFontDisableSmall", "muted")
+  hint:SetPoint("TOPLEFT", 8, y - 4)
+  hint:SetText("Hover a quest for details; Shift for its chain.")
+  panel:SetSize(KEY_WIDTH + TEXT_WIDTH + 24, -y + 22)
+  panel:Hide()
+  legend.panel = panel
+  legend:SetScript("OnEnter", function() panel:Show() end)
+  legend:SetScript("OnLeave", function() panel:Hide() end)
 
   local catchBar = CreateFrame("Frame", nil, window.content)
   catchBar:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
