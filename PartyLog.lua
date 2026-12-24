@@ -801,7 +801,9 @@ end
 -- New data: drawn once, half a second after the last change (one snapshot arriving = one redraw).
 local renderTimer
 function A:RenderSoon()
-  if not window or not window:IsShown() then return end
+  -- Also while only the catch-up window is open (RenderPartyLog redraws it first).
+  local logShown = window and window:IsShown()
+  if not logShown and not (self.db and self.db.catchup.window and self.db.catchup.window.shown) then return end
   if renderTimer then renderTimer:Cancel() end
   renderTimer = C_Timer.NewTimer(0.5, function() renderTimer = nil; A:RenderPartyLog() end)
 end

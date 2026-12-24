@@ -608,6 +608,8 @@ end
 function A:OnOwnSnapshotChanged()
   self:SendParty()
   self:PushToFriends()
+  -- Our own columns in the party quest log, and the catch-up window (its pick moves on along a chain).
+  if self.RenderSoon then self:RenderSoon() end
 end
 
 -- A private character is neither saved nor shared, and friends forget its data (the private list goes with every
