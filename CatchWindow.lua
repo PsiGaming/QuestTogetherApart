@@ -98,7 +98,7 @@ local function Frame()
   frame.close = close
   -- Hover: the quest tooltip, for the same people.
   frame:SetScript("OnEnter", function(self)
-    if self.pick then A:ShowQuestTip(self, self.pick, self.members) end
+    if self.pick then A:ShowQuestTip(self, self.pick, self.members, nil, nil, "vertical") end
   end)
   frame:Hide()
   return frame

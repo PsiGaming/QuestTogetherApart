@@ -6,6 +6,9 @@
 - **Chains: the Catch up pick moves on**: turning in the picked part of a chain makes its next part the pick (and the catch-up window follows), until the chain's last part.
 - **The "Show..." dropdown** uses the small font, lists characters in their class colours with their level, and is as wide as its longest entry; the Catch up dropdowns are now just as wide as their longest name.
 - Fixed: your own quest changes (picking up, progress, turning in) didn't redraw the party quest log or the catch-up window; now they do, also while only the catch-up window is open.
+- **Chains in quest tooltips (Shift) in colour**: the chain's name in gold, the current stage in light blue, and each quest by where you are with it: turned in (green, with a tick), in your log (yellow), still to do (muted).
+- **A chain icon** after every quest that's part of a chain in the party quest log (Quests and Catch up).
+- The catch-up window's quest tooltip sits below the window in the top half of the screen, above it in the bottom half.
 
 ## 0.1-test.06
 

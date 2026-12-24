@@ -156,11 +156,14 @@ local function Paint(fs, color)
 end
 local PICK = { 1, 0.82, 0 } -- the game's gold: Catch up's picked quest
 
+-- A quest that's part of a chain gets the chain icon after its title (our own texture, Media/ChainLink).
+local CHAIN_ICON = " |TInterface\\AddOns\\QuestTogetherApart\\Media\\ChainLink:12:12|t"
 local function QuestLabel(id, title, level)
   local facts = A:QuestFacts(id)
   level = level or A:QuestLevel(id) or (facts and facts.level ~= 0 and facts.level) or nil
+  local chain = A:ChainsAvailable() and A:QuestChain(id)
   return (level and ("[" .. level .. "] ") or "") .. (title or A:QuestTitle(id) or (facts and facts.name)
-    or ("Quest " .. id))
+    or ("Quest " .. id)) .. (chain and CHAIN_ICON or "")
 end
 
 -- One person's state for a quest: text, status key, tooltip line. Their focused quest gets a dot (Focus.lua).

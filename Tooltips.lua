@@ -24,7 +24,12 @@
 local _, A = ...
 local U = A.U
 
-local GREY, GREEN, HERE = "|cff999999", "|cff66dd66", "|cffffd100" -- HERE: the game's gold, for the hovered part
+local GREY, GREEN = "|cff999999", "|cff66dd66"
+-- Chains (Shift): the chain's name in the game's gold, the current stage light blue; each part turned in (green,
+-- with the ready-check tick), in your log (yellow) or still to do (muted).
+local CHAIN, STAGE = "|cffffd100", "|cff8ec5ff"
+local DONE, HAVE, TODO = "|cff73f280", "|cffffd447", "|cffc7bda8"
+local TICK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
 local tip, hover, watch = nil, nil, 0
 
 -- Priests' white blends with the tooltip's text: their colour here is an option (General page).
@@ -229,19 +234,24 @@ local function Chain(lines, id, people)
     return "  " .. GREY .. "(|r" .. table.concat(names, GREY .. ", |r") .. GREY .. ")|r"
   end
   local shown = {}
+  -- Each part in the colour of where you are with it: turned in (with a tick), in your log, or still to do; the
+  -- hovered one marked with ">".
   local function Part(n)
     local q = chain.parts[n]
     shown[#shown + 1] = q
-    lines[#lines + 1] = (n == here and string.format("%s> %d. %s|r", HERE, n, Title(q))
-      or string.format("    %d. %s", n, Title(q))) .. OnIt(n)
+    local colour, tick = TODO, ""
+    if myLog[q] then colour = HAVE
+    elseif myDone and myDone[q] then colour, tick = DONE, " " .. TICK end
+    lines[#lines + 1] = string.format("%s%s%d. %s|r%s", n == here and "> " or "    ", colour, n, Title(q), tick)
+      .. OnIt(n)
   end
-  lines[#lines + 1] = string.format("%s: part %d of %d", chain.label or "Quest chain", here, total)
+  lines[#lines + 1] = string.format("%s%s|r: part %d of %d", CHAIN, chain.label or "Quest chain", here, total)
   if #chain.stages > 0 then
     -- Named stages: the one this part is in, listed; the others one line each.
     for s, stage in ipairs(chain.stages) do
       local count = stage.to - stage.from + 1
       if here >= stage.from and here <= stage.to then
-        lines[#lines + 1] = string.format("Stage %d of %d: %s", s, #chain.stages, stage.name)
+        lines[#lines + 1] = string.format("%sStage %d of %d: %s|r", STAGE, s, #chain.stages, stage.name)
         for n = stage.from, stage.to do Part(n) end
       else
         lines[#lines + 1] = string.format("%s    Stage %d: %s (%d %s)|r", GREY, s, stage.name, count,
@@ -363,7 +373,16 @@ local function Draw()
   for n, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85, wrap[n]) end
   tip:ClearAllPoints()
   local side = hover.side
-  if side and side:GetLeft() and owner:GetLeft() then
+  if side == "vertical" then
+    -- The catch-up window: below it while it's in the top half of the screen, above it in the bottom half.
+    local top, screen = Top(owner), UIParent:GetTop()
+    if top and screen and top - (owner:GetHeight() or 0) / 2 > screen / 2 then
+      tip:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
+    else
+      tip:SetPoint("BOTTOMLEFT", owner, "TOPLEFT", 0, 2)
+    end
+    tip:Show()
+  elseif side and side:GetLeft() and owner:GetLeft() then
     -- Beside a window's list (the party quest log): level with the hovered line, outside the window on its left
     -- (its right when there's no room), so the list stays readable. Offsets in the tooltip's own scale.
     local tipScale = tip:GetEffectiveScale()
@@ -413,7 +432,8 @@ end
 
 -- The party quest log's quest rows (Quests and Catch up): the same tooltip for its columns (members with kind,
 -- name, snapshot, note), plus the view's own lines.
--- `side`: the window the rows are in; the tooltip goes beside it instead of above the row.
+-- `side`: the window the rows are in (the tooltip goes beside it instead of above the row), or "vertical": below
+-- `row` in the top half of the screen, above it in the bottom half (the catch-up window).
 function A:ShowQuestTip(row, id, members, title, extra, side) Hover(row, id, nil, members, title, extra, side) end
 
 A:On("MODIFIER_STATE_CHANGED", function()
