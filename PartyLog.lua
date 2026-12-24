@@ -154,6 +154,7 @@ end
 local function Paint(fs, color)
   fs:SetTextColor(color[1], color[2], color[3])
 end
+local PICK = { 1, 0.82, 0 } -- the game's gold: Catch up's picked quest
 
 local function QuestLabel(id, title, level)
   local facts = A:QuestFacts(id)
@@ -182,7 +183,9 @@ local function State(m, id)
   local version, why = A:VersionFor(id, m.who, m.log, m.done)
   if not version then return why == "faction" and "Other faction" or "Other class", "unknown" end
   local text, status = BaseState(m, version)
-  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == version then return FOCUS_DOT .. text, status end
+  if (m.kind == "me" or m.kind == "party") and A:FocusOf(m.name) == version then
+    return A:FocusDot(U.ClassOf(m.name, m.snapshot)) .. text, status
+  end
   return text, status
 end
 BaseState = function(m, id)
@@ -362,9 +365,9 @@ local function DrawQuests(members)
   return i, y
 end
 
-local pendingTitles = false
-local function DrawCatchUp(members)
-  local ui = A.ui
+-- Who catches up to whom, from the party quest log's columns: the ones picked in the Catch up view, else you and
+-- the first other column with data.
+function A:CatchUpPair(members)
   local function Find(name)
     for _, m in ipairs(members) do if m.name == name then return m end end
   end
@@ -374,6 +377,58 @@ local function DrawCatchUp(members)
     for _, m in ipairs(members) do if m ~= who and m.snapshot then to = m; break end end
   end
   catchWho, catchTo = who and who.name, to and to.name
+  return who, to
+end
+function A:PartyMembers() return Members() end
+
+-- The quest picked to catch up on for `who` (right-click menu in Catch up), per catching-up character; done with
+-- once they've turned it in.
+function A:CatchUpPick(who)
+  local s = self.db.catchup
+  s.picks = s.picks or {}
+  local pick = who and s.picks[who.name]
+  if pick and who.kind == "me" and who.done and who.done[pick] then s.picks[who.name], pick = nil, nil end
+  return pick
+end
+
+-- The checkbox and opacity slider for the catch-up window (CatchWindow.lua), beside the pinned pick.
+local pinControls
+local function PinControls()
+  if pinControls then return pinControls end
+  local ui = A.ui
+  local settings = A:CatchWindowSettings()
+  local c = CreateFrame("Frame", nil, content)
+  c:SetSize(250, ROW)
+  local check = CreateFrame("CheckButton", nil, c, "UICheckButtonTemplate")
+  check:SetSize(18, 18)
+  check:SetPoint("LEFT", 0, 0)
+  check:SetScript("OnClick", function(self)
+    settings.shown = self:GetChecked() and true or false
+    A:UpdateCatchWindow()
+  end)
+  local label = ui:Text(c, "GameFontHighlightSmall", "body")
+  label:SetPoint("LEFT", check, "RIGHT", 0, 0)
+  label:SetText("Window")
+  local opacity = ui:Text(c, "GameFontHighlightSmall", "muted")
+  opacity:SetPoint("LEFT", label, "RIGHT", 10, 0)
+  opacity:SetText("Opacity")
+  local slider = CreateFrame("Frame", nil, c, "MinimalSliderWithSteppersTemplate")
+  slider:SetSize(120, 16)
+  slider:SetPoint("LEFT", opacity, "RIGHT", 6, 0)
+  slider:Init(settings.opacity, 0.2, 1, 16, {})
+  slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, v)
+    settings.opacity = v
+    A:UpdateCatchWindow()
+  end, slider)
+  c.check, c.slider = check, slider
+  pinControls = c
+  return c
+end
+
+local pendingTitles = false
+local function DrawCatchUp(members)
+  local ui = A.ui
+  local who, to = A:CatchUpPair(members)
   window.catchLabel:SetText(to and (Who(who) .. " catching up to " .. Who(to)) or "")
   local i, y = 0, 0
   local function Text(text, color, back)
@@ -415,15 +470,32 @@ local function DrawCatchUp(members)
     return s.showHidden
   end
   -- A quest's line: right-click to hide it; hover for the same quest tooltip as everywhere (Tooltips.lua).
+  -- The quest picked to catch up on: in gold wherever it's listed, and again at the top.
+  local pick = A:CatchUpPick(who)
   local function Mark(row, id, title, why)
     row.questID, row.questTitle = id, title or A:QuestTitle(id)
     row.quest = { id = id, members = members, title = title }
+    if id == pick then Paint(row.title, PICK) end
     if why then row.title:SetText(row.title:GetText() .. "  |cff888888(" .. why .. ")|r") end
   end
 
   -- Their version of a quest of the friend's (another class's or faction's version of the same step), else the
   -- quest itself.
   local function Theirs(id) return A:VersionFor(id, who.who, who.log, who.done) or id end
+
+  local pinned
+  if pick then
+    i = i + 1
+    pinned = Line(i, y, "Catching up on: " .. QuestLabel(pick), PICK, ui:Color("header"))
+    Mark(pinned, pick)
+    local controls = PinControls()
+    controls:ClearAllPoints()
+    controls:SetPoint("RIGHT", pinned, "RIGHT", -6, 0)
+    controls.check:SetChecked(A:CatchWindowSettings().shown)
+    controls:Show()
+    pinned.title:SetWidth(math.max(120, (content:GetWidth() or 400) - 16 - 260))
+    y = y - ROW
+  end
 
   -- In their log, not in yours (no level filter: these are current).
   local inLog = {}
@@ -573,9 +645,10 @@ local function DrawCatchUp(members)
       for _, c in ipairs(facts.children) do after[#after + 1] = Name(c) end
       if #after > 0 then tip[#tip + 1] = "Leads to: " .. table.concat(after, ", ") end
     end
-    tip[#tip + 1] = "Right-click: hide."
+    tip[#tip + 1] = "Right-click: hide, or catch up on it."
     return tip
   end
+  if pinned then pinned.quest.extra = Tip(pick) end
   local function Entry(entry, n, extra)
     if i >= MAX_ROWS then return end
     local back = n % 2 == 0 and ui:Color("row") or { 0, 0, 0, 0 }
@@ -591,6 +664,7 @@ local function DrawCatchUp(members)
       entry.total, Who(to), grey, entry.toDone, entry.total, you, grey, entry.whoDone, entry.total, extra)
     local row, folded = Section(i, y, "chain:" .. entry.id, label, true, ui:Color("body"), back)
     row.questID, row.questTitle = entry.id, A:QuestTitle(entry.id)
+    for _, id in ipairs(entry.parts) do if id == pick then Paint(row.title, PICK) end end
     local lines = Tip(entry.id)
     lines[#lines + 1] = folded and "Click: show the chain." or "Click: hide the chain."
     row.quest = { id = entry.id, members = members, extra = lines }
@@ -662,6 +736,13 @@ local function RowMenu(row)
   local function Toggle(fn) fn(); A:RenderPartyLog(); if A.ui then A.ui:Sync() end end
   local function Fill(root)
     root:CreateTitle(title or ("Quest " .. id))
+    local picks = A.db.catchup.picks or {}
+    A.db.catchup.picks = picks
+    if catchWho and picks[catchWho] == id then
+      root:CreateButton("Stop catching up on this", function() Toggle(function() picks[catchWho] = nil end) end)
+    elseif catchWho then
+      root:CreateButton("Catch up on this", function() Toggle(function() picks[catchWho] = id end) end)
+    end
     if A.db.hiddenQuests[id] or (title and A.db.hiddenNames[title]) then
       root:CreateButton("Show this quest again", function()
         Toggle(function() A.db.hiddenQuests[id] = nil; if title then A.db.hiddenNames[title] = nil end end)
@@ -682,9 +763,13 @@ end
 A.CatchUpRowMenu = RowMenu
 
 function A:RenderPartyLog()
+  -- The catch-up window follows the same data, also while this window is closed.
+  local ok, err = pcall(self.UpdateCatchWindow, self)
+  if not ok then self:Debug("error", { where = "catch window", message = tostring(err) }) end
   if not window or not window:IsShown() then return end
   local members = Members()
   window.members = members
+  if pinControls then pinControls:Hide() end
   DrawHeader(view == "quests" and members or {})
   window.catchBar:SetShown(view == "catchup")
   window.catchLabel:SetShown(view == "catchup")
@@ -862,7 +947,7 @@ local function CreateWindow()
   catchBar:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
   catchBar:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -6)
   catchBar:SetHeight(28)
-  -- Wide enough for "First Last (level)" in the smaller font; both still fit the window at its narrowest.
+  -- In the smaller font, widened to the longest name (UpdateCatchBar).
   local whoBox = CreateFrame("DropdownButton", nil, catchBar, "WowStyle1DropdownTemplate")
   whoBox:SetWidth(195)
   whoBox:SetPoint("LEFT", 0, 0)
@@ -877,6 +962,8 @@ local function CreateWindow()
   for _, box in ipairs({ whoBox, toBox }) do
     if box.Text and box.Text.SetFontObject and GameFontHighlightSmall then box.Text:SetFontObject(GameFontHighlightSmall) end
   end
+  local measure = catchBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  measure:SetAlpha(0)
   window.catchBar = catchBar
   window.catchLabel = ui:Text(window.footer, "GameFontDisableSmall", "muted")
   window.catchLabel:SetPoint("LEFT", 16, 0)
@@ -894,6 +981,17 @@ local function CreateWindow()
     end
     whoBox:SetDefaultText(Text(catchWho))
     toBox:SetDefaultText(Text(catchTo))
+    -- As wide as the longest name in them (at least 195), measured in the dropdown's own font.
+    local widest = 0
+    for _, m in ipairs(window.members or {}) do
+      if m.snapshot then
+        measure:SetText(MemberText(m))
+        widest = math.max(widest, measure:GetStringWidth() or 0)
+      end
+    end
+    local width = math.max(195, math.ceil(widest) + 44)
+    whoBox:SetWidth(width)
+    toBox:SetWidth(width)
   end
 
   header = CreateFrame("Frame", nil, window.content)

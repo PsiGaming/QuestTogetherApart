@@ -5,7 +5,9 @@ local _, A = ...
 local U = A.U
 
 -- A list whose lines are rebuilt on every refresh: items() returns { { text, buttons = { { label, onClick,
--- width } } } }. Lines past `lines` aren't shown; each is `lineHeight` high (24 by default).
+-- width } } } }. Lines past `lines` aren't shown; each is `lineHeight` high (24 by default), room for its text's
+-- lines ("\n"), TEXT_LINE apart.
+local TEXT_LINE = 12
 local function List(L, lines, items, lineHeight)
   local LINE = lineHeight or 24
   L:Custom(lines * LINE + 4, function(frame, x, y, width)
@@ -15,20 +17,32 @@ local function List(L, lines, items, lineHeight)
       for i = 1, math.max(#list, #pool) do
         local line = pool[i]
         if not line and list[i] then
-          line = { buttons = {} }
-          line.text = A.ui:Text(frame, "GameFontHighlightSmall", "body")
-          line.text:SetPoint("TOPLEFT", x, y - (i - 1) * LINE - 5)
-          line.text:SetJustifyH("LEFT")
+          line = { buttons = {}, texts = {} }
           pool[i] = line
         end
         local item = list[i]
         if line then
-          line.text:SetShown(item ~= nil and i <= lines)
+          for _, fs in ipairs(line.texts) do fs:Hide() end
           for _, b in ipairs(line.buttons) do b:Hide() end
         end
         if item and i <= lines then
-          line.text:SetText(item.text)
-          line.text:SetWidth(width - 10 - 110 * #(item.buttons or {}))
+          -- Each line of the text on its own, never wrapped (cut short with "..." instead), so entries can't
+          -- run into each other.
+          local k = 0
+          for part in (item.text .. "\n"):gmatch("(.-)\n") do
+            k = k + 1
+            local fs = line.texts[k]
+            if not fs then
+              fs = A.ui:Text(frame, "GameFontHighlightSmall", "body")
+              fs:SetPoint("TOPLEFT", x, y - (i - 1) * LINE - 5 - (k - 1) * TEXT_LINE)
+              fs:SetJustifyH("LEFT")
+              fs:SetWordWrap(false)
+              line.texts[k] = fs
+            end
+            fs:SetText(part)
+            fs:SetWidth(width - 10 - 110 * #(item.buttons or {}))
+            fs:Show()
+          end
           local right = width
           for n, spec in ipairs(item.buttons or {}) do
             local b = line.buttons[n]
@@ -70,7 +84,18 @@ local function Status(person)
   if person.status == "notPairedThere" then return "|cffff9966not paired on the computer they're on now|r" end
   local last = 0
   for _, at in pairs(person.seen or {}) do last = math.max(last, at) end
-  return last > 0 and ("last heard from " .. U.Ago(last)) or "not heard from yet"
+  return last > 0 and ("last heard " .. U.Ago(last)) or "not heard from yet"
+end
+
+-- A friend's name in the class colour of their highest-level character; on a tie, the one synced last (the one
+-- they played last).
+local function FriendName(person)
+  local best
+  for _, c in pairs(person.characters or {}) do
+    local level, bestLevel = c.level or 0, best and (best.level or 0) or -1
+    if level > bestLevel or (level == bestLevel and (c.syncedAt or 0) > (best.syncedAt or 0)) then best = c end
+  end
+  return U.ClassName(person.name, best and best.class, tostring(person.name))
 end
 
 local pages = {
@@ -142,9 +167,10 @@ local pages = {
           local names = {}
           for name, c in pairs(person.characters) do names[#names + 1] = name .. " (" .. tostring(c.level or "?") .. ")" end
           table.sort(names)
-          items[#items + 1] = { text = string.format("%s  |cff999999%s%s|r\n|cffaaaaaa%s|r", tostring(person.name),
-            Status(person), ", " .. (A:AddonsText(person.current or person.name)
-              or (person.version and ("QuestTogetherApart " .. person.version)) or "addons not seen yet"),
+          items[#items + 1] = { key = tostring(person.name),
+            text = string.format("%s  |cff999999%s|r\n|cff999999%s|r\n|cffaaaaaa%s|r", FriendName(person),
+            Status(person), A:AddonsText(person.current or person.name)
+              or (person.version and ("QuestTogetherApart " .. person.version)) or "addons not seen yet",
             #names > 0 and table.concat(names, ", ") or "no characters synced yet"),
             buttons = { { label = A:TipPickLabel(id), onClick = function(button) A:TipPickMenu(button, id) end },
               { label = "Remove", onClick = function()
@@ -153,10 +179,10 @@ local pages = {
                 function() A:RemoveFriend(id) end)
             end } } }
         end
-        table.sort(items, function(a, b) return a.text < b.text end)
+        table.sort(items, function(a, b) return a.key < b.key end)
         if #items == 0 then items[1] = { text = "|cff999999None yet.|r" } end
         return items
-      end, 34)
+      end, 44)
       L:Heading("Kept characters (QuestTogether and Questie users)")
       L:Text("For friends who don't run QuestTogetherApart: while you're grouped with a kept character, what their "
         .. "Questie shares (their quests and progress, no completed quests) is saved, so you still see it after they "

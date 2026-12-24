@@ -13,6 +13,14 @@ local U = A.U
 
 local DOT = "Interface\\AddOns\\QuestTogetherApart\\Media\\FocusDot"
 A.FOCUS_DOT = "|T" .. DOT .. ":9:9|t " -- the dot inside a text (party quest log, quest tooltips)
+
+-- The dot inside a text in `class`'s colour (the texture is white; the escape's last three numbers tint it).
+function A:FocusDot(class)
+  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+  if not c then return A.FOCUS_DOT end
+  return string.format("|T%s:9:9:0:0:32:32:0:32:0:32:%d:%d:%d|t ", DOT, math.floor(c.r * 255 + 0.5),
+    math.floor(c.g * 255 + 0.5), math.floor(c.b * 255 + 0.5))
+end
 A.focus = {} -- party member -> the quest they focus (memory only)
 
 local function MyFocus()

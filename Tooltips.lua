@@ -31,12 +31,14 @@ local tip, hover, watch = nil, nil, 0
 local PRIEST = { lavender = "|cffd9ccff", cream = "|cfffff2cc" }
 A.PRIEST_COLOURS = PRIEST
 
-local function Name(p)
+-- `text`: the first name by default.
+local function Name(p, text)
   local class = U.ClassOf(p.name, p.snapshot)
   local colour = class == "PRIEST" and PRIEST[A.db.tooltips.priest or "white"]
-  if colour then return colour .. U.ClassName(p.name) .. "|r" end
-  return U.ClassName(p.name, class)
+  if colour then return colour .. U.ClassName(p.name, nil, text) .. "|r" end
+  return U.ClassName(p.name, class, text)
 end
+A.TipName = Name -- the catch-up window names people the same way
 
 -- How long ago `at` was, long or short as the option (General page) says.
 function A:Age(at) return U.Age(at, self.db.tooltips.times == "short") end
@@ -161,7 +163,7 @@ local function Progress(lines, p, id)
     return
   end
   local q = log[v]
-  if A:FocusOf(p.name) == v then name = A.FOCUS_DOT .. name end
+  if A:FocusOf(p.name) == v then name = A:FocusDot(U.ClassOf(p.name, p.snapshot)) .. name end
   local note = (p.kind ~= "me" and VersionNote(v, id) or "")
     .. (p.note and p.kind ~= "me" and ("  " .. GREY .. p.note .. "|r") or "")
   id = v
@@ -197,12 +199,41 @@ local function Chain(lines, id, people)
   local chain = A:QuestChain(mine, me)
   if not chain then lines[#lines + 1] = "No quest chain"; return end
   local here, total = chain.index[mine], #chain.parts
+  -- Where each of the others is in their own version of the chain; who has which part in their log.
+  local reach, onPart = {}, {}
+  for _, p in ipairs(people) do
+    if p.kind ~= "me" then
+      local log, done = Sets(p.snapshot)
+      local r = { done = done }
+      r.v, r.closed = A:VersionFor(mine, WhoOf(p), log, done)
+      if r.v then
+        r.theirs = A:QuestChain(r.v, WhoOf(p)) or chain
+        r.at, r.have, r.count = A:ChainReach(r.theirs, done, log)
+        if r.have and r.at > 0 then
+          onPart[r.at] = onPart[r.at] or {}
+          table.insert(onPart[r.at], p)
+        end
+      end
+      reach[p] = r
+    end
+  end
+  -- " (Aria)" after a part one person is on; " (Aria, Bren)" when several are.
+  local function OnIt(n)
+    local list = onPart[n]
+    if not list then return "" end
+    local names = {}
+    for _, p in ipairs(list) do
+      local first = p.name:match("^(%S+)") or p.name
+      names[#names + 1] = Name(p, #list > 1 and first:sub(1, 4) or first)
+    end
+    return "  " .. GREY .. "(|r" .. table.concat(names, GREY .. ", |r") .. GREY .. ")|r"
+  end
   local shown = {}
   local function Part(n)
     local q = chain.parts[n]
     shown[#shown + 1] = q
-    lines[#lines + 1] = n == here and string.format("%s> %d. %s|r", HERE, n, Title(q))
-      or string.format("    %d. %s", n, Title(q))
+    lines[#lines + 1] = (n == here and string.format("%s> %d. %s|r", HERE, n, Title(q))
+      or string.format("    %d. %s", n, Title(q))) .. OnIt(n)
   end
   lines[#lines + 1] = string.format("%s: part %d of %d", chain.label or "Quest chain", here, total)
   if #chain.stages > 0 then
@@ -238,23 +269,22 @@ local function Chain(lines, id, people)
   end
   local _, _, myCount = A:ChainReach(chain, myDone, myLog)
   for _, p in ipairs(people) do
-    if p.kind ~= "me" then
-      local log, done = Sets(p.snapshot)
-      local v, closed = A:VersionFor(mine, WhoOf(p), log, done)
+    local r = reach[p]
+    if r then
       local text
-      if not v then
-        text = GREY .. (closed == "faction" and "other faction" or "other class") .. "|r"
+      if not r.v then
+        text = GREY .. (r.closed == "faction" and "other faction" or "other class") .. "|r"
       else
-        local theirs = A:QuestChain(v, WhoOf(p)) or chain
-        local at, have, count = A:ChainReach(theirs, done, log)
-        if at == 0 then
-          text = done and "not started" or "none in log"
+        if r.at == 0 then
+          text = r.done and "not started" or "none in log"
         else
-          local where = have and ("part " .. at) or (at == #theirs.parts and "chain done") or ("done to part " .. at)
-          local diff = count - myCount
-          text = where .. ", " .. (diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind") or "even")
+          local where = r.have and ("part " .. r.at) or (r.at == #r.theirs.parts and "chain done")
+            or ("done to part " .. r.at)
+          local diff = r.count - myCount
+          text = where .. ", " .. (diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind")
+            or "same as you")
         end
-        text = text .. VersionNote(v, mine)
+        text = text .. VersionNote(r.v, mine)
       end
       lines[#lines + 1] = Name(p) .. ": " .. text
     end
