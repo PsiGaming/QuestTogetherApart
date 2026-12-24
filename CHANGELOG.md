@@ -1,11 +1,17 @@
 # Changelog
 
+## 0.1-test.06a
+
+- **The party quest log's quest tooltips sit beside the window** (on its left, level with the hovered line; on its right when there's no room) instead of over the list.
+- **Chains: the Catch up pick moves on**: turning in the picked part of a chain makes its next part the pick (and the catch-up window follows), until the chain's last part.
+- **The "Show..." dropdown** uses the small font, lists characters in their class colours with their level, and is as wide as its longest entry; the Catch up dropdowns are now just as wide as their longest name.
+
 ## 0.1-test.06
 
 - **Catch up on a quest**: right-click a quest in Catch up > "Catch up on this". It's shown in gold wherever it's listed (and its chain's line), and pinned at the top ("Catching up on: …"). One pick per character you catch up as; it lasts until that character turns the quest in, or "Stop catching up on this".
 - **The catch-up window**: tick "Window" beside the pinned quest (its opacity slider is there too) for a small window you can drag anywhere: the quest, its chain part and stage, where you stand, and where the one you're catching up to and everyone else in the party quest log stand ("part 7, 2 ahead", "same as you"). Its thin border turns green, with "Caught up with …", once you've caught up. The small x closes it.
 - **Party members' focus in their class colour**: the focus dot in the party quest log and the quest tooltips is in each person's class colour (it was white for everyone).
-- **Who's on each part of a chain** (Shift): "(Aria)" after the part one person is on, "(Aria, Bren)" when several are. "even" is now "same as you".
+- **Who's on each part of a chain** (Shift): "(Arya)" after the part one person is on, "(Arya, Bran)" when several are. "even" is now "same as you".
 - The Catch up dropdowns widen to fit the longest name.
 - Fixed: the Friends page's entries ran into each other when their text wrapped; each line is now its own (cut short with "…" when too long). Each friend's name is in the colour of their highest-level character (on a tie, the one they played last).
 

@@ -2,7 +2,7 @@
 ## Title: QuestTogetherApart Quests
 ## Notes: Quest data for QuestTogetherApart (chains and stages, class and faction versions, levels, where quests start, names). Loaded only when needed.
 ## Author: Psipherious
-## Version: 0.1-test.06
+## Version: 0.1-test.06a
 ## Category: Quests
 ## Dependencies: QuestTogetherApart
 ## LoadOnDemand: 1

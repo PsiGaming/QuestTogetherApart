@@ -126,7 +126,7 @@ local function Row(i)
   end)
   row:SetScript("OnEnter", function(self)
     local q = self.quest
-    if q then A:ShowQuestTip(self, q.id, q.members, q.title, q.extra); return end
+    if q then A:ShowQuestTip(self, q.id, q.members, q.title, q.extra, window); return end
     if not self.tip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     for n, line in ipairs(self.tip) do
@@ -381,13 +381,21 @@ function A:CatchUpPair(members)
 end
 function A:PartyMembers() return Members() end
 
--- The quest picked to catch up on for `who` (right-click menu in Catch up), per catching-up character; done with
--- once they've turned it in.
+-- The quest picked to catch up on for `who` (right-click menu in Catch up), per catching-up character. Once they've
+-- turned it in: in a chain, the next part of it they haven't turned in becomes the pick (their own version of the
+-- chain); otherwise, or after the chain's last part, the pick is done with.
 function A:CatchUpPick(who)
   local s = self.db.catchup
   s.picks = s.picks or {}
   local pick = who and s.picks[who.name]
-  if pick and who.kind == "me" and who.done and who.done[pick] then s.picks[who.name], pick = nil, nil end
+  if pick and who.kind == "me" and who.done and who.done[pick] then
+    local chain = self:ChainsAvailable() and self:QuestChain(pick, who.who) or nil
+    local nextPart
+    for n = (chain and chain.index[pick] or math.huge) + 1, chain and #chain.parts or 0 do
+      if not who.done[chain.parts[n]] then nextPart = chain.parts[n]; break end
+    end
+    s.picks[who.name], pick = nextPart, nextPart
+  end
   return pick
 end
 
@@ -787,6 +795,7 @@ function A:RenderPartyLog()
   content:SetHeight(math.max(10, -y + 4))
   for name, tab in pairs(tabs) do tab:SetEnabled(name ~= view) end
   if view == "catchup" then window.UpdateCatchBar() end
+  window.UpdateShow()
 end
 
 -- New data: drawn once, half a second after the last change (one snapshot arriving = one redraw).
@@ -804,42 +813,45 @@ A.OnFriendsChanged = function(self) self:RenderSoon(); if self.ui then self.ui:S
 -- The window
 ---------------------------------------------------------------------------
 
-local function ShowMenu(root)
-  root:CreateTitle("Friends' characters")
+-- The "Show..." menu's lines: headings, and characters as "Name Lastname (level)" in their class colour.
+local function ShowItems()
+  local items = {}
+  local function Add(name, c)
+    items[#items + 1] = { name = name, text = U.ClassName(name, c.class, name) .. " (" .. tostring(c.level or "?") .. ")" }
+  end
+  items[#items + 1] = { title = "Friends' characters" }
   local any = false
   for _, person in pairs(A.db.people) do
     local names = {}
     for name in pairs(person.characters) do names[#names + 1] = name end
     table.sort(names)
-    for _, name in ipairs(names) do
-      any = true
-      local c = person.characters[name]
-      root:CreateCheckbox(string.format("%s (%s)", name, tostring(c.level or "?")),
-        function() return A.db.loaded[name] == true end,
-        function() A.db.loaded[name] = not A.db.loaded[name] or nil; A:RenderPartyLog() end)
-    end
+    for _, name in ipairs(names) do any = true; Add(name, person.characters[name]) end
   end
-  if not any then root:CreateTitle("|cff888888none yet: pair in the options|r") end
+  if not any then items[#items + 1] = { title = "|cff888888none yet: pair in the options|r" } end
   local kept = {}
   for name, k in pairs(A.db.kept) do if k.quests then kept[#kept + 1] = name end end
   if #kept > 0 then
     table.sort(kept)
-    root:CreateTitle("Kept characters (Questie)")
-    for _, name in ipairs(kept) do
-      root:CreateCheckbox(string.format("%s (%s)", name, tostring(A.db.kept[name].level or "?")),
-        function() return A.db.loaded[name] == true end,
-        function() A.db.loaded[name] = not A.db.loaded[name] or nil; A:RenderPartyLog() end)
-    end
+    items[#items + 1] = { title = "Kept characters (Questie)" }
+    for _, name in ipairs(kept) do Add(name, A.db.kept[name]) end
   end
-  root:CreateTitle("Your characters")
+  items[#items + 1] = { title = "Your characters" }
   local mine = {}
   for name in pairs(A.db.mine) do if name ~= U.MyName() then mine[#mine + 1] = name end end
   table.sort(mine)
-  for _, name in ipairs(mine) do
-    local c = A.db.mine[name]
-    root:CreateCheckbox(string.format("%s (%s)", name, tostring(c.level or "?")),
-      function() return A.db.loaded[name] == true end,
-      function() A.db.loaded[name] = not A.db.loaded[name] or nil; A:RenderPartyLog() end)
+  for _, name in ipairs(mine) do Add(name, A.db.mine[name]) end
+  return items
+end
+
+local function ShowMenu(root)
+  for _, item in ipairs(ShowItems()) do
+    if item.title then
+      root:CreateTitle(item.title)
+    else
+      local name = item.name
+      root:CreateCheckbox(item.text, function() return A.db.loaded[name] == true end,
+        function() A.db.loaded[name] = not A.db.loaded[name] or nil; A:RenderPartyLog() end)
+    end
   end
 end
 
@@ -964,6 +976,20 @@ local function CreateWindow()
   end
   local measure = catchBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   measure:SetAlpha(0)
+  -- The "Show..." dropdown: in the small font too, as wide as its longest character, within the room the bar has
+  -- between the tabs and Legend / Refresh.
+  if show.Text and show.Text.SetFontObject and GameFontHighlightSmall then show.Text:SetFontObject(GameFontHighlightSmall) end
+  window.UpdateShow = function()
+    local widest = 0
+    for _, item in ipairs(ShowItems()) do
+      if item.text then
+        measure:SetText(item.text)
+        widest = math.max(widest, measure:GetStringWidth() or 0)
+      end
+    end
+    local room = (bar:GetWidth() or 600) - (x + 8) - 68 - 88 - 8
+    show:SetWidth(math.max(90, math.min(room, math.ceil(widest) + 44)))
+  end
   window.catchBar = catchBar
   window.catchLabel = ui:Text(window.footer, "GameFontDisableSmall", "muted")
   window.catchLabel:SetPoint("LEFT", 16, 0)
@@ -981,7 +1007,7 @@ local function CreateWindow()
     end
     whoBox:SetDefaultText(Text(catchWho))
     toBox:SetDefaultText(Text(catchTo))
-    -- As wide as the longest name in them (at least 195), measured in the dropdown's own font.
+    -- As wide as the longest name in them, measured in the dropdown's own font.
     local widest = 0
     for _, m in ipairs(window.members or {}) do
       if m.snapshot then
@@ -989,7 +1015,7 @@ local function CreateWindow()
         widest = math.max(widest, measure:GetStringWidth() or 0)
       end
     end
-    local width = math.max(195, math.ceil(widest) + 44)
+    local width = math.max(100, math.ceil(widest) + 44)
     whoBox:SetWidth(width)
     toBox:SetWidth(width)
   end

@@ -217,7 +217,7 @@ local function Chain(lines, id, people)
       reach[p] = r
     end
   end
-  -- " (Aria)" after a part one person is on; " (Aria, Bren)" when several are.
+  -- " (Arya)" after a part one person is on; " (Arya, Bran)" when several are.
   local function OnIt(n)
     local list = onPart[n]
     if not list then return "" end
@@ -362,13 +362,30 @@ local function Draw()
   tip:AddLine(Label(hover.id, hover.title), colour.r, colour.g, colour.b)
   for n, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85, wrap[n]) end
   tip:ClearAllPoints()
-  tip:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, on and 0 or 2)
-  tip:Show()
-  -- No room above: below instead.
-  local top, screen = Top(anchor), UIParent:GetTop()
-  if top and screen and top + (tip:GetHeight() or 0) > screen then
-    tip:ClearAllPoints()
-    tip:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, on and 0 or -2)
+  local side = hover.side
+  if side and side:GetLeft() and owner:GetLeft() then
+    -- Beside a window's list (the party quest log): level with the hovered line, outside the window on its left
+    -- (its right when there's no room), so the list stays readable. Offsets in the tooltip's own scale.
+    local tipScale = tip:GetEffectiveScale()
+    local function X(frame, edge) return frame[edge](frame) * frame:GetEffectiveScale() / tipScale end
+    local width = tip:GetWidth() or 0
+    tip:Show()
+    width = tip:GetWidth() or width
+    if X(side, "GetLeft") - width - 4 >= 0 then
+      tip:SetPoint("TOPRIGHT", owner, "TOPLEFT", -(X(owner, "GetLeft") - X(side, "GetLeft")) - 4, 0)
+    else
+      tip:SetPoint("TOPLEFT", owner, "TOPRIGHT", X(side, "GetRight") - X(owner, "GetRight") + 4, 0)
+    end
+    tip:Show()
+  else
+    tip:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, on and 0 or 2)
+    tip:Show()
+    -- No room above: below instead.
+    local top, screen = Top(anchor), UIParent:GetTop()
+    if top and screen and top + (tip:GetHeight() or 0) > screen then
+      tip:ClearAllPoints()
+      tip:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, on and 0 or -2)
+    end
   end
   hover.on = on
 end
@@ -387,16 +404,17 @@ Redraw = SafeDraw
 -- `owner`: the hovered line; `main`: the tooltip shown for it by Blizzard or Questie, if any; `people` (the party
 -- quest log's columns) replaces the default list, `title` the quest's own title (a version group's row title);
 -- `extra`: lines of the view's own, after the people.
-local function Hover(owner, id, main, people, title, extra)
+local function Hover(owner, id, main, people, title, extra, side)
   if not A.db or A.off or type(id) ~= "number" or not owner then return end
-  hover = { owner = owner, id = id, main = main, people = people, title = title, extra = extra }
+  hover = { owner = owner, id = id, main = main, people = people, title = title, extra = extra, side = side }
   watch = 0
   SafeDraw()
 end
 
 -- The party quest log's quest rows (Quests and Catch up): the same tooltip for its columns (members with kind,
 -- name, snapshot, note), plus the view's own lines.
-function A:ShowQuestTip(row, id, members, title, extra) Hover(row, id, nil, members, title, extra) end
+-- `side`: the window the rows are in; the tooltip goes beside it instead of above the row.
+function A:ShowQuestTip(row, id, members, title, extra, side) Hover(row, id, nil, members, title, extra, side) end
 
 A:On("MODIFIER_STATE_CHANGED", function()
   if hover then SafeDraw() end
