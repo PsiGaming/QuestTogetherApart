@@ -91,6 +91,14 @@ local pages = {
         { key = "all", label = "List them here too" } }, function() return A.db.tooltips.gameListed end,
         function(v) A.db.tooltips.gameListed = v end)
       L:Text("The game lists party members on the quest itself, but only while they're in range.")
+      L:Choice("Times", { { key = "long", label = "2 mins, 3 hours, 2 days" }, { key = "short", label = "2m, 3h, 2d" } },
+        function() return A.db.tooltips.times or "long" end, function(v) A.db.tooltips.times = v end)
+      L:Choice("Priest names", { { key = "white", label = "White" },
+        { key = "lavender", label = A.PRIEST_COLOURS.lavender .. "Lavender|r" },
+        { key = "cream", label = A.PRIEST_COLOURS.cream .. "Cream|r" } },
+        function() return A.db.tooltips.priest or "white" end, function(v) A.db.tooltips.priest = v end)
+      L:Text("Times: how long ago a friend's or Questie user's quests were saved, in the tooltips and the party "
+        .. "quest log. Priest names: their colour in the quest tooltips, where white looks like the text.")
       L:Heading("QuestTogether")
       L:Check("Recognise QuestTogether users", "Shows party members who run QuestTogether as such in the party "
         .. "quest log. Nothing is sent to them. Showing their quests comes in a later version.",
@@ -120,8 +128,8 @@ local pages = {
         .. "accept.")
       L:Heading("Paired friends")
       L:Text("\"Tooltips\": which of the friend's characters your quest tooltips show while they're not in your "
-        .. "party, set for the character you're on now: auto (their online character, else their characters with "
-        .. "the quest in their log), one character (shown when none of theirs is online), or off.")
+        .. "party, set for the character you're on now: character (their online character, else their characters "
+        .. "with the quest in their log), one character (shown when none of theirs is online), or off.")
       List(L, 12, function()
         local items = {}
         for id, person in pairs(A.db.people) do

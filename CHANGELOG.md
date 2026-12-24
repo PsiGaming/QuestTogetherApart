@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1-test.05a
+
+- **Quest tooltips are headed by the quest's title**, in the colour the game's quest log gives it (by difficulty), instead of "QuestTogetherApart".
+- **Shorter wording** in quest tooltips: "ready to turn in" (was "completed, ready to turn in"), "not picked up" (was "not on it"), "not in log", times as "2 mins" / "3 hours" / "2 days" (was "saved 2 minutes ago"; also in the party quest log's column names); the focus dot alone marks a focused quest. Shift's chain lines: "part 7, 3 ahead", "done to part 5, 2 behind", "even", "chain done", "not started".
+- **New options** (General page, Quest tooltips): **Times** "2 mins" or "2m"; **Priest names** white, lavender or cream (white looks like the tooltip's text).
+- The Friends page's "Tooltips: auto" is now "Tooltips: character" (their online character, else their characters with the quest).
+- Fixed: the note shown when the quest data is missing named the old "QuestTogetherApart Chains".
+
 ## 0.1-test.05
 
 - **Restart the game after updating**: this version adds a third folder, **QuestTogetherApart Quests**.

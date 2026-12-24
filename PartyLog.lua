@@ -41,11 +41,11 @@ function A:PartySource(name, own)
   local snapshot, note = self.party[name], nil
   if not snapshot then
     local stored = FriendCharacter(name)
-    if stored then snapshot, note = stored, "saved " .. U.Ago(stored.syncedAt) end
+    if stored then snapshot, note = stored, self:Age(stored.syncedAt) end
   end
   if not snapshot then
     snapshot = self:QuestieSnapshot(name, own)
-    if snapshot then note = snapshot.savedAt and ("Questie, " .. U.Ago(snapshot.savedAt)) or "Questie" end
+    if snapshot then note = snapshot.savedAt and ("Questie, " .. self:Age(snapshot.savedAt)) or "Questie" end
   end
   if not snapshot then
     local peer = self.peers[name]
@@ -79,11 +79,11 @@ local function Members()
   for _, name in ipairs(loaded) do
     local friend = FriendCharacter(name)
     local alt = A.db.mine[name]
-    if friend then Add({ name = name, kind = "friend", snapshot = friend, note = "saved " .. U.Ago(friend.syncedAt) })
-    elseif alt then Add({ name = name, kind = "alt", snapshot = alt, note = "your alt, " .. U.Ago(alt.syncedAt) })
+    if friend then Add({ name = name, kind = "friend", snapshot = friend, note = A:Age(friend.syncedAt) })
+    elseif alt then Add({ name = name, kind = "alt", snapshot = alt, note = "your alt, " .. A:Age(alt.syncedAt) })
     elseif A.db.kept[name] then
       local kept = A:QuestieSnapshot(name, list[1].snapshot)
-      if kept then Add({ name = name, kind = "kept", snapshot = kept, note = "Questie, " .. U.Ago(kept.savedAt) }) end
+      if kept then Add({ name = name, kind = "kept", snapshot = kept, note = "Questie, " .. A:Age(kept.savedAt) }) end
     end
   end
   for _, m in ipairs(list) do

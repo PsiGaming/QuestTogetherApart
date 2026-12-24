@@ -1,5 +1,6 @@
 -- QuestTogetherApart: quest tooltips. Hovering one of your quests in the world map's quest list, Blizzard's quest
--- tracker or Questie's tracker shows a small tooltip of ours right above the game's (or Questie's) own: for each
+-- tracker or Questie's tracker shows a small tooltip of ours right above the game's (or Questie's) own, headed by the
+-- quest's title in the game's difficulty colour: for each
 -- party member and paired friend, whether they're on the quest and how far, from QuestTogetherApart's data, which
 -- has no range limit (the game's own party progress only knows members in range). Holding Shift adds the quest's
 -- chain (our chain table, Chains.lua): its name, the stage this part is in (other stages one line each) or a window
@@ -11,7 +12,7 @@
 --   party members with data, from the best source (A:PartySource). Members the game lists itself (in range and on
 --     the quest) are left out, unless the option (General page) says to list everyone.
 --   paired friends who aren't in the party, chosen per character of yours (Friends page, db.tipPicks): their
---     online character first; else the character you picked; else (automatic) their characters with the quest in
+--     online character first; else the character you picked; else ("character") their characters with the quest in
 --     their log. "Don't show" leaves them out.
 -- A tooltip of our own rather than lines added to theirs: Questie redraws its tracker tooltip twice a second, and
 -- Shift needs a redraw; ours redraws by itself and leaves Blizzard's and Questie's alone. Above, so the mouse
@@ -26,7 +27,31 @@ local U = A.U
 local GREY, GREEN, HERE = "|cff999999", "|cff66dd66", "|cffffd100" -- HERE: the game's gold, for the hovered part
 local tip, hover, watch = nil, nil, 0
 
-local function Name(p) return U.ClassName(p.name, U.ClassOf(p.name, p.snapshot)) end
+-- Priests' white blends with the tooltip's text: their colour here is an option (General page).
+local PRIEST = { lavender = "|cffd9ccff", cream = "|cfffff2cc" }
+A.PRIEST_COLOURS = PRIEST
+
+local function Name(p)
+  local class = U.ClassOf(p.name, p.snapshot)
+  local colour = class == "PRIEST" and PRIEST[A.db.tooltips.priest or "white"]
+  if colour then return colour .. U.ClassName(p.name) .. "|r" end
+  return U.ClassName(p.name, class)
+end
+
+-- How long ago `at` was, long or short as the option (General page) says.
+function A:Age(at) return U.Age(at, self.db.tooltips.times == "short") end
+
+-- Quest `id`'s title colour, as the game's quest log colours it (by difficulty for you); else by its level.
+local function TitleColour(id)
+  local get = C_PlayerInfo and C_PlayerInfo.GetContentDifficultyQuestForPlayer
+  local have = rawget(_G, "HaveQuestData")
+  local difficulty = get and (not have or have(id)) and U.Try(get, id)
+  local colourOf = rawget(_G, "GetDifficultyColor")
+  if difficulty and colourOf then return colourOf(difficulty) end
+  local facts = A:QuestFacts(id)
+  local byLevel = rawget(_G, "GetQuestDifficultyColor")
+  if facts and facts.level and facts.level > 0 and byLevel then return byLevel(facts.level) end
+end
 
 local function Title(id)
   local facts = A:QuestFacts(id)
@@ -80,11 +105,11 @@ local function FriendCharacters(person, pick, id)
     if A:IsOnline(name) then return { { name = name, snapshot = person.characters[name], note = "online" } } end
   end
   local s = pick and person.characters[pick]
-  if s then return { { name = pick, snapshot = s, note = "saved " .. U.Ago(s.syncedAt) } } end
+  if s then return { { name = pick, snapshot = s, note = A:Age(s.syncedAt) } } end
   local out = {}
   for _, name in ipairs(names) do
     local c = person.characters[name]
-    if HasQuest(c, id) then out[#out + 1] = { name = name, snapshot = c, note = "saved " .. U.Ago(c.syncedAt) } end
+    if HasQuest(c, id) then out[#out + 1] = { name = name, snapshot = c, note = A:Age(c.syncedAt) } end
   end
   return out
 end
@@ -130,12 +155,11 @@ local function Progress(lines, p, id)
   end
   local q = log[v]
   if A:FocusOf(p.name) == v then name = A.FOCUS_DOT .. name end
-  local focused = A:FocusOf(p.name) == v and ("  " .. GREY .. "focused|r") or ""
-  local note = (p.kind ~= "me" and VersionNote(v, id) or "") .. focused
+  local note = (p.kind ~= "me" and VersionNote(v, id) or "")
     .. (p.note and p.kind ~= "me" and ("  " .. GREY .. p.note .. "|r") or "")
   id = v
   if q and q.complete then
-    lines[#lines + 1] = name .. ": " .. GREEN .. "completed, ready to turn in|r" .. note
+    lines[#lines + 1] = name .. ": " .. GREEN .. "ready to turn in|r" .. note
   elseif q then
     lines[#lines + 1] = name .. ": on it" .. note
     for _, o in ipairs(q.objectives or {}) do
@@ -144,9 +168,9 @@ local function Progress(lines, p, id)
   elseif done and done[id] then
     lines[#lines + 1] = name .. ": " .. GREEN .. "turned in|r" .. note
   elseif done then
-    lines[#lines + 1] = name .. ": not on it" .. note
+    lines[#lines + 1] = name .. ": not picked up" .. note
   else
-    lines[#lines + 1] = name .. ": not in their quest log" .. note
+    lines[#lines + 1] = name .. ": not in log" .. note
   end
 end
 
@@ -156,8 +180,7 @@ local BEFORE, AFTER, LONG = 3, 6, 12
 local titlesAsked = {}
 local function Chain(lines, id, people)
   if not A:ChainsAvailable() then
-    lines[#lines + 1] = GREY .. "Quest chains need QuestTogetherApart Chains (it comes with QuestTogetherApart:"
-      .. " restart the game after installing).|r"
+    lines[#lines + 1] = GREY .. "Chains need QuestTogetherApart Quests (restart the game).|r"
     return
   end
   local me = A:Me()
@@ -165,7 +188,7 @@ local function Chain(lines, id, people)
   local myLog, myDone = Sets(own)
   local mine = A:VersionFor(id, me, myLog, myDone) or id
   local chain = A:QuestChain(mine, me)
-  if not chain then lines[#lines + 1] = "Not part of a quest chain."; return end
+  if not chain then lines[#lines + 1] = "No quest chain"; return end
   local here, total = chain.index[mine], #chain.parts
   local shown = {}
   local function Part(n)
@@ -218,14 +241,11 @@ local function Chain(lines, id, people)
         local theirs = A:QuestChain(v, WhoOf(p)) or chain
         local at, have, count = A:ChainReach(theirs, done, log)
         if at == 0 then
-          text = done and "hasn't started it" or "no part in their quest log (turned-in quests not known)"
+          text = done and "not started" or "none in log"
         else
-          local where = have and ("on part " .. at) or (at == #theirs.parts and "turned in the whole chain")
-            or ("turned in up to part " .. at)
+          local where = have and ("part " .. at) or (at == #theirs.parts and "chain done") or ("done to part " .. at)
           local diff = count - myCount
-          local quests = math.abs(diff) == 1 and " quest" or " quests"
-          text = where .. ", " .. (diff > 0 and (diff .. quests .. " ahead of you")
-            or diff < 0 and (-diff .. quests .. " behind you") or "level with you")
+          text = where .. ", " .. (diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind") or "even")
         end
         text = text .. VersionNote(v, mine)
       end
@@ -295,7 +315,9 @@ local function Draw()
   local on = main and main:IsShown() and main or nil
   local anchor = on or owner
   tip:SetOwner(owner, "ANCHOR_NONE")
-  tip:AddLine(hover.title or "QuestTogetherApart", 1, 1, 1)
+  local colour = TitleColour(hover.id)
+  if colour then tip:AddLine(hover.title or Title(hover.id), colour.r, colour.g, colour.b)
+  else tip:AddLine(hover.title or Title(hover.id), 1, 1, 1) end
   for _, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85) end
   tip:ClearAllPoints()
   tip:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, on and 0 or 2)
@@ -344,7 +366,7 @@ end)
 function A:TipPickLabel(accountID)
   local pick = (self.db.tipPicks[U.MyName()] or {})[accountID]
   if pick == "off" then return "Tooltips: off" end
-  return "Tooltips: " .. (pick and (pick:match("^(%S+)") or pick) or "auto")
+  return "Tooltips: " .. (pick and (pick:match("^(%S+)") or pick) or "character")
 end
 
 -- The menu of choices for a friend; `owner` is the button.
@@ -361,7 +383,7 @@ function A:TipPickMenu(owner, accountID)
   end
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle("In quest tooltips, while you're on " .. (me or "?"))
-    root:CreateRadio("Automatic: their online character, else those with the quest", function() return Get() == nil end,
+    root:CreateRadio("Character: their online one, else those with the quest", function() return Get() == nil end,
       function() Set(nil) end)
     local names = {}
     for name in pairs(person.characters) do names[#names + 1] = name end

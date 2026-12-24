@@ -9,8 +9,9 @@
 --   debug, qtCompat, questieCompat, minimap { angle, hide }, ui { theme, accent, opacity, scale }, quests[id] =
 --   { t, l } (titles and levels seen), catchup { the catch-up view's filters }, hiddenQuests[id],
 --   hiddenNames[title], removed[id], kept[name] and playerAddons[name] (Players.lua), trackerFocus and
---   automation { leaderFocus } (Focus.lua), tooltips { gameListed = "game" | "all" } and tipPicks[your
---   character][friend's id] = "off" | their character (unset: automatic) (Tooltips.lua),
+--   automation { leaderFocus } (Focus.lua), tooltips { gameListed = "game" | "all", times = "long" | "short",
+--   priest = "white" | "lavender" | "cream" } and tipPicks[your character][friend's id] = "off" | their character
+--   (unset: "character", automatic) (Tooltips.lua),
 --   collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
 --   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
 --   mine[name]   your own characters' snapshots
@@ -33,7 +34,8 @@ local function Fresh()
     catchup = { belowTarget = 15, minLevel = 10, hideProfession = true, hideOtherClass = true, hideOtherRace = true,
       hideUnnamed = true, showHidden = false },
     hiddenQuests = {}, hiddenNames = {}, collapsed = {}, kept = {}, playerAddons = {},
-    trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game" }, tipPicks = {},
+    trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game", times = "long", priest = "white" },
+    tipPicks = {},
   }
 end
 

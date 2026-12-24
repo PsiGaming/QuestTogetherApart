@@ -122,3 +122,16 @@ function U.Ago(at)
   if seconds < 129600 then return math.floor(seconds / 3600 + 0.5) .. " hours ago" end
   return math.floor(seconds / 86400 + 0.5) .. " days ago"
 end
+
+-- How long ago `at` was, compact: "now", "2 mins", "3 hours", "2 days"; `short`: "2m", "3h", "2d".
+function U.Age(at, short)
+  if not at then return "never" end
+  local seconds = math.max(0, time() - at)
+  if seconds < 90 then return "now" end
+  local n, unit, abbr
+  if seconds < 5400 then n, unit, abbr = math.floor(seconds / 60 + 0.5), "min", "m"
+  elseif seconds < 129600 then n, unit, abbr = math.floor(seconds / 3600 + 0.5), "hour", "h"
+  else n, unit, abbr = math.floor(seconds / 86400 + 0.5), "day", "d" end
+  if short then return n .. abbr end
+  return n .. " " .. unit .. (n == 1 and "" or "s")
+end
