@@ -125,7 +125,8 @@ function A:UpdateCatchWindow()
     lines[#lines + 1] = string.format("%s: part %d of %d", chain.label or "Quest chain", here, #chain.parts)
     for s, stage in ipairs(chain.stages or {}) do
       if here >= stage.from and here <= stage.to then
-        lines[#lines + 1] = GREY .. string.format("Stage %d of %d: %s", s, #chain.stages, stage.name) .. "|r"
+        local c = A.STAGE_COLOURS
+        lines[#lines + 1] = string.format("%sStage %d of %d:|r %s%s|r", c[1], s, #chain.stages, c[2], stage.name)
       end
     end
   end

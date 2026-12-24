@@ -25,10 +25,12 @@ local _, A = ...
 local U = A.U
 
 local GREY, GREEN = "|cff999999", "|cff66dd66"
--- Chains (Shift): the chain's name in the game's gold, the current stage light blue; each part turned in (green,
--- with the ready-check tick), in your log (yellow) or still to do (muted).
-local CHAIN, STAGE = "|cffffd100", "|cff8ec5ff"
-local DONE, HAVE, TODO = "|cff73f280", "|cffffd447", "|cffc7bda8"
+-- Chains (Shift): the chain's name in the game's gold; the current stage as "Stage 1 of 2:" in light blue and its
+-- name in white; each part turned in (green, with the ready-check tick), in your log (yellow) or still to do
+-- (light grey).
+local CHAIN, STAGE, STAGE_NAME = "|cffffd100", "|cff8ec5ff", "|cffffffff"
+local DONE, HAVE, TODO = "|cff73f280", "|cffffd447", "|cffb4b4b4"
+A.STAGE_COLOURS = { STAGE, STAGE_NAME } -- the catch-up window writes its stage line the same way
 local TICK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
 local tip, hover, watch = nil, nil, 0
 
@@ -242,7 +244,7 @@ local function Chain(lines, id, people)
     local colour, tick = TODO, ""
     if myLog[q] then colour = HAVE
     elseif myDone and myDone[q] then colour, tick = DONE, " " .. TICK end
-    lines[#lines + 1] = string.format("%s%s%d. %s|r%s", n == here and "> " or "    ", colour, n, Title(q), tick)
+    lines[#lines + 1] = string.format("    %s%s%d. %s|r%s", n == here and "> " or "", colour, n, Title(q), tick)
       .. OnIt(n)
   end
   lines[#lines + 1] = string.format("%s%s|r: part %d of %d", CHAIN, chain.label or "Quest chain", here, total)
@@ -251,7 +253,7 @@ local function Chain(lines, id, people)
     for s, stage in ipairs(chain.stages) do
       local count = stage.to - stage.from + 1
       if here >= stage.from and here <= stage.to then
-        lines[#lines + 1] = string.format("%sStage %d of %d: %s|r", STAGE, s, #chain.stages, stage.name)
+        lines[#lines + 1] = string.format("%sStage %d of %d:|r %s%s|r", STAGE, s, #chain.stages, STAGE_NAME, stage.name)
         for n = stage.from, stage.to do Part(n) end
       else
         lines[#lines + 1] = string.format("%s    Stage %d: %s (%d %s)|r", GREY, s, stage.name, count,
