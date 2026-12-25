@@ -317,7 +317,7 @@ function A:QuestieSnapshot(name, own)
     end
     quests[#quests + 1] = { id = id, title = self:QuestTitle(id) or (facts and facts.name),
       level = self:QuestLevel(id) or (facts and facts.level ~= 0 and facts.level) or nil,
-      zone = mine[id] and mine[id].zone or (facts and self:ZoneName(facts.zone)), complete = complete,
+      zone = mine[id] and mine[id].zone or (self:QuestStart(id) or {}).zone, complete = complete,
       objectives = objectives }
   end
   table.sort(quests, function(a, b) return a.id < b.id end)

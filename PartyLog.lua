@@ -41,7 +41,7 @@ function A:PartySource(name, own)
   local snapshot, note = self.party[name], nil
   if not snapshot then
     local stored = FriendCharacter(name)
-    if stored then snapshot, note = stored, self:Age(stored.syncedAt) end
+    if stored then snapshot, note = stored, self:SnapshotAge(stored) end
   end
   if not snapshot then
     snapshot = self:QuestieSnapshot(name, own)
@@ -79,7 +79,7 @@ local function Members()
   for _, name in ipairs(loaded) do
     local friend = FriendCharacter(name)
     local alt = A.db.mine[name]
-    if friend then Add({ name = name, kind = "friend", snapshot = friend, note = A:Age(friend.syncedAt) })
+    if friend then Add({ name = name, kind = "friend", snapshot = friend, note = A:SnapshotAge(friend) })
     elseif alt then Add({ name = name, kind = "alt", snapshot = alt, note = "your alt, " .. A:Age(alt.syncedAt) })
     elseif A.db.kept[name] then
       local kept = A:QuestieSnapshot(name, list[1].snapshot)
@@ -122,6 +122,8 @@ local function Row(i)
       A:RenderPartyLog()
     elseif mouse == "RightButton" and view == "catchup" then
       A.CatchUpRowMenu(self)
+    elseif mouse == "RightButton" then
+      A.QuestRowMenu(self)
     end
   end)
   row:SetScript("OnEnter", function(self)
@@ -297,6 +299,8 @@ local function DrawHeader(members)
         .. ": only those with objectives"
         .. (A.db.kept[m.name] and ", saved while you're grouped." or ", while in your group.")
     end
+    local carried = A:CarriedText(s)
+    if carried then cell.detail = cell.detail .. "\n" .. carried end
     local addons = m.kind ~= "me" and A:AddonsText(m.name)
     if addons then cell.detail = (cell.detail or "") .. "\nRuns: " .. addons .. "." end
     -- Without QuestTogetherApart: say outright whether their QuestTogether was detected, and when we last heard it
@@ -355,7 +359,8 @@ local function DrawQuests(members)
         Paint(cell, ui:Status(status))
       end
       -- The same tooltip as on the game's quest logs (Tooltips.lua), for these columns.
-      row.quest = { id = q.id, members = members, title = q.title }
+      row.quest = { id = q.id, members = members, title = q.title,
+        extra = #A:ShareOwners(q.id, members) > 0 and { "Right-click: ask for it to be shared." } or nil }
       y = y - ROW
     end
   end
@@ -741,12 +746,32 @@ end
 
 -- Right-click a quest in the catch-up view: hide it, or every quest of that name (both saved; the Catch up page
 -- in the options shows them again).
+local function AddShareChoices(root, id)
+  local owners = A:ShareOwners(id, window.members or {})
+  for _, o in ipairs(owners) do
+    root:CreateButton("Ask " .. Short(o.name) .. " to share this" .. (o.qt and " (QuestTogether)" or ""),
+      function() A:AskToShare(o.name, o.id, o.qt) end)
+  end
+  return #owners
+end
+
+-- Right-click a quest in the Quests view: ask a party member for it.
+A.QuestRowMenu = function(row)
+  local q = row.quest
+  if not q or #A:ShareOwners(q.id, window.members or {}) == 0 then return end
+  MenuUtil.CreateContextMenu(row, function(_, root)
+    root:CreateTitle(q.title or A:QuestTitle(q.id) or ("Quest " .. q.id))
+    AddShareChoices(root, q.id)
+  end)
+end
+
 local function RowMenu(row)
   local id, title = row.questID, row.questTitle
   if not id then return end
   local function Toggle(fn) fn(); A:RenderPartyLog(); if A.ui then A.ui:Sync() end end
   local function Fill(root)
     root:CreateTitle(title or ("Quest " .. id))
+    AddShareChoices(root, id)
     local picks = A.db.catchup.picks or {}
     A.db.catchup.picks = picks
     if catchWho and picks[catchWho] == id then
@@ -804,6 +829,7 @@ end
 -- New data: drawn once, half a second after the last change (one snapshot arriving = one redraw).
 local renderTimer
 function A:RenderSoon()
+  self:EscortSoon()
   -- Also while only the catch-up window is open (RenderPartyLog redraws it first).
   local logShown = window and window:IsShown()
   if not logShown and not (self.db and self.db.catchup.window and self.db.catchup.window.shown) then return end
@@ -926,6 +952,7 @@ local function CreateWindow()
   local entries = {}
   for _, e in ipairs(A.STATE_LEGEND) do entries[#entries + 1] = e end
   entries[#entries + 1] = { nil, FOCUS_DOT, "Their focused quest" }
+  entries[#entries + 1] = { nil, "1 hour*", "Brought by a friend" }
   local heading = ui:Text(panel, "GameFontNormalSmall", "heading")
   heading:SetPoint("TOPLEFT", 8, -6)
   heading:SetText("Legend")

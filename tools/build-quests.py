@@ -316,7 +316,12 @@ print = function() end
 
 QDB_FIELDS = ["name", "requiredClasses", "requiredRaces", "preQuestGroup", "preQuestSingle", "nextQuestInChain",
               "exclusiveTo", "breadcrumbForQuestId", "questLevel", "requiredLevel", "requiredSkill", "zoneOrSort",
-              "objectives", "startedBy"]
+              "objectives", "startedBy", "questFlags", "finishedBy"]
+# Quests one player starts for the whole party (escorts, staged fights): the others nearby are asked to join, if they
+# can take it. QuestieDB's quest flag, plus Forever's own escorts, which have no flags there (their text says
+# "Escort ...").
+PARTY_ACCEPT = 2
+MORE_TOGETHER = {87491, 91696, 93125, 93585, 94556, 94969, 95056, 96811, 97331}
 # Forever's quest categories (zoneOrSort as a negative number; wago.tools QuestSort, wowf 1.60.1): professions
 # (Camping, Forever's own, counted with them).
 PROFESSION_SORT = {24, 101, 121, 181, 182, 201, 264, 304, 324, 666}
@@ -414,6 +419,21 @@ def read_questiedb(path):
         keys = sorted(obj.keys(), key=str)
         return "{" + ",".join(f"{k}={objectives_key(obj[k])}" for k in keys) + "}"
 
+    spawns = L.eval(b"function(db, kind, id) local ok, s = pcall(db[kind].spawns, id)"
+                    b" if ok and type(s) == 'table' then return s end end")
+
+    def spawn_of(kind, entity, zone):
+        """Where a creature or object stands: (x, y, area ID), in the quest's own zone when it's there too. x and y
+        None inside instances (QuestieDB: -1)."""
+        table = spawns(db, {"n": b"Npc", "o": b"Object"}[kind], entity) if kind != "i" else None
+        areas = sorted(int(a) for a in table.keys()) if table is not None else []
+        areas = [a for a in areas if is_table(table[a]) and is_table(table[a][1])]
+        if not areas:
+            return None
+        area = zone if zone in areas else areas[0]
+        x, y = table[area][1][1], table[area][1][2]
+        return (round(x, 2), round(y, 2), area) if x > 0 and y > 0 else (None, None, area)
+
     quests = {}
     for q in sorted(ids):
         r = getall(db, q, fields)
@@ -429,7 +449,15 @@ def read_questiedb(path):
                  "prof": is_table(r[11]) or (sort < 0 and -sort in PROFESSION_SORT),
                  "zone": sort if sort > 0 else None, "races": int(races or 0), "start": start,
                  "objectives": objective_ids(r[13]), "objkey": objectives_key(r[13]),
+                 "together": bool(int(r[15] or 0) & PARTY_ACCEPT),
                  "crumbFor": int(r[8]) if isinstance(r[8], (int, float)) and r[8] > 0 else None}
+        first = next(((k, start[k][0]) for k in ("n", "o", "i") if start[k]), None)
+        extra["spawn"] = spawn_of(*first, extra["zone"]) if first else None
+        # Where it's turned in: (kind, ID, x, y, area ID).
+        enders = r[16]
+        last = next(((k, ids_of(enders[slot])[0]) for slot, k in ((1, "n"), (2, "o")) if ids_of(enders[slot])),
+                    None) if is_table(enders) else None
+        extra["finish"] = (*last, *(spawn_of(*last, extra["zone"]) or (None, None, None))) if last else None
         cls = {c for c, bit in CLASS_BITS.items() if int(classes) & bit} if classes else None
         races = int(races)
         faction = None
@@ -456,6 +484,8 @@ def read_questiedb(path):
     for e in quests.values():
         for kind in wanted:
             wanted[kind].update(e["start"][kind])
+            if e["finish"] and e["finish"][0] == kind:
+                wanted[kind].add(e["finish"][1])
             wanted[kind].update(e["objectives"][kind])
     lookup = L.eval(b"function(db, kind, id) local t = db[kind] local f = t and t.name if not f then return nil end"
                     b" local ok, v = pcall(f, id) if ok then return v end end")
@@ -572,7 +602,8 @@ def merge(att, qdb, chars, client):
     rates = error_rates(att, qdb, chars)
     better = "att" if rates["att"][0] <= rates["qdb"][0] else "qdb"
     out = {"pre": {}, "any": {}, "alt": {}, "crumb": set(), "classes": {}, "faction": {}, "names": {},
-           "crumbFor": {}, "level": {}, "req": {}, "prof": set(), "races": {}, "start": {}, "objkey": {},
+           "crumbFor": {}, "level": {}, "req": {}, "prof": set(), "races": {}, "start": {}, "finish": {},
+           "objkey": {}, "together": set(),
            "entities": {"n": set(), "o": set(), "i": set()}}
     counts = {"agree": 0, "one": 0, "settled": 0, "rate": 0, "dropped": 0}
     # Removed from the game, or a hidden flag (not a quest anyone takes): left out.
@@ -644,7 +675,9 @@ def merge(att, qdb, chars, client):
         if low and low not in (ALLIANCE_MASK, HORDE_MASK, ALLIANCE_MASK | HORDE_MASK) and \
                 not contradicted_faction(chars, q, "A" if low & ALLIANCE_MASK else "H"):
             out["races"][q] = low
-        # Where it starts: ATT's quest giver with coordinates, else QuestieDB's starter and zone.
+        if q in MORE_TOGETHER or (b and b["together"]):
+            out["together"].add(q)
+        # Where it starts: ATT's quest giver with coordinates, else QuestieDB's starter and where it stands.
         if a and a.get("giver") and a.get("coord"):
             x, y, m = a["coord"]
             out["start"][q] = ("n", a["giver"], m, x, y)
@@ -652,14 +685,20 @@ def merge(att, qdb, chars, client):
             s = b["start"]
             kind = "n" if s["n"] else "o" if s["o"] else "i" if s["i"] else None
             if kind:
-                out["start"][q] = (kind, s[kind][0], None, None, None, b.get("zone"))
+                x, y, area = b["spawn"] or (None, None, b.get("zone"))
+                out["start"][q] = (kind, s[kind][0], None, x, y, area)
             elif a and a.get("giver"):
                 out["start"][q] = ("n", a["giver"], None, None, None, b.get("zone"))
+        if b and b["finish"]:
+            kind, entity, x, y, area = b["finish"]
+            s = out["start"].get(q)
+            # The quest giver themselves: their place as it is.
+            out["finish"][q] = s if s and s[:2] == (kind, entity) else (kind, entity, None, x, y, area)
         if b:
             out["objkey"][q] = b["objkey"]
             for kind in ("n", "o", "i"):
                 out["entities"][kind].update(b["objectives"][kind])
-    for s in out["start"].values():
+    for s in (*out["start"].values(), *out["finish"].values()):
         out["entities"][s[0]].add(s[1])
     return out, rates, better, counts
 
@@ -794,6 +833,7 @@ def write(merged, groups, labels, att_info, qdb_info, rates, entity_names):
         "--     name    titles, joined by newlines (empty: none)",
         "--     level / req  quest level / required level, one character each (32 + level; a space: none)",
         "--     start   where it starts: an index into `places` in base 36, joined by \".\" (empty: not known)",
+        "--     finish  where it's turned in, the same way",
         "--   places    \"kind,id,uiMapID,x,y,areaID\" joined by \";\" (kind \"n\" creature, \"o\" object, \"i\" item;",
         "--             empty fields: not known)",
         "--   npc / object / item  { ids = ID list, names = joined by newlines }: quest givers and objective targets",
@@ -801,6 +841,7 @@ def write(merged, groups, labels, att_info, qdb_info, rates, entity_names):
         "--   alt[q]    quests that close q when done (either-or)  crumb[q]  a lead-in (crumbFor[q]: to that quest)",
         "--   class[CLASS]  the quests for that class   faction.A / faction.H  the quests for that faction",
         "--   races[q]  a race mask narrower than a faction        prof  profession quests",
+        "--   together  quests one player starts for the whole party (escorts, staged fights; an ID list)",
         "--   same      groups of quests that are one step for different classes or factions",
         "--   copies    groups of quests that are copies of one another (same name, same objectives)",
         "--   labels    named chains by their last quest; stages by their last quest (any class's or faction's",
@@ -817,30 +858,37 @@ def write(merged, groups, labels, att_info, qdb_info, rates, entity_names):
         return "".join(chr(32 + v) if 0 < v < 95 else " " for v in (table.get(q, 0) for q in known))
     lines.append(f"  level = {lua_str(levels(merged['level']))},")
     lines.append(f"  req = {lua_str(levels(merged['req']))},")
-    places, index, refs = [], {}, []
-    for q in known:
-        s = merged["start"].get(q)
-        if not s:
-            refs.append("")
-            continue
-        text = ",".join("" if v is None else str(v) for v in (list(s) + [None] * 6)[:6])
-        if text not in index:
-            places.append(text)
-            index[text] = len(places)
-        n, b36 = index[text], ""
-        while True:
-            n, r = divmod(n, 36)
-            b36 = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + b36
-            if n == 0:
-                break
-        refs.append(b36)
-    lines.append(f'  start = "{".".join(refs)}",')
+    places, index = [], {}
+
+    def refs(table):
+        """An index into `places` per known quest, in base 36."""
+        out = []
+        for q in known:
+            s = table.get(q)
+            if not s:
+                out.append("")
+                continue
+            text = ",".join("" if v is None else str(v) for v in (list(s) + [None] * 6)[:6])
+            if text not in index:
+                places.append(text)
+                index[text] = len(places)
+            n, b36 = index[text], ""
+            while True:
+                n, r = divmod(n, 36)
+                b36 = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + b36
+                if n == 0:
+                    break
+            out.append(b36)
+        return ".".join(out)
+    lines.append(f'  start = "{refs(merged["start"])}",')
+    lines.append(f'  finish = "{refs(merged["finish"])}",')
     lines.append(f"  places = {lua_str(';'.join(places))},")
     for kind, key in (("n", "npc"), ("o", "object"), ("i", "item")):
         ids = sorted(i for i in entity_names[kind] if i in merged["entities"][kind])
         names = chr(10).join(entity_names[kind][i].replace(chr(10), " ") for i in ids)
         lines.append(f'  {key} = {{ ids = "{encode_ids(ids)}", names = {lua_str(names)} }},')
     lines.append(f'  prof = "{encode_ids(merged["prof"])}",')
+    lines.append(f'  together = "{encode_ids(merged["together"])}",')
     lines.append("  races = {")
     lines += [f"    [{q}] = {v}," for q, v in sorted(merged["races"].items())]
     lines += ["  },", "  crumbFor = {"]
@@ -922,6 +970,11 @@ def main():
     print(f"result: {len(merged['pre'])} quests with prerequisites, {len(merged['any'])} any-one-of, "
           f"{len(merged['classes'])} class quests, {len(merged['faction'])} faction quests, {len(groups)} same-step "
           f"groups, {len(labels)} labelled chains")
+    gated = [q for q in merged["together"] if q in merged["pre"] or q in merged["any"]]
+    placed = sum(1 for s in merged["start"].values() if s[3] is not None)
+    print(f"  {len(merged['together'])} quests started for the party, {len(gated)} of them behind another quest; "
+          f"{placed} of {len(merged['names'])} quests start at known coordinates, "
+          f"{len(merged['finish'])} have a turn-in")
     print(f"wrote {OUT}: {os.path.getsize(OUT)} bytes")
 
 

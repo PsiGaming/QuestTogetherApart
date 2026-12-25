@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1-test.07
+
+- **Carrier Sync**: like carrier pigeons, friends bring you each other's quests when you can't meet online. If Arya synced with Bran an hour ago and you're paired with both, you get Bran's quests from Arya, even if you haven't seen Bran in days. Everyone involved needs this version.
+  - Only between friends the owner is paired with; removing a friend or making a character private travels along and stops it.
+  - The owner is always tried first: their quests are only taken from a friend when they aren't online or don't answer.
+  - An asterisk marks quests brought by a friend ("1 hour*"); hover the person's name in the party quest log to see who carried them.
+  - Options, new Carrier Sync page (all on by default): receive, carry for others, offer to all online friends or only your party, how many friends to offer, and how many hops (friend to friend) a copy may travel.
+- **Sharing quests** (Automation page, all off by default): accept the quests your party shares with you (never a quest giver's), and share the quests you pick up when someone in the party may need them.
+- **Ask for a quest**: right-click a quest a party member has and you don't, in the party quest log or Catch up, and ask them to share it. They get a question with Share, Decline and Always, or choose on the Automation page to always or never share. It also works for party members with QuestTogether 10, in its own format.
+- **Escorts, ready together**: many escorts need another quest turned in first, and whoever hasn't done that is left out when someone starts it. A small window now shows who's ready (green), still has to turn in (yellow), is still working on it (orange) or is further behind (red). It appears once someone in the party has the quest right before an escort, or talks to a quest giver who offers one, and turns red for everyone while someone is at the giver and not all are ready. With Ready check and Countdown buttons (3 to 30 seconds), a sound when everyone is ready, and one line in party chat for party members who don't run QuestTogetherApart, however many of you do. Drag it anywhere; the Automation page can show an example.
+- **Join escorts your party members start**, on by default, with a clear message on your screen (Automation page).
+- **Quest news** (Automation page, off by default): your pickups, progress, ready-to-turn-ins, turn-ins and abandoned quests in party chat, always or only while someone in the party doesn't run QuestTogetherApart; and party members' news printed in your own chat, for you only. Choose which news, and finished objectives or every update. Never in raids.
+- **Quest data**: coordinates for 4,787 quest givers (4,066 before), where 5,208 quests are turned in, and which quests start for the whole party.
+- Fixed: an error in chat at login while QuestTogether is loaded (QuestTogetherApart is off then).
+- Fixed: quests of party members known only from Questie were listed under "Other" instead of their zone.
+- The Priest name colour moved to the Appearance page.
+
 ## 0.1-test.06a
 
 - **The party quest log's quest tooltips sit beside the window** (on its left, level with the hovered line; on its right when there's no room) instead of over the list.

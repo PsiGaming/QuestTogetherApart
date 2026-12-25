@@ -118,15 +118,12 @@ local pages = {
       L:Text("The game lists party members on the quest itself, but only while they're in range.")
       L:Choice("Times", { { key = "long", label = "2 mins, 3 hours, 2 days" }, { key = "short", label = "2m, 3h, 2d" } },
         function() return A.db.tooltips.times or "long" end, function(v) A.db.tooltips.times = v end)
-      L:Choice("Priest names", { { key = "white", label = "White" },
-        { key = "lavender", label = A.PRIEST_COLOURS.lavender .. "Lavender|r" },
-        { key = "cream", label = A.PRIEST_COLOURS.cream .. "Cream|r" } },
-        function() return A.db.tooltips.priest or "white" end, function(v) A.db.tooltips.priest = v end)
       L:Text("Times: how long ago a friend's or Questie user's quests were saved, in the tooltips and the party "
-        .. "quest log. Priest names: their colour in the quest tooltips, where white looks like the text.")
+        .. "quest log.")
       L:Heading("QuestTogether")
       L:Check("Recognise QuestTogether users", "Shows party members who run QuestTogether as such in the party "
-        .. "quest log. Nothing is sent to them. Showing their quests comes in a later version.",
+        .. "quest log, and lets you ask them to share a quest (nothing else is sent to them). Showing their quests "
+        .. "comes in a later version.",
         function() return A.db.qtCompat end, function(v) A.db.qtCompat = v end)
       L:Heading("Quest focus")
       L:Check("Show party members' focus on Questie's tracker", "A dot in their class colour beside the quest each "
@@ -210,6 +207,34 @@ local pages = {
     end,
   },
   {
+    title = "Carrier Sync",
+    build = function(L)
+      local function s() return A.db.carrier end
+      L:Text("Like carrier pigeons: friends bring you each other's quests when you can't meet online. Only between "
+        .. "friends who are paired with the same person, never your private characters. QuestTogetherApart always "
+        .. "tries the friend themselves first. Quests brought this way have an asterisk after their time: \"1 hour*\".")
+      L:Heading("Receiving")
+      L:Check("Receive friends' quests from other friends", "When a friend has newer quests of someone you're both "
+        .. "paired with, and that person isn't online, you get them from your friend.",
+        function() return s().receive end, function(v) s().receive = v end)
+      L:Heading("Carrying")
+      L:Check("Carry friends' quests to other friends", "Tells your friends which of the friends you share you have "
+        .. "synced with, and passes their quests on. Off: nothing is offered or passed on.",
+        function() return s().send end, function(v) s().send = v end)
+      L:Choice("Offer to", { { key = "online", label = "All online friends" }, { key = "party", label = "Only my party" } },
+        function() return s().scope end, function(v) s().scope = v end)
+      L:Choice("Friends offered", { { key = 10, label = "Last 10 synced" }, { key = 25, label = "Last 25 synced" },
+        { key = 50, label = "Last 50 synced" }, { key = 0, label = "All" } },
+        function() return s().limit end, function(v) s().limit = v end)
+      L:Heading("Distance")
+      L:Choice("Hops allowed", { { key = 1, label = "1 hop" }, { key = 2, label = "2 hops" },
+        { key = 3, label = "3 hops" }, { key = 5, label = "5 hops" } },
+        function() return s().hops end, function(v) s().hops = v end)
+      L:Text("How many friends a copy may pass through, both for what you receive and what you carry. 1 hop: only "
+        .. "from someone who synced with that friend directly.")
+    end,
+  },
+  {
     title = "Characters",
     build = function(L)
       L:Text("Your characters are saved when you log in on them and shared with your paired friends. A private "
@@ -289,15 +314,65 @@ local pages = {
   {
     title = "Automation",
     build = function(L)
-      L:Text("Things QuestTogetherApart can do for you. All off unless you turn them on.")
+      local function share() return A.db.share end
+      local function news() return A.db.announce end
+      L:Text("Things QuestTogetherApart can do for you. All off unless you turn them on, except for escorts.")
+      L:Heading("Sharing quests")
+      L:Check("Accept quests my party shares with me", "Quests from quest givers are never accepted for you, nor "
+        .. "escorts, which start for the whole party.",
+        function() return share().accept end, function(v) share().accept = v end)
+      L:Check("Share the quests I pick up", "With your party, when someone in it may need the quest. A quest that "
+        .. "was just shared with you isn't shared again.",
+        function() return share().push end, function(v) share().push = v end)
+      L:Choice("Requests to share", { { key = "ask", label = "Ask me" }, { key = "always", label = "Always share" },
+        { key = "never", label = "Never share" } }, function() return share().request end,
+        function(v) share().request = v end)
+      L:Text("To ask a party member for a quest: right-click it in the party quest log or Catch up.")
+      local function escort() return A.db.escort end
+      L:Heading("Escorts")
+      L:Text("Escorts and staged fights that one player starts for the whole party. Many need another quest turned in "
+        .. "first; whoever hasn't done that can't join.")
+      L:Check("Join escorts my party members start", "When a party member starts one near you, you join at once, with "
+        .. "a clear message on your screen.", function() return share().join end, function(v) share().join = v end)
+      L:Check("Show who's ready before an escort", "A small window, once someone in the party has the quest right "
+        .. "before one. Its x hides it for that escort until your next login.",
+        function() return escort().window end, function(v) escort().window = v; A:UpdateEscortWindow() end)
+      L:Check("Play a sound when everyone is ready", nil, function() return escort().sound end,
+        function(v) escort().sound = v end)
+      L:Check("Warn party members without QTA in party chat", "One line per escort for the whole party, however many "
+        .. "of you have QuestTogetherApart: when someone is at the quest giver, or has finished the quest before it, "
+        .. "and not everyone is ready.", function() return escort().chat end, function(v) escort().chat = v end)
+      local times = {}
+      for n, seconds in ipairs(A.COUNTDOWNS) do times[n] = { key = seconds, label = seconds .. " seconds" } end
+      L:Choice("Countdown", times, function() return escort().countdown end,
+        function(v) escort().countdown = v; A:UpdateEscortWindow() end)
+      L:Button("Show or hide an example", "The window with made-up characters, to see it and drag it where you want it.",
+        function() A:ShowEscortExample() end)
       L:Heading("Quest focus")
       L:Check("Let the party leader set my focused quest", "When the party leader (with QuestTogetherApart) "
         .. "focuses a quest you have too, your focus follows. A quest you focus yourself afterwards stays until "
         .. "the leader picks another one.",
         function() return A.db.automation.leaderFocus end, function(v) A.db.automation.leaderFocus = v end)
-      L:Heading("Coming soon")
-      L:Text("Auto-accept quests shared with you; share the quests you pick up with your party; announce quest "
-        .. "progress, pickups and completions in party chat or a channel of your choice.")
+      L:Heading("Quest news")
+      L:Choice("Party chat", { { key = "off", label = "Off" }, { key = "missing", label = "If someone lacks QTA" },
+        { key = "always", label = "Always" } }, function() return news().chat end,
+        function(v) news().chat = v end)
+      L:Text("Your own news as party chat lines everyone in the party sees. \"If someone lacks QTA\": only while a "
+        .. "party member doesn't run QuestTogetherApart. Never in raids.")
+      L:Check("Show party members' news in my chat", "What party members with QuestTogetherApart pick up, finish and "
+        .. "turn in. Only you see it.", function() return news().news end, function(v) news().news = v end)
+      L:Gap(6)
+      L:Text("Which news, for both:")
+      for _, kind in ipairs({ { "accepted", "Picked up" }, { "progress", "Progress" }, { "ready", "Ready to turn in" },
+          { "turnedIn", "Turned in" }, { "abandoned", "Abandoned" } }) do
+        L:Check(kind[2], nil, function() return news()[kind[1]] end, function(v) news()[kind[1]] = v end)
+      end
+      L:Gap(6)
+      L:Choice("Progress means", { { key = false, label = "Finished objectives" }, { key = true, label = "Every update" } },
+        function() return news().every end, function(v) news().every = v end)
+      -- Last on the page: empty most of the time, two lines when it isn't.
+      L:Text("", function() return A:QuestieAnnounces() end)
+      L:Gap(24)
     end,
   },
   {
@@ -312,6 +387,12 @@ local pages = {
       L:Slider("Window opacity", 0.3, 1, 0.05, function() return A.db.ui.opacity end, function(v) A.db.ui.opacity = v end)
       L:Slider("Window scale", 0.6, 1.5, 0.05, function() return A.db.ui.scale end, function(v) A.db.ui.scale = v end)
       L:Text("The accent colour also tints the minimap button's scroll.")
+      L:Choice("Priest names", { { key = "white", label = "White" },
+        { key = "lavender", label = A.PRIEST_COLOURS.lavender .. "Lavender|r" },
+        { key = "cream", label = A.PRIEST_COLOURS.cream .. "Cream|r" } },
+        function() return A.db.tooltips.priest or "white" end,
+        function(v) A.db.tooltips.priest = v; A:RenderPartyLog() end)
+      L:Text("Their colour in the quest tooltips and the catch-up window, where white looks like the text.")
     end,
   },
   -- Debug data (its own page, last and set apart, as in Procable): the companion QuestTogetherApart_Debug (same

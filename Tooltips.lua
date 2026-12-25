@@ -34,7 +34,7 @@ A.STAGE_COLOURS = { STAGE, STAGE_NAME } -- the catch-up window writes its stage 
 local TICK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
 local tip, hover, watch = nil, nil, 0
 
--- Priests' white blends with the tooltip's text: their colour here is an option (General page).
+-- Priests' white blends with the tooltip's text: their colour here is an option (Appearance page).
 local PRIEST = { lavender = "|cffd9ccff", cream = "|cfffff2cc" }
 A.PRIEST_COLOURS = PRIEST
 
@@ -121,11 +121,11 @@ local function FriendCharacters(person, pick, id)
     if A:IsOnline(name) then return { { name = name, snapshot = person.characters[name], note = "online" } } end
   end
   local s = pick and person.characters[pick]
-  if s then return { { name = pick, snapshot = s, note = A:Age(s.syncedAt) } } end
+  if s then return { { name = pick, snapshot = s, note = A:SnapshotAge(s) } } end
   local out = {}
   for _, name in ipairs(names) do
     local c = person.characters[name]
-    if HasQuest(c, id) then out[#out + 1] = { name = name, snapshot = c, note = A:Age(c.syncedAt) } end
+    if HasQuest(c, id) then out[#out + 1] = { name = name, snapshot = c, note = A:SnapshotAge(c) } end
   end
   return out
 end

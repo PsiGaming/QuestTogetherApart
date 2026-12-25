@@ -201,6 +201,7 @@ function A:Capture(reason)
   self:Debug("snapshot", { reason = reason, character = name, completedCount = snapshot.completedCount,
     quests = #snapshot.quests, hash = snapshot.hash, changed = changed })
   if changed and self.OnOwnSnapshotChanged then self:OnOwnSnapshotChanged(name) end
+  self:OnCaptured(name, self.db.mine[name])
   return self.db.mine[name], changed
 end
 

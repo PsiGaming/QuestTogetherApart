@@ -9,7 +9,8 @@
 -- characters with a "<id>:<n>/<total>:" header, SEND_RATE pieces a second. A message is "<wire>^<op>^<fields...>";
 -- a different wire version (or the earlier fork's messages, which have none) is only recognised, never read.
 --   PING / PONG  accountID, installID, version, aliases, the account ID we have for them, current character,
---                manifest (character`level`hash, ~), private characters (~): friends forget their data
+--                manifest (character`level`hash`date, ~), private characters (~): friends forget their data, and
+--                two fields of Carrier Sync's (Carrier.lua, with its own messages)
 --   PULL         accountID, character names (~), in the order wanted
 --   DATA         accountID, character, snapshot (QuestLog.lua)
 --   HI           accountID, version (to the party on joining a group or logging in; see "The party")
@@ -38,6 +39,7 @@ A.peers = {}   -- sender -> { kind = "qta" | "fork" | "questtogether" | "newer",
 A.party = {}   -- party member -> their current character's snapshot (memory only)
 A.partyOps = {} -- op -> function(sender, fields): party messages handled by other files
 A.anyoneOps = {} -- op -> function(sender, fields): whispers from anyone (paired or not), handled by other files
+A.friendOps = {} -- op -> function(sender, person, fields): messages of paired friends, handled by other files
 
 ---------------------------------------------------------------------------
 -- Identity
@@ -288,7 +290,8 @@ local function Prompt(sender, accountID, characters, aliases, known)
     and (sender .. " has you as a QuestTogetherApart sync friend, but you aren't paired on this computer.\n\n"
       .. "Pair here too?")
     or (sender .. " wants to sync quest progress with you (QuestTogetherApart).\n\nYou would each keep a copy of the "
-      .. "other's completed and current quests, also while one of you is offline.")
+      .. "other's completed and current quests, also while one of you is offline. Friends you're both paired with may "
+      .. "bring them to you (Carrier Sync).")
   StaticPopup_Show("QUESTTOGETHERAPART_PAIR", text, nil,
     { sender = sender, accountID = accountID, characters = characters, aliases = aliases, known = known })
 end
@@ -314,7 +317,9 @@ end
 local function Manifest()
   local out = {}
   for name, s in pairs(A.db.mine) do
-    if not A.db.private[name] then out[#out + 1] = U.Esc(name) .. "`" .. tostring(s.level or "") .. "`" .. (s.hash or "") end
+    if not A.db.private[name] then
+      out[#out + 1] = table.concat({ U.Esc(name), tostring(s.level or ""), s.hash or "", tostring(s.syncedAt or "") }, "`")
+    end
   end
   return table.concat(out, "~")
 end
@@ -327,8 +332,9 @@ end
 local function Ping(person, target, op, theirID)
   person.lastPing[target] = time()
   Whisper(target, op or "PING", A.db.accountID, A.db.installID, A.version, Aliases(A.db.aliases), theirID or "",
-    U.Esc(U.MyName()), Manifest(), PrivateList())
+    U.Esc(U.MyName()), Manifest(), PrivateList(), A:CarrierPingFields(person))
 end
+function A:PingFriend(id, person, name) Ping(person, name, "PING", id) end
 local function IDFor(person)
   for id, p in pairs(A.db.people) do
     if p == person then return id end
@@ -337,19 +343,29 @@ end
 
 -- One pull at a time per character, until its data arrives (or 60 seconds pass).
 local pulling = {}
+function A:IsPulling(name) return time() - (pulling[name] or 0) <= 60 end
 local function PullChanged(person, sender, current, manifest)
-  local wanted = {}
+  local wanted, confirmed = {}, false
   for _, record in ipairs(U.Split(manifest, "~")) do
     local f = U.Split(record, "`")
     local name = U.Name(U.Unesc(f[1]))
     if name then
       person.known[name] = true
       local stored = person.characters[name]
-      if (not stored or stored.hash ~= f[3]) and time() - (pulling[name] or 0) > 60 then
+      local date = tonumber(f[4])
+      if stored and stored.hash == f[3] then
+        -- What we have is what they have: its date is theirs, and a copy a friend brought is now confirmed.
+        if date and date >= (stored.syncedAt or 0) and (date > (stored.syncedAt or 0) or (stored.hops or 0) > 0) then
+          stored.syncedAt, stored.hops, stored.via = date, nil, nil
+          confirmed = true
+        end
+      elseif not A:IsPulling(name) and not (stored and date and date < (stored.syncedAt or 0)) then
+        -- (An older one, from another computer of theirs, isn't asked for.)
         wanted[#wanted + 1] = { name = name, level = tonumber(f[2]) or 0, current = name == current }
       end
     end
   end
+  if confirmed then A:FriendDataChanged() end
   -- The character they're on first, then the highest levels.
   table.sort(wanted, function(a, b)
     if a.current ~= b.current then return a.current end
@@ -377,6 +393,7 @@ local function Forget(person, list)
   end
   if changed then A:FriendDataChanged() end
 end
+function A:ForgetCharacters(person, list) Forget(person, list) end
 
 -- A snapshot for one of a person's characters: kept if it's newer than the one stored (a friend's characters can
 -- come from several of their computers).
@@ -387,6 +404,7 @@ local function Store(person, name, snapshot)
   for _, q in ipairs(snapshot.quests) do A:RememberQuest(q.id, q.title, q.level) end
   return true
 end
+function A:StoreSnapshot(person, name, snapshot) return Store(person, name, snapshot) end
 
 local function Peer(sender, version)
   A.peers[sender] = { kind = "qta", version = version, at = time() }
@@ -425,6 +443,7 @@ Handle = function(sender, channel, f)
       local before = A.party[sender] or (PersonFor(accountID) or { characters = {} }).characters[sender]
       snapshot.completed = before and before.completed
     end
+    A:OnPartySnapshot(sender, A.party[sender], snapshot)
     A.party[sender] = snapshot
     for _, q in ipairs(snapshot.quests) do A:RememberQuest(q.id, q.title, q.level) end
     -- A private character's data is for the party view only, never stored.
@@ -488,6 +507,9 @@ Handle = function(sender, channel, f)
     Forget(person, f[10])
     PullChanged(person, sender, person.current, f[9])
     if op == "PING" then Ping(person, sender, "PONG", accountID) end
+    A:OnFriendPing(accountID, person, sender, f[11], f[12])
+  elseif A.friendOps[op] then
+    A.friendOps[op](sender, person, f)
   elseif op == "PULL" then
     for _, name in ipairs(U.Split(f[4], "~")) do
       name = U.Name(U.Unesc(name))
@@ -558,6 +580,7 @@ local function NotFoundFilter(_, _, message)
   local name = U.Name(message:match(pattern))
   local ours = name ~= nil and whispered[name] ~= nil and time() - whispered[name] < 15
   if ours and A.OnWhisperNotFound then A:OnWhisperNotFound(name) end
+  if ours then A:CarrierNotFound(name) end
   return ours
 end
 

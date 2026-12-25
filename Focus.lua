@@ -212,6 +212,7 @@ local function MineChanged(by)
 end
 
 A:On("PLAYER_LOGIN", function()
+  if A.off or not A.db then return end
   -- The game's event when there is one; else a look every 2 seconds while in a group (a number compare, nothing
   -- sent unless it changed). With debug data on, the look also runs beside the event, to record any change the
   -- event misses (whether Forever's event is enough on its own).

@@ -36,10 +36,10 @@ function A:QuestData()
   local d = { source = raw.source, known = {}, name = {}, level = {}, req = {}, start = {}, entity = { n = {}, o = {},
     i = {} }, pre = raw.pre or {}, any = raw.any or {}, alt = raw.alt or {}, crumb = raw.crumb or {},
     crumbFor = raw.crumbFor or {}, races = raw.races or {}, labels = raw.labels or {}, prof = U.IDSet(raw.prof),
-    class = {}, faction = {}, next = {}, same = {}, copy = {} }
+    class = {}, faction = {}, next = {}, same = {}, copy = {}, finish = {}, together = U.IDSet(raw.together or "") }
   -- Per quest, in the order of `known`.
   local order = U.DecodeIDs(raw.known)
-  local names, refs = Lines(raw.name), U.Split(raw.start or "", ".")
+  local names, refs, ends = Lines(raw.name), U.Split(raw.start or "", "."), U.Split(raw.finish or "", ".")
   local places = {}
   for n, text in ipairs(U.Split(raw.places or "", ";")) do
     local f = U.Split(text .. ",,,,,", ",")
@@ -55,6 +55,8 @@ function A:QuestData()
     if req and req > 32 then d.req[q] = req - 32 end
     local place = refs[n] and refs[n] ~= "" and places[tonumber(refs[n], 36)]
     if place then d.start[q] = place end
+    local last = ends[n] and ends[n] ~= "" and places[tonumber(ends[n], 36)]
+    if last then d.finish[q] = last end
   end
   for kind, key in pairs({ n = "npc", o = "object", i = "item" }) do
     local e = raw[key] or EMPTY
@@ -158,14 +160,28 @@ local function MapName(map)
   return mapNames[map] or nil
 end
 
+local function Place(s)
+  return s and { zone = MapName(s.map) or A:ZoneName(s.area), giver = s.id and A:EntityName(s.kind, s.id),
+    x = s.x, y = s.y } or nil
+end
+
 -- Where a quest starts: { zone = name or nil, giver = name or nil, x, y (0-100, when known) }.
 function A:QuestStart(id)
   local d = self:QuestData()
   if not (d and d.known[id]) then return self:QuestieStart(id) end
-  local s = d.start[id]
-  if not s then return nil end
-  return { zone = MapName(s.map) or self:ZoneName(s.area), giver = s.id and self:EntityName(s.kind, s.id),
-    x = s.x, y = s.y }
+  return Place(d.start[id])
+end
+
+-- Where a quest is turned in, the same way (our table only).
+function A:QuestEnd(id)
+  local d = self:QuestData()
+  return d and Place(d.finish[id])
+end
+
+-- Does one player start this quest for the whole party (escorts, staged fights)?
+function A:StartsForGroup(id)
+  local d = self:QuestData()
+  return d ~= nil and d.together[id] == true
 end
 
 -- Is bit `flag` (a power of two) set in `mask`? Masks can pass 32 bits, so plain arithmetic, no bit library.

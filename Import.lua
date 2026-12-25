@@ -12,6 +12,9 @@
 --   automation { leaderFocus } (Focus.lua), tooltips { gameListed = "game" | "all", times = "long" | "short",
 --   priest = "white" | "lavender" | "cream" } and tipPicks[your character][friend's id] = "off" | their character
 --   (unset: "Online Char", automatic) (Tooltips.lua),
+--   carrier { receive, send, scope = "online" | "party", limit (friends offered, 0: all), hops } and grant { hash,
+--   at } (our own grant list's date; Carrier.lua), share (Sharing.lua), announce (Announce.lua),
+--   escort { window, sound, chat, countdown, point } (Escort.lua),
 --   collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
 --   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
 --   mine[name]   your own characters' snapshots
@@ -36,6 +39,11 @@ local function Fresh()
     hiddenQuests = {}, hiddenNames = {}, collapsed = {}, kept = {}, playerAddons = {},
     trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game", times = "long", priest = "white" },
     tipPicks = {},
+    carrier = { receive = true, send = true, scope = "online", limit = 25, hops = 3 },
+    share = { accept = false, push = false, request = "ask", join = true },
+    escort = { window = true, sound = true, chat = true, countdown = 10 },
+    announce = { chat = "off", news = false, accepted = true, progress = true, every = false, ready = true,
+      turnedIn = true, abandoned = true },
   }
 end
 
