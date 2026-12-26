@@ -1,4 +1,5 @@
--- QuestTogetherApart: sharing quests (Automation page, db.share).
+-- QuestTogetherApart: sharing quests (Automation page, db.share). accept is "off", "on" (everyone in the group) or
+-- "paired" (only paired friends' characters); join and push are on or off.
 --   accept   accept quests a group member shares with you. Only a player from your group counts as the giver: quest
 --            givers in the world are never answered for you. Not escorts (they start for the whole party).
 --   join     join escorts a group member started near you, and say so loudly (Escort.lua)
@@ -23,6 +24,12 @@ local PROMPT = 60          -- seconds the question stays up
 local function Settings() return A.db.share end
 local function Title(id) return A:QuestTitle(id) or ("quest " .. id) end
 
+-- Are quests group member `name` shares accepted?
+local function Accepts(name)
+  local mode = Settings().accept
+  return mode == "on" or (mode == "paired" and A:IsPaired(name))
+end
+
 ---------------------------------------------------------------------------
 -- Accepting
 ---------------------------------------------------------------------------
@@ -32,10 +39,11 @@ local sharedWithMe = {} -- quest ID -> when a group member shared it with us
 A:On("QUEST_DETAIL", function()
   if not A.db or not UnitIsPlayer("questnpc") then return end
   local id = GetQuestID()
-  if not id or id == 0 or not U.GroupUnit(U.Name(GetUnitName("questnpc", true)) or "") then return end
+  local name = U.Name(GetUnitName("questnpc", true))
+  if not id or id == 0 or not U.GroupUnit(name or "") then return end
   sharedWithMe[id] = GetTime()
   -- Not a quest that starts for the whole party: accepting it may set it off.
-  if Settings().accept and not A:StartsForGroup(id) then AcceptQuest() end
+  if Accepts(name) and not A:StartsForGroup(id) then AcceptQuest() end
 end)
 
 -- A group member started an escort near us: the game asks us to join. It only asks about group members' quests, so

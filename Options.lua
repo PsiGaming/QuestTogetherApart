@@ -318,9 +318,11 @@ local pages = {
       local function news() return A.db.announce end
       L:Text("Things QuestTogetherApart can do for you. All off unless you turn them on, except joining escorts.")
       L:Heading("Sharing quests")
-      L:Check("Accept quests my party shares with me", "Quests from quest givers are never accepted for you, nor "
-        .. "escorts, which start for the whole party.",
-        function() return share().accept end, function(v) share().accept = v end)
+      L:Choice("Accept shared quests", { { key = "off", label = "Off" }, { key = "on", label = "On" },
+        { key = "paired", label = "Paired Friends Only" } }, function() return share().accept end,
+        function(v) share().accept = v end)
+      L:Text("Quests your party shares with you. Never quests from quest givers, nor escorts, which start for the "
+        .. "whole party.")
       L:Check("Share the quests I pick up", "With your party, when someone in it may need the quest. A quest that "
         .. "was just shared with you isn't shared again.",
         function() return share().push end, function(v) share().push = v end)

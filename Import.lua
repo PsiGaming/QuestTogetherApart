@@ -41,7 +41,7 @@ local function Fresh()
     trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game", times = "long", priest = "white" },
     tipPicks = {},
     carrier = { receive = true, send = true, scope = "online", limit = 25, hops = 3 },
-    share = { accept = false, push = false, request = "ask", join = true },
+    share = { accept = "off", push = false, request = "ask", join = true },
     escort = { window = false, sound = true, chat = false, countdown = 10, offByDefault = true },
     announce = { chat = "off", news = false, accepted = true, progress = true, every = false, ready = true,
       turnedIn = true, abandoned = true },
@@ -146,6 +146,8 @@ function A:PrepareDB(old)
     for key, value in pairs(Fresh()) do
       if old[key] == nil then old[key] = value end
     end
+    -- Was an on / off checkbox.
+    if type(old.share.accept) ~= "string" then old.share.accept = old.share.accept and "on" or "off" end
     local escort = old.escort
     if not escort.offByDefault then escort.window, escort.chat, escort.offByDefault = false, false, true end
     return old, { kind = "current" }

@@ -23,6 +23,9 @@ local function IsFriendCharacter(name)
   return false
 end
 
+-- Is `name` a character of a paired friend?
+function A:IsPaired(name) return IsFriendCharacter(name) end
+
 function A:Profile(name)
   return self.db.playerAddons[name] or session[name]
 end
