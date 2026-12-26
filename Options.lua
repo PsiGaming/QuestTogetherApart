@@ -316,7 +316,7 @@ local pages = {
     build = function(L)
       local function share() return A.db.share end
       local function news() return A.db.announce end
-      L:Text("Things QuestTogetherApart can do for you. All off unless you turn them on, except for escorts.")
+      L:Text("Things QuestTogetherApart can do for you. All off unless you turn them on, except joining escorts.")
       L:Heading("Sharing quests")
       L:Check("Accept quests my party shares with me", "Quests from quest givers are never accepted for you, nor "
         .. "escorts, which start for the whole party.",
@@ -334,14 +334,14 @@ local pages = {
         .. "first; whoever hasn't done that can't join.")
       L:Check("Join escorts my party members start", "When a party member starts one near you, you join at once, with "
         .. "a clear message on your screen.", function() return share().join end, function(v) share().join = v end)
-      L:Check("Show who's ready before an escort", "A small window, once someone in the party has the quest right "
-        .. "before one. Its x hides it for that escort until your next login.",
+      L:Check("Show who's ready before an escort", "A small window, when you or a party member with "
+        .. "QuestTogetherApart talks to the quest giver. Its x hides it for that escort until your next login.",
         function() return escort().window end, function(v) escort().window = v; A:UpdateEscortWindow() end)
       L:Check("Play a sound when everyone is ready", nil, function() return escort().sound end,
         function(v) escort().sound = v end)
       L:Check("Warn party members without QTA in party chat", "One line per escort for the whole party, however many "
-        .. "of you have QuestTogetherApart: when someone is at the quest giver, or has finished the quest before it, "
-        .. "and not everyone is ready.", function() return escort().chat end, function(v) escort().chat = v end)
+        .. "of you have QuestTogetherApart: when someone is at the quest giver and not everyone is "
+        .. "ready.", function() return escort().chat end, function(v) escort().chat = v end)
       local times = {}
       for n, seconds in ipairs(A.COUNTDOWNS) do times[n] = { key = seconds, label = seconds .. " seconds" } end
       L:Choice("Countdown", times, function() return escort().countdown end,

@@ -38,29 +38,45 @@ A:On("QUEST_DETAIL", function()
   if Settings().accept and not A:StartsForGroup(id) then AcceptQuest() end
 end)
 
--- A group member started an escort near us: the game asks us to join.
-local joining -- { id, name, title }
-A:On("QUEST_ACCEPT_CONFIRM", function(_, name, title, id)
-  name = U.Name(name)
-  if not A.db or not U.GroupUnit(name or "") then return end
-  if id then sharedWithMe[id] = GetTime() end
-  if not Settings().join then return end
-  local this = { id = id, name = name, title = title or "quest" }
-  joining = this
-  ConfirmAcceptQuest()
-  StaticPopup_Hide("QUEST_ACCEPT")
-  C_Timer.After(5, function()
-    if joining ~= this then return end
+-- A group member started an escort near us: the game asks us to join. It only asks about group members' quests, so
+-- the name isn't checked (it may not be written as the group's names are).
+-- The game's own question stays open until the quest is certainly in the log: if joining fails, you can still answer.
+local JOIN = 5 -- seconds until "couldn't join"
+local CLOSE_AFTER = 1 -- seconds the question stays once the quest is in the log
+local joining -- { id, name, title, till }
+local asked -- the last one asked about, the same table
+local function CheckJoined(this)
+  if joining ~= this then return end
+  if U.Try(C_QuestLog.IsOnQuest, this.id) == true then
     joining = nil
-    A:Print("|cffff8040couldn't join|r \"" .. this.title .. "\", which " .. name .. " started. Is your quest log full?")
-  end)
-end)
-A:On("QUEST_ACCEPTED", function(_, id)
-  if joining and (joining.id == nil or joining.id == id) then
-    local j = joining
+    A:Debug("join", { quest = this.id, joined = true })
+    A:EscortJoined(this.name, this.title, this.id)
+    -- The question stays a moment, to be seen instead of flashing by; not closed when it's about another quest by then.
+    C_Timer.After(CLOSE_AFTER, function()
+      if asked == this and U.Try(C_QuestLog.IsOnQuest, this.id) == true then StaticPopup_Hide("QUEST_ACCEPT") end
+    end)
+  elseif GetTime() >= this.till then
     joining = nil
-    A:EscortJoined(j.name, j.title)
+    A:Debug("join", { quest = this.id, joined = false })
+    A:Print("|cffff8040couldn't join|r \"" .. this.title .. "\", which " .. this.name .. " started. If the "
+      .. "game's question is still open, click Yes yourself. Is your quest log full?")
+  else
+    C_Timer.After(0.25, function() CheckJoined(this) end)
   end
+end
+A:On("QUEST_ACCEPT_CONFIRM", function(_, name, title, id)
+  if not A.db then return end
+  A:Debug("join", { name = name, title = title, quest = id, join = Settings().join, inGroup = IsInGroup(),
+    nameMatches = U.GroupUnit(U.Name(name) or "") ~= nil })
+  if not IsInGroup() then return end
+  name = U.Name(name) or "someone"
+  sharedWithMe[id] = GetTime()
+  asked = nil
+  if not Settings().join then return end
+  local this = { id = id, name = name, title = title or "quest", till = GetTime() + JOIN }
+  joining, asked = this, this
+  ConfirmAcceptQuest()
+  C_Timer.After(0.25, function() CheckJoined(this) end)
 end)
 
 ---------------------------------------------------------------------------

@@ -63,14 +63,32 @@ function A:Me()
   return { class = class, faction = faction == "Alliance" and "A" or faction == "Horde" and "H" or nil }
 end
 
--- Someone's class and faction: from their snapshot, and from the game while they're you or in your group (a saved
--- friend's faction isn't known).
+-- The faction of a saved character: the one most of the faction quests they've turned in or have are for; yours when
+-- they have none. Without one, their chains would hold both factions' versions of each step.
+local factions = setmetatable({}, { __mode = "k" }) -- snapshot -> "A" | "H"
+local function FactionFrom(snapshot)
+  local d = Data()
+  if not d or not snapshot then return nil end
+  if not factions[snapshot] then
+    local count = { A = 0, H = 0 }
+    local function Count(id)
+      local faction = d.faction[id]
+      if faction then count[faction] = count[faction] + 1 end
+    end
+    for id in pairs(snapshot.completed and U.IDSet(snapshot.completed) or EMPTY) do Count(id) end
+    for _, q in ipairs(snapshot.quests or EMPTY) do Count(q.id) end
+    factions[snapshot] = count.A > count.H and "A" or count.H > count.A and "H" or A:Me().faction
+  end
+  return factions[snapshot]
+end
+
+-- Someone's class and faction: from the game while they're you or in your group, else from their snapshot.
 function A:WhoOf(name, snapshot)
   if name == U.MyName() then return self:Me() end
   local unit = U.GroupUnit(name)
   local faction = unit and UnitFactionGroup and UnitFactionGroup(unit)
   return { class = U.ClassOf(name, snapshot),
-    faction = faction == "Alliance" and "A" or faction == "Horde" and "H" or nil }
+    faction = faction == "Alliance" and "A" or faction == "Horde" and "H" or FactionFrom(snapshot) }
 end
 
 -- Can `who` take quest `q`? false and "class" / "faction" when not. Unknown quests, classes or factions: yes.

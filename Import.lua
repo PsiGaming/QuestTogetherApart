@@ -14,7 +14,8 @@
 --   (unset: "Online Char", automatic) (Tooltips.lua),
 --   carrier { receive, send, scope = "online" | "party", limit (friends offered, 0: all), hops } and grant { hash,
 --   at } (our own grant list's date; Carrier.lua), share (Sharing.lua), announce (Announce.lua),
---   escort { window, sound, chat, countdown, point } (Escort.lua),
+--   escort { window, sound, chat, countdown, point, offByDefault } (Escort.lua; offByDefault: window and chat have
+--   been turned off once in data from when both were on by default),
 --   collapsed[section] (folded sections of the party quest log: "zone:<name>", "catchup:inLog", "catchup:done")
 --   people[id]   paired friends: name, addedAt, known[character], characters[character] = snapshot
 --   mine[name]   your own characters' snapshots
@@ -41,7 +42,7 @@ local function Fresh()
     tipPicks = {},
     carrier = { receive = true, send = true, scope = "online", limit = 25, hops = 3 },
     share = { accept = false, push = false, request = "ask", join = true },
-    escort = { window = true, sound = true, chat = true, countdown = 10 },
+    escort = { window = false, sound = true, chat = false, countdown = 10, offByDefault = true },
     announce = { chat = "off", news = false, accepted = true, progress = true, every = false, ready = true,
       turnedIn = true, abandoned = true },
   }
@@ -145,6 +146,8 @@ function A:PrepareDB(old)
     for key, value in pairs(Fresh()) do
       if old[key] == nil then old[key] = value end
     end
+    local escort = old.escort
+    if not escort.offByDefault then escort.window, escort.chat, escort.offByDefault = false, false, true end
     return old, { kind = "current" }
   end
   if IsFork(old) then return Import(old) end

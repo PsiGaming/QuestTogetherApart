@@ -316,12 +316,19 @@ print = function() end
 
 QDB_FIELDS = ["name", "requiredClasses", "requiredRaces", "preQuestGroup", "preQuestSingle", "nextQuestInChain",
               "exclusiveTo", "breadcrumbForQuestId", "questLevel", "requiredLevel", "requiredSkill", "zoneOrSort",
-              "objectives", "startedBy", "questFlags", "finishedBy"]
+              "objectives", "startedBy", "questFlags", "finishedBy", "triggerEnd", "objectivesText"]
 # Quests one player starts for the whole party (escorts, staged fights): the others nearby are asked to join, if they
 # can take it. QuestieDB's quest flag, plus Forever's own escorts, which have no flags there (their text says
 # "Escort ...").
 PARTY_ACCEPT = 2
 MORE_TOGETHER = {87491, 91696, 93125, 93585, 94556, 94969, 95056, 96811, 97331}
+# Which of those are escorts (or protecting someone) or staged fights: by their text. The flag is also on quests to
+# listen to someone, to explore (those have the flag EXPLORE too, as do battlegrounds) or to wait for something to be
+# made. MORE_ESCORTS: ones whose text says it in other words (Tooga's Quest: "Show Tooga the way back").
+EXPLORE = 8
+ESCORT_TEXT = re.compile(r"\b(escort(ed|ing)?|protect|defend|help|safe|safely|escape)\b", re.I)
+FIGHT_TEXT = re.compile(r"\b(defeat|slay|kill|subdue|beat|face)\b", re.I)
+MORE_ESCORTS = {1560}
 # Forever's quest categories (zoneOrSort as a negative number; wago.tools QuestSort, wowf 1.60.1): professions
 # (Camping, Forever's own, counted with them).
 PROFESSION_SORT = {24, 101, 121, 181, 182, 201, 264, 304, 324, 666}
@@ -445,7 +452,12 @@ def read_questiedb(path):
         start = {"n": [], "o": [], "i": []}
         if is_table(starters):
             start = {"n": ids_of(starters[1]), "o": ids_of(starters[2]), "i": ids_of(starters[3])}
+        texts = [r[17][1]] if is_table(r[17]) else []
+        texts += list(r[18].values()) if is_table(r[18]) else []
+        text = " ".join(t.decode("utf-8", "replace") for t in texts if isinstance(t, bytes))
         extra = {"level": int(r[9] or 0), "req": int(r[10] or 0),
+                 "escort": q in MORE_ESCORTS or (not int(r[15] or 0) & EXPLORE and bool(ESCORT_TEXT.search(text))),
+                 "fight": not int(r[15] or 0) & EXPLORE and bool(FIGHT_TEXT.search(text)),
                  "prof": is_table(r[11]) or (sort < 0 and -sort in PROFESSION_SORT),
                  "zone": sort if sort > 0 else None, "races": int(races or 0), "start": start,
                  "objectives": objective_ids(r[13]), "objkey": objectives_key(r[13]),
@@ -603,7 +615,7 @@ def merge(att, qdb, chars, client):
     better = "att" if rates["att"][0] <= rates["qdb"][0] else "qdb"
     out = {"pre": {}, "any": {}, "alt": {}, "crumb": set(), "classes": {}, "faction": {}, "names": {},
            "crumbFor": {}, "level": {}, "req": {}, "prof": set(), "races": {}, "start": {}, "finish": {},
-           "objkey": {}, "together": set(),
+           "objkey": {}, "together": set(), "escort": set(), "fight": set(),
            "entities": {"n": set(), "o": set(), "i": set()}}
     counts = {"agree": 0, "one": 0, "settled": 0, "rate": 0, "dropped": 0}
     # Removed from the game, or a hidden flag (not a quest anyone takes): left out.
@@ -677,6 +689,11 @@ def merge(att, qdb, chars, client):
             out["races"][q] = low
         if q in MORE_TOGETHER or (b and b["together"]):
             out["together"].add(q)
+            if q in MORE_TOGETHER or b["escort"]:
+                out["escort"].add(q)
+            elif b["fight"]:
+                out["escort"].add(q)
+                out["fight"].add(q)
         # Where it starts: ATT's quest giver with coordinates, else QuestieDB's starter and where it stands.
         if a and a.get("giver") and a.get("coord"):
             x, y, m = a["coord"]
@@ -841,7 +858,8 @@ def write(merged, groups, labels, att_info, qdb_info, rates, entity_names):
         "--   alt[q]    quests that close q when done (either-or)  crumb[q]  a lead-in (crumbFor[q]: to that quest)",
         "--   class[CLASS]  the quests for that class   faction.A / faction.H  the quests for that faction",
         "--   races[q]  a race mask narrower than a faction        prof  profession quests",
-        "--   together  quests one player starts for the whole party (escorts, staged fights; an ID list)",
+        "--   together  quests one player starts for the whole party (an ID list); escort  the escorts and staged",
+        "--             fights among them; fight  only the staged fights",
         "--   same      groups of quests that are one step for different classes or factions",
         "--   copies    groups of quests that are copies of one another (same name, same objectives)",
         "--   labels    named chains by their last quest; stages by their last quest (any class's or faction's",
@@ -889,6 +907,8 @@ def write(merged, groups, labels, att_info, qdb_info, rates, entity_names):
         lines.append(f'  {key} = {{ ids = "{encode_ids(ids)}", names = {lua_str(names)} }},')
     lines.append(f'  prof = "{encode_ids(merged["prof"])}",')
     lines.append(f'  together = "{encode_ids(merged["together"])}",')
+    lines.append(f'  escort = "{encode_ids(merged["escort"])}",')
+    lines.append(f'  fight = "{encode_ids(merged["fight"])}",')
     lines.append("  races = {")
     lines += [f"    [{q}] = {v}," for q, v in sorted(merged["races"].items())]
     lines += ["  },", "  crumbFor = {"]
@@ -972,7 +992,8 @@ def main():
           f"groups, {len(labels)} labelled chains")
     gated = [q for q in merged["together"] if q in merged["pre"] or q in merged["any"]]
     placed = sum(1 for s in merged["start"].values() if s[3] is not None)
-    print(f"  {len(merged['together'])} quests started for the party, {len(gated)} of them behind another quest; "
+    print(f"  {len(merged['together'])} quests started for the party, {len(gated)} of them behind another quest, "
+          f"{len(merged['escort'])} escorts; "
           f"{placed} of {len(merged['names'])} quests start at known coordinates, "
           f"{len(merged['finish'])} have a turn-in")
     print(f"wrote {OUT}: {os.path.getsize(OUT)} bytes")

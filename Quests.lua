@@ -36,7 +36,8 @@ function A:QuestData()
   local d = { source = raw.source, known = {}, name = {}, level = {}, req = {}, start = {}, entity = { n = {}, o = {},
     i = {} }, pre = raw.pre or {}, any = raw.any or {}, alt = raw.alt or {}, crumb = raw.crumb or {},
     crumbFor = raw.crumbFor or {}, races = raw.races or {}, labels = raw.labels or {}, prof = U.IDSet(raw.prof),
-    class = {}, faction = {}, next = {}, same = {}, copy = {}, finish = {}, together = U.IDSet(raw.together or "") }
+    class = {}, faction = {}, next = {}, same = {}, copy = {}, finish = {}, together = U.IDSet(raw.together or ""),
+    escort = U.IDSet(raw.escort or ""), fight = U.IDSet(raw.fight or "") }
   -- Per quest, in the order of `known`.
   local order = U.DecodeIDs(raw.known)
   local names, refs, ends = Lines(raw.name), U.Split(raw.start or "", "."), U.Split(raw.finish or "", ".")
@@ -178,10 +179,22 @@ function A:QuestEnd(id)
   return d and Place(d.finish[id])
 end
 
--- Does one player start this quest for the whole party (escorts, staged fights)?
+-- Does one player start this quest for the whole party (escorts, but also many "listen to X" quests)?
 function A:StartsForGroup(id)
   local d = self:QuestData()
   return d ~= nil and d.together[id] == true
+end
+
+-- Is it an escort, protecting someone, or a staged fight? (All of these start for the whole party.)
+function A:IsEscort(id)
+  local d = self:QuestData()
+  return d ~= nil and d.escort[id] == true
+end
+
+-- Is it one of the staged fights among them?
+function A:IsFight(id)
+  local d = self:QuestData()
+  return d ~= nil and d.fight[id] == true
 end
 
 -- Is bit `flag` (a power of two) set in `mask`? Masks can pass 32 bits, so plain arithmetic, no bit library.

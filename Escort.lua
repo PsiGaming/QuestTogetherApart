@@ -1,14 +1,14 @@
--- QuestTogetherApart: getting ready for an escort. Some quests one player starts for the whole party (escorts, staged
--- fights; `together` in our quest table), and many of them need another quest turned in first: whoever hasn't done
--- that can't join and is left out. The escort window (db.escort) shows who's ready:
+-- QuestTogetherApart: getting ready for an escort (`escort` in our quest table: escorts and staged fights). One
+-- player starts it for the whole party, and many of them need another quest turned in first: whoever hasn't done
+-- that can't join and is left out. The escort window (db.escort, off by default) shows who's ready:
 --   green   ready                                   yellow  finished the quest before it, not turned in
 --   orange  still working on the quest before it    red     further back in the chain
 --   grey    not known (no QuestTogetherApart, so no turned-in quests), or not concerned (done it already, too low a
 --           level, another class or faction, hasn't begun the chain)
--- It appears once someone in the party has the quest right before one of these, for quests you can still do
--- yourself, or as soon as anyone (with QuestTogetherApart) talks to a quest giver who offers one, and stays until the
--- quest is started. It turns red for everyone while someone is at the giver and not all are ready; nothing can stop
--- the quest from being accepted. The x hides it for that quest until the next login.
+-- It appears only when you or a party member (with QuestTogetherApart) talks to a quest giver who offers one, for
+-- quests you can still do yourself; having the quest before it in a log isn't enough. It goes when the quest is
+-- started, or STALE seconds after the last change. It turns red for everyone while someone is at the giver and not
+-- all are ready; nothing can stop the quest from being accepted. The x hides it for that quest until the next login.
 -- Its buttons are the game's own ready check (party leader only) and countdown (db.escort.countdown seconds;
 -- right-click: another time, just this once).
 -- Joining an escort a party member started: Sharing.lua (QUEST_ACCEPT_CONFIRM), its message below.
@@ -18,7 +18,7 @@ local U = A.U
 
 local WIDTH = 270
 A.COUNTDOWNS = { 3, 5, 10, 15, 30 } -- seconds to choose from
-local STALE = 1800 -- seconds the window stays without anything changing
+local STALE = 300 -- seconds the window stays without anything changing, once nobody is at the giver
 local AT_GIVER = 120 -- seconds a party member counts as being at the quest giver
 local COLOURS = { ready = { 0.4, 0.87, 0.4 }, turnin = { 1, 0.9, 0.3 }, working = { 1, 0.6, 0.2 },
   behind = { 1, 0.33, 0.3 }, unknown = { 0.6, 0.6, 0.6 }, out = { 0.6, 0.6, 0.6 } }
@@ -130,7 +130,6 @@ local function Assess(id, members)
       if m.kind == "me" then mine = true else others = true end
       if state == "unknown" then r.unknown = true end
       if HOLDS_UP[state] and (not r.worst or HOLDS_UP[state] > HOLDS_UP[r.worst]) then r.worst = state end
-      if state == "turnin" or state == "working" then r.close = true end
     end
     r.rows[#r.rows + 1] = { name = m.name, class = U.ClassOf(m.name, m.snapshot), state = state, text = text,
       quest = quest }
@@ -139,29 +138,9 @@ local function Assess(id, members)
   return r
 end
 
--- quest -> the escorts it comes right before.
-local escortsAfter
-local function EscortsAfter(q)
-  if not escortsAfter then
-    escortsAfter = {}
-    local d = A:QuestData()
-    for id in pairs(d.together) do
-      for _, list in ipairs({ d.pre[id] or {}, d.any[id] or {} }) do
-        for _, p in ipairs(list) do
-          for _, v in ipairs(A:QuestVersions(p)) do
-            escortsAfter[v] = escortsAfter[v] or {}
-            table.insert(escortsAfter[v], id)
-          end
-        end
-      end
-    end
-  end
-  return escortsAfter[q] or {}
-end
-
 local function NeedsQuest(id)
   local d = A:QuestData()
-  return A:StartsForGroup(id) and (d.pre[id] or d.any[id]) ~= nil
+  return A:IsEscort(id) and (d.pre[id] or d.any[id]) ~= nil
 end
 
 -- You and the party members who are online.
@@ -174,7 +153,7 @@ local function Party()
   return list
 end
 
--- The escort to show: the one open at its giver, else the one shown already, else one someone is right before.
+-- The escort to show: the one open at its giver, else the one shown already.
 local function Choose(members)
   local function Try(id)
     if not id or dismissed[id] then return nil end
@@ -187,21 +166,7 @@ local function Choose(members)
     r = GetTime() - g.at < AT_GIVER and U.GroupUnit(name) and Try(g.id)
     if r then r.giver = name; return r end
   end
-  r = (current and GetTime() - currentAt < STALE and Try(current))
-  if r then return r end
-  local tried = {}
-  for _, m in ipairs(members) do
-    for _, q in ipairs(m.snapshot and m.snapshot.quests or {}) do
-      for _, id in ipairs(EscortsAfter(q.id)) do
-        if not tried[id] then
-          tried[id] = true
-          local found = Try(id)
-          if found and found.close and (not r or found.id < r.id) then r = found end
-        end
-      end
-    end
-  end
-  return r
+  return current and GetTime() - currentAt < STALE and Try(current) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -412,22 +377,10 @@ local function Turn()
   return before
 end
 
--- Is it time? Someone is at the quest giver, or has finished the quest before the escort, or nobody is still working
--- on it: not already when it's only just been picked up.
-local function Due(r)
-  if not r.worst and not r.unknown then return false end
-  if r.giver then return true end
-  local ready, working = false, false
-  for _, row in ipairs(r.rows) do
-    if row.state == "turnin" then return true end
-    if row.state == "ready" then ready = true end
-    if row.state == "working" then working = true end
-  end
-  return ready and not working
-end
-
+-- Only while someone is at the quest giver and not everyone is ready.
 local function WarnParty(r)
-  if not Settings().chat or warned[r.id] or not Due(r) or not A:SomeoneWithoutQTA() then return end
+  if not Settings().chat or warned[r.id] or not r.giver or not (r.worst or r.unknown)
+    or not A:SomeoneWithoutQTA() then return end
   warned[r.id] = "waiting"
   C_Timer.After(1 + Turn() * TURN, function()
     if warned[r.id] ~= "waiting" then return end
@@ -482,8 +435,11 @@ function A:UpdateEscortWindow()
   if not self.db or self.off or not self.ui then return end
   if frame and frame.example then return end
   local r
-  if Settings().window and IsInGroup() and not IsInRaid() and self:QuestData() then r = Choose(Party()) end
-  if not r then
+  if (Settings().window or Settings().chat) and IsInGroup() and not IsInRaid() and self:QuestData() then
+    r = Choose(Party())
+  end
+  if r then WarnParty(r) end
+  if not r or not Settings().window then
     current = nil
     if frame then frame:Hide() end
     return
@@ -505,7 +461,6 @@ function A:UpdateEscortWindow()
     r.note = "Questie's auto-accept is on: it starts this quest as soon as you talk to the quest giver."
   end
   Draw(r)
-  WarnParty(r)
 end
 
 local timer
@@ -562,7 +517,8 @@ A:On("QUEST_FINISHED", Leave)
 A.partyOps.ESCORT = function(sender, f)
   local id = tonumber(f[4])
   if not id then return end
-  givers[sender] = id ~= 0 and { id = id, at = GetTime() } or nil
+  -- Earlier versions also send quests that aren't escorts.
+  givers[sender] = A:IsEscort(id) and { id = id, at = GetTime() } or nil
   A:UpdateEscortWindow()
 end
 
@@ -570,16 +526,37 @@ end
 -- An escort someone else started (Sharing.lua)
 ---------------------------------------------------------------------------
 
--- Told loudly: big text on the screen, and a chat line that stays.
-function A:EscortJoined(name, title)
-  local who = name:match("^(%S+)") or name
-  local text = "ESCORT STARTED: " .. title .. "\n" .. who .. " started it and you joined automatically"
-  if RaidNotice_AddMessage and RaidWarningFrame then
-    U.Try(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo and ChatTypeInfo.RAID_WARNING
-      or { r = 1, g = 0.3, b = 0.1 })
+-- Big text in the upper middle of the screen for BANNER seconds. Our own frame: Forever's RaidNotice_AddMessage is only
+-- there while a setting for deprecated functions is on.
+local BANNER = 8
+local banner
+local function ShowBanner(heading, detail)
+  if not banner then
+    banner = CreateFrame("Frame", nil, UIParent)
+    banner:SetSize(700, 70)
+    banner:SetPoint("CENTER", UIParent, "CENTER", 0, 220)
+    banner:SetFrameStrata("HIGH")
+    banner.heading = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    banner.heading:SetPoint("TOP")
+    banner.heading:SetTextColor(1, 0.5, 0.25)
+    banner.detail = banner:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    banner.detail:SetPoint("TOP", banner.heading, "BOTTOM", 0, -6)
   end
+  banner.heading:SetText(heading)
+  banner.detail:SetText(detail)
+  banner:Show()
+  if banner.timer then banner.timer:Cancel() end
+  banner.timer = C_Timer.NewTimer(BANNER, function() banner:Hide() end)
+end
+
+-- Told loudly: the banner, a sound, and a chat line that stays. Only called once the quest is in our log.
+function A:EscortJoined(name, title, id)
+  local who = name:match("^(%S+)") or name
+  local kind = self:IsFight(id) and "FIGHT" or self:IsEscort(id) and "ESCORT" or "QUEST"
+  local detail = "QTA accepted it for you (" .. who .. " started it)"
+  ShowBanner(kind .. " STARTED: " .. title, detail)
   if SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
-  self:Print("|cffff8040ESCORT STARTED:|r " .. who .. " started \"" .. title .. "\" and you joined it automatically.")
+  self:Print("|cffff8040" .. kind .. " STARTED: " .. title .. "|r. " .. detail .. "; it's in your quest log.")
 end
 
 ---------------------------------------------------------------------------
