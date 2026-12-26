@@ -340,12 +340,14 @@ local function NeedsText(id)
   return "Everyone must turn in first: " .. table.concat(parts, " and ")
 end
 
--- Questie accepts quests from quest givers itself: it would start the escort at once.
-local function QuestieAccepts()
-  local questie = rawget(_G, "Questie")
-  local profile = type(questie) == "table" and type(questie.db) == "table" and questie.db.profile
-  local auto = type(profile) == "table" and profile.autoAccept
-  return type(auto) == "table" and auto.enabled == true
+-- Would Questie accept escort `id` from the quest giver itself, starting it at once? It leaves out the ones on its own
+-- list (a Questie internal: not found, it's taken to accept).
+local function QuestieAccepts(id)
+  if not A:QuestieAutoAccept() then return false end
+  local loader = rawget(_G, "QuestieLoader")
+  local list = type(loader) == "table" and type(loader._modules) == "table" and loader._modules.AutoQuesting
+  for _, key in ipairs({ "private", "disallowedQuests", "accept" }) do list = type(list) == "table" and list[key] end
+  return not (type(list) == "table" and list[id])
 end
 
 ---------------------------------------------------------------------------
@@ -457,8 +459,8 @@ function A:UpdateEscortWindow()
   r.needs = NeedsText(r.id)
   if r.giver and r.giver ~= U.MyName() then
     r.note = (r.giver:match("^(%S+)")) .. " is at the quest giver now."
-  elseif QuestieAccepts() then
-    r.note = "Questie's auto-accept is on: it starts this quest as soon as you talk to the quest giver."
+  elseif QuestieAccepts(r.id) then
+    r.note = "Questie's auto-accept is on: it may start this quest as soon as you talk to the quest giver."
   end
   Draw(r)
 end

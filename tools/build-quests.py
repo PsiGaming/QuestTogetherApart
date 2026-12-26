@@ -324,11 +324,12 @@ PARTY_ACCEPT = 2
 MORE_TOGETHER = {87491, 91696, 93125, 93585, 94556, 94969, 95056, 96811, 97331}
 # Which of those are escorts (or protecting someone) or staged fights: by their text. The flag is also on quests to
 # listen to someone, to explore (those have the flag EXPLORE too, as do battlegrounds) or to wait for something to be
-# made. MORE_ESCORTS: ones whose text says it in other words (Tooga's Quest: "Show Tooga the way back").
+# made. MORE_ESCORTS: ones whose text says it in other words (Tooga's Quest: "Show Tooga the way back";
+# Questioning Reethe: "Go with Ogron").
 EXPLORE = 8
 ESCORT_TEXT = re.compile(r"\b(escort(ed|ing)?|protect|defend|help|safe|safely|escape)\b", re.I)
 FIGHT_TEXT = re.compile(r"\b(defeat|slay|kill|subdue|beat|face)\b", re.I)
-MORE_ESCORTS = {1560}
+MORE_ESCORTS = {1273, 1560}
 # Forever's quest categories (zoneOrSort as a negative number; wago.tools QuestSort, wowf 1.60.1): professions
 # (Camping, Forever's own, counted with them).
 PROFESSION_SORT = {24, 101, 121, 181, 182, 201, 264, 304, 324, 666}

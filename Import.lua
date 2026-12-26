@@ -41,7 +41,7 @@ local function Fresh()
     trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game", times = "long", priest = "white" },
     tipPicks = {},
     carrier = { receive = true, send = true, scope = "online", limit = 25, hops = 3 },
-    share = { accept = "off", push = false, request = "ask", join = true },
+    share = { accept = "off", givers = false, push = false, request = "ask", join = true },
     escort = { window = false, sound = true, chat = false, countdown = 10, offByDefault = true },
     announce = { chat = "off", news = false, accepted = true, progress = true, every = false, ready = true,
       turnedIn = true, abandoned = true },

@@ -1,7 +1,10 @@
 -- QuestTogetherApart: sharing quests (Automation page, db.share). accept is "off", "on" (everyone in the group) or
--- "paired" (only paired friends' characters); join and push are on or off.
+-- "paired" (only paired friends' characters); the others are on or off.
 --   accept   accept quests a group member shares with you. Only a player from your group counts as the giver: quest
 --            givers in the world are never answered for you. Not escorts (they start for the whole party).
+--   givers   accept quests from quest givers as soon as you talk to them, picking them from the giver's list one after
+--            the other. Not escorts and staged fights, repeatable quests, or quests that turn PvP on; nothing while
+--            Shift is held or the quest log is full.
 --   join     join escorts a group member started near you, and say so loudly (Escort.lua)
 --   push     share every quest you pick up with the party: not one that was just shared with you (it would go round
 --            and round), nor an escort (the game asks the party itself), nor one the game can't share, nor one every
@@ -45,6 +48,78 @@ A:On("QUEST_DETAIL", function()
   -- Not a quest that starts for the whole party: accepting it may set it off.
   if Accepts(name) and not A:StartsForGroup(id) then AcceptQuest() end
 end)
+
+-- Quests from quest givers.
+local ESCORT_TAG = 84 -- the game's own quest tag, for escorts our table doesn't have
+local AGAIN = 10 -- seconds until a quest picked from a giver's list is tried again (one that can't be accepted)
+local picked = {} -- quest ID -> when
+
+local function GiversOn()
+  if not A.db or A.off or not Settings().givers or IsShiftKeyDown() or not A:QuestData() then return false end
+  local _, count = U.Try(C_QuestLog.GetNumQuestLogEntries)
+  local most = U.Try(C_QuestLog.GetMaxNumQuestsCanAccept)
+  return not (count and most and count >= most)
+end
+local function Acceptable(id)
+  if not id or id == 0 or A:IsEscort(id) then return false end
+  local tag = U.Try(C_QuestLog.GetQuestTagInfo, id)
+  return not (type(tag) == "table" and tag.tagID == ESCORT_TAG)
+end
+local function Pick(id, repeatable)
+  if repeatable or not Acceptable(id) or (picked[id] and GetTime() - picked[id] < AGAIN) then return false end
+  picked[id] = GetTime()
+  return true
+end
+
+A:On("GOSSIP_SHOW", function()
+  if not GiversOn() then return end
+  for _, q in ipairs(U.Try(C_GossipInfo.GetAvailableQuests) or {}) do
+    if Pick(q.questID, q.repeatable) then return C_GossipInfo.SelectAvailableQuest(q.questID) end
+  end
+end)
+A:On("QUEST_GREETING", function()
+  if not GiversOn() then return end
+  for i = 1, GetNumAvailableQuests() or 0 do
+    local _, _, repeatable, _, id = GetAvailableQuestInfo(i)
+    if Pick(id, repeatable) then return SelectAvailableQuest(i) end
+  end
+end)
+A:On("QUEST_DETAIL", function()
+  if UnitIsPlayer("questnpc") or not GiversOn() or not Acceptable(GetQuestID()) then return end
+  -- Accepted by the game itself already, or it asks about PvP first.
+  if QuestGetAutoAccept() or QuestFlagsPVP() then return end
+  AcceptQuest()
+end)
+
+-- Questie's own auto-accept (quest givers, shared quests from anyone, escorts): its settings table while it's on. Read
+-- from Questie's saved settings, which it looks at each time; nil when they aren't as expected.
+function A:QuestieAutoAccept()
+  local questie = rawget(_G, "Questie")
+  local profile = type(questie) == "table" and type(questie.db) == "table" and questie.db.profile
+  local auto = type(profile) == "table" and profile.autoAccept
+  return type(auto) == "table" and auto.enabled == true and auto or nil
+end
+
+StaticPopupDialogs.QUESTTOGETHERAPART_QUESTIE = {
+  text = "Questie's auto-accept is also turned on.\n\nIt may interfere with ours.\n\n"
+    .. "|cffffd100Use only QuestTogetherApart's auto-accept?|r",
+  button1 = "|cff40ff40Yes|r",
+  button2 = NO,
+  OnAccept = function()
+    local auto = A:QuestieAutoAccept()
+    if not auto then return end
+    auto.enabled = false
+    A:Print("Questie's auto-accept is now off. To turn it back on: Questie's options, \"Auto Accept Quests\".")
+  end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+  preferredIndex = 3,
+}
+-- Called when one of our auto-accept settings is turned on.
+function A:AskAboutQuestie()
+  if self:QuestieAutoAccept() then StaticPopup_Show("QUESTTOGETHERAPART_QUESTIE") end
+end
 
 -- A group member started an escort near us: the game asks us to join. It only asks about group members' quests, so
 -- the name isn't checked (it may not be written as the group's names are).

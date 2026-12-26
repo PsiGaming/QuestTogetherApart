@@ -6,6 +6,8 @@
 - **The escort window only opens at the quest giver**: when you or a party member with this addon talks to them, no longer because someone has the quest before it in their log. The party chat warning follows the same rule.
 - **Only real escorts and staged fights count**: quests to explore, to listen to someone or to wait for something (the Un'Goro pylons, for example) no longer do.
 - **Joining an escort or fight a party member started**: it didn't always join; an attempted fix, please report if it still doesn't. The game's own question now stays open until the quest is in your log, so you can still answer it yourself if joining fails. Then a big "ESCORT STARTED" or "FIGHT STARTED" on your screen and a chat line say that QTA accepted it for you.
+- **Accept quests from quest givers** (Automation page, off by default): as soon as you talk to them, one after the other when they have several. Never escorts, staged fights, repeatable quests or quests that turn PvP on; hold Shift to read the quests first.
+- **Questie's auto-accept**: if it's on when you turn one of ours on, you're asked whether to use only QuestTogetherApart's. Nothing in Questie changes unless you click Yes.
 - **Accept shared quests** is now a dropdown: Off, On, or Paired Friends Only (Automation page). Your current setting is kept.
 - Fixed: an offline friend's place in a chain could be wrong ("done to part 14" instead of part 6), because both factions' versions of the chain were mixed. Their faction now comes from the quests they've done.
 
