@@ -9,8 +9,8 @@
 -- faction's version of the same step), or "other class" / "other faction". The party
 -- quest log's quest rows show the same tooltip for its columns (A:ShowQuestTip).
 -- Who is listed:
---   party members with data, from the best source (A:PartySource). Members the game lists itself (in range and on
---     the quest) are left out, unless the option (General page) says to list everyone.
+--   party members with data, from the best source (A:PartySource). With "Leave to the game" (General page,
+--     tooltips.nearby), members the game lists itself (in range and on the quest) are left out.
 --   paired friends who aren't in the party, chosen per character of yours (Friends page, db.tipPicks): their
 --     online character first; else the character you picked; else ("Online Char") their characters with the quest in
 --     their log. "Don't show" leaves them out.
@@ -141,7 +141,7 @@ local function People(id)
     if name and name ~= me then
       inGroup[name] = true
       local snapshot, note = A:PartySource(name, own)
-      local gameLists = A.db.tooltips.gameListed ~= "all" and U.Try(C_QuestLog.IsUnitOnQuest, unit, id) == true
+      local gameLists = A.db.tooltips.nearby == "game" and U.Try(C_QuestLog.IsUnitOnQuest, unit, id) == true
       if snapshot and not gameLists then list[#list + 1] = { name = name, snapshot = snapshot, note = note } end
     end
   end

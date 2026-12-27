@@ -9,7 +9,7 @@
 --   debug, qtCompat, questieCompat, minimap { angle, hide }, ui { theme, accent, opacity, scale }, quests[id] =
 --   { t, l } (titles and levels seen), catchup { the catch-up view's filters }, hiddenQuests[id],
 --   hiddenNames[title], removed[id], kept[name] and playerAddons[name] (Players.lua), trackerFocus and
---   automation { leaderFocus } (Focus.lua), tooltips { gameListed = "game" | "all", times = "long" | "short",
+--   automation { leaderFocus } (Focus.lua), tooltips { nearby = "show" | "game", times = "long" | "short",
 --   priest = "white" | "lavender" | "cream" } and tipPicks[your character][friend's id] = "off" | their character
 --   (unset: "Online Char", automatic) (Tooltips.lua),
 --   carrier { receive, send, scope = "online" | "party", limit (friends offered, 0: all), hops } and grant { hash,
@@ -38,7 +38,7 @@ local function Fresh()
     catchup = { belowTarget = 15, minLevel = 10, hideProfession = true, hideOtherClass = true, hideOtherRace = true,
       hideUnnamed = true, showHidden = false },
     hiddenQuests = {}, hiddenNames = {}, collapsed = {}, kept = {}, playerAddons = {},
-    trackerFocus = true, automation = { leaderFocus = false }, tooltips = { gameListed = "game", times = "long", priest = "white" },
+    trackerFocus = true, automation = { leaderFocus = false }, tooltips = { nearby = "show", times = "long", priest = "white" },
     tipPicks = {},
     carrier = { receive = true, send = true, scope = "online", limit = 25, hops = 3 },
     share = { accept = "off", givers = false, push = false, request = "ask", join = true },
@@ -148,6 +148,9 @@ function A:PrepareDB(old)
     end
     -- Was an on / off checkbox.
     if type(old.share.accept) ~= "string" then old.share.accept = old.share.accept and "on" or "off" end
+    -- Replaced by tooltips.nearby, so everyone starts with its default.
+    old.tooltips.gameListed = nil
+    old.tooltips.nearby = old.tooltips.nearby or "show"
     local escort = old.escort
     if not escort.offByDefault then escort.window, escort.chat, escort.offByDefault = false, false, true end
     return old, { kind = "current" }

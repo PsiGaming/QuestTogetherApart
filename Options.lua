@@ -112,10 +112,11 @@ local pages = {
         .. "shows, above the game's tooltip, whether your party members and paired friends are on it and how far, "
         .. "wherever they are (the party quest log's quests show the same). Hold Shift for the quest's chain. Which "
         .. "of a friend's characters are shown: Friends page.")
-      L:Choice("Members the game shows", { { key = "game", label = "Leave them to the game" },
-        { key = "all", label = "List them here too" } }, function() return A.db.tooltips.gameListed end,
-        function(v) A.db.tooltips.gameListed = v end)
-      L:Text("The game lists party members on the quest itself, but only while they're in range.")
+      L:Choice("Nearby party members", { { key = "show", label = "Always show" },
+        { key = "game", label = "Leave to the game" } }, function() return A.db.tooltips.nearby end,
+        function(v) A.db.tooltips.nearby = v end)
+      L:Text("The game's own tooltip also lists party members on the quest, but only while they're nearby. \"Leave to "
+        .. "the game\" hides them from ours then, so nobody is listed twice.")
       L:Choice("Times", { { key = "long", label = "2 mins, 3 hours, 2 days" }, { key = "short", label = "2m, 3h, 2d" } },
         function() return A.db.tooltips.times or "long" end, function(v) A.db.tooltips.times = v end)
       L:Text("Times: how long ago a friend's or Questie user's quests were saved, in the tooltips and the party "
@@ -347,7 +348,7 @@ local pages = {
       L:Check("Join escorts my party members start", "When a party member starts one near you, you join at once, with "
         .. "a clear message on your screen.", function() return share().join end, function(v) share().join = v end)
       L:Check("Show who's ready before an escort", "A small window, when you or a party member with "
-        .. "QuestTogetherApart talks to the quest giver. Its x hides it for that escort until your next login.",
+        .. "QuestTogetherApart talks to the quest giver. Its x hides it for that escort until you talk to the quest giver again.",
         function() return escort().window end, function(v) escort().window = v; A:UpdateEscortWindow() end)
       L:Check("Play a sound when everyone is ready", nil, function() return escort().sound end,
         function(v) escort().sound = v end)

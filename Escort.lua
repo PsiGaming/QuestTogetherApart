@@ -8,7 +8,8 @@
 -- It appears only when you or a party member (with QuestTogetherApart) talks to a quest giver who offers one, for
 -- quests you can still do yourself; having the quest before it in a log isn't enough. It goes when the quest is
 -- started, or STALE seconds after the last change. It turns red for everyone while someone is at the giver and not
--- all are ready; nothing can stop the quest from being accepted. The x hides it for that quest until the next login.
+-- all are ready; nothing can stop the quest from being accepted. The x hides it for that quest until you talk
+-- to its giver again yourself (a party member doing so doesn't bring it back) or the next login.
 -- Its buttons are the game's own ready check (party leader only) and countdown (db.escort.countdown seconds;
 -- right-click: another time, just this once).
 -- Joining an escort a party member started: Sharing.lua (QUEST_ACCEPT_CONFIRM), its message below.
@@ -225,7 +226,7 @@ local function Frame()
   close.text:SetText("x")
   close:SetScript("OnClick", function()
     if frame.id then dismissed[frame.id] = true end
-    current = nil
+    current, frame.example = nil, nil
     frame:Hide()
     A:UpdateEscortWindow()
   end)
@@ -484,6 +485,8 @@ local function AtGiver(id)
   if leaving then leaving:Cancel(); leaving = nil end
   if atGiver == id then return end
   atGiver = id
+  -- A new visit of ours: shown again after the x.
+  if id then dismissed[id] = nil end
   A:SendGroup("ESCORT", id or 0)
   A:UpdateEscortWindow()
 end

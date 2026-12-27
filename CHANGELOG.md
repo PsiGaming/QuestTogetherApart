@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1-test.07c
+
+- **Quest tooltips always show nearby party members**: they were left out when the game's own tooltip already listed them, which looked as if they went missing at random. "Nearby party members" on the General page: Always show (now the default, set once for everyone who updates) or Leave to the game.
+- **The escort window's x** hides it for that escort until you talk to its quest giver again yourself (it was until your next login). A party member going back there doesn't reopen it.
+- Fixed: closing the example escort window with its x kept the real one from showing.
+
 ## 0.1-test.07a
 
 - **The escort window and its party chat warning are now off by default**, and turned off once for everyone who updates (Automation page to turn them on). Joining escorts stays on.
