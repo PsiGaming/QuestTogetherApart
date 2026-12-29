@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1-test.07e
+
+- **Quest links in chat show the chain**: click a quest link and, above the window with its description, you get the quest's chain and how far your party and friends are, as if you were holding Shift. It moves and closes with that window, and works with Questie's version of it too.
+- **Chains of quests you can't take** (another class's or faction's) are shown as those who can take them have them. They could be incomplete, or missing altogether.
+
 ## 0.1-test.07c
 
 - **Quest tooltips always show nearby party members**: they were left out when the game's own tooltip already listed them, which looked as if they went missing at random. "Nearby party members" on the General page: Always show (now the default, set once for everyone who updates) or Leave to the game.

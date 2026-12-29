@@ -152,6 +152,21 @@ function A:QuestClass(q)
   return only
 end
 
+-- Class and faction of someone who can take quest `q`, as close to you as it allows.
+function A:TakerOf(q)
+  local d, who = Data(), self:Me()
+  if not d then return who end
+  local classes = d.class[q]
+  if classes and not classes[who.class] then
+    local names = {}
+    for class in pairs(classes) do names[#names + 1] = class end
+    table.sort(names)
+    who.class = names[1]
+  end
+  who.faction = d.faction[q] or who.faction
+  return who
+end
+
 ---------------------------------------------------------------------------
 -- Chains
 ---------------------------------------------------------------------------

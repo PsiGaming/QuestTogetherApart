@@ -19,7 +19,8 @@
 -- pointer doesn't cover it (below only when there's no room). It hides when the mouse leaves what it belongs to.
 -- Hooks: Blizzard's EventRegistry callbacks "QuestMapLogTitleButton.OnEnter" (the map's quest list) and
 -- "OnQuestBlockHeader.OnEnter" (the tracker), fired after their own tooltip is set up; Questie's
--- TrackerQuestTooltip.Show (a Questie internal, looked up through QuestieLoader: fails silently when it changes).
+-- TrackerQuestTooltip.Show (a Questie internal, looked up through QuestieLoader: fails silently when it changes);
+-- SetItemRef, which every click on a chat link goes through ("Quest links in chat").
 
 local _, A = ...
 local U = A.U
@@ -194,6 +195,7 @@ end
 local BEFORE, AFTER, LONG = 3, 6, 12
 
 local titlesAsked = {}
+-- Adds quest `id`'s chain to `lines`; true when it has one.
 local function Chain(lines, id, people)
   if not A:ChainsAvailable() then
     lines[#lines + 1] = GREY .. "Chains need QuestTogetherApart Quests (restart the game).|r"
@@ -202,7 +204,9 @@ local function Chain(lines, id, people)
   local me = A:Me()
   local own = A.db.mine[U.MyName()] or {}
   local myLog, myDone = Sets(own)
-  local mine = A:VersionFor(id, me, myLog, myDone) or id
+  local mine = A:VersionFor(id, me, myLog, myDone)
+  -- A quest you can't take (another class's, say): its chain as those who can take it have it.
+  if not mine then mine, me = id, A:TakerOf(id) end
   local chain = A:QuestChain(mine, me)
   if not chain then lines[#lines + 1] = "No quest chain"; return end
   local here, total = chain.index[mine], #chain.parts
@@ -273,7 +277,7 @@ local function Chain(lines, id, people)
   for _, q in ipairs(shown) do
     if not A:QuestTitle(q) and not titlesAsked[q] then titlesAsked[q] = true; unknown[#unknown + 1] = q end
   end
-  if #unknown > 0 then A:RequestTitles(unknown, function() if hover and Redraw then Redraw() end end) end
+  if #unknown > 0 then A:RequestTitles(unknown, function() if Redraw then Redraw() end end) end
 
   -- Where each of them is in their own version of the chain.
   for _, p in ipairs(people) do
@@ -301,6 +305,7 @@ local function Chain(lines, id, people)
       lines[#lines + 1] = Name(p) .. ": " .. text
     end
   end
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -314,6 +319,31 @@ local function Top(frame)
   return top * frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
 end
 
+-- Puts `t` right above `anchor` (`gap` between them), or below it when there's no room above.
+local function PlaceAbove(t, anchor, gap)
+  t:ClearAllPoints()
+  t:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, gap)
+  t:Show()
+  local top, screen = Top(anchor), UIParent:GetTop()
+  if top and screen and top + (t:GetHeight() or 0) > screen then
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -gap)
+  end
+end
+
+-- `list` without the people whose quests aren't known.
+local function Known(list)
+  local people = {}
+  for _, p in ipairs(list) do if p.snapshot then people[#people + 1] = p end end
+  return people
+end
+
+-- `t`'s heading: the quest's title in its difficulty colour.
+local function Heading(t, id, title)
+  local colour = TitleColour(id) or { r = 1, g = 1, b = 1 }
+  t:AddLine(Label(id, title), colour.r, colour.g, colour.b)
+end
+
 local SafeDraw
 local function Draw()
   if not hover then return end
@@ -323,10 +353,7 @@ local function Draw()
     if tip then tip:Hide() end
     return
   end
-  local people = {}
-  for _, p in ipairs(hover.people or People(hover.id)) do
-    if p.snapshot then people[#people + 1] = p end
-  end
+  local people = Known(hover.people or People(hover.id))
   local lines, wrap = {}, {}
   for _, p in ipairs(people) do Progress(lines, p, hover.id) end
   -- The view's own lines (Catch up: where it starts, what it needs), wrapped when long.
@@ -369,9 +396,7 @@ local function Draw()
   local on = main and main:IsShown() and main or nil
   local anchor = on or owner
   tip:SetOwner(owner, "ANCHOR_NONE")
-  local colour = TitleColour(hover.id)
-  colour = colour or { r = 1, g = 1, b = 1 }
-  tip:AddLine(Label(hover.id, hover.title), colour.r, colour.g, colour.b)
+  Heading(tip, hover.id, hover.title)
   for n, line in ipairs(lines) do tip:AddLine(line, 0.85, 0.85, 0.85, wrap[n]) end
   tip:ClearAllPoints()
   local side = hover.side
@@ -399,14 +424,7 @@ local function Draw()
     end
     tip:Show()
   else
-    tip:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, on and 0 or 2)
-    tip:Show()
-    -- No room above: below instead.
-    local top, screen = Top(anchor), UIParent:GetTop()
-    if top and screen and top + (tip:GetHeight() or 0) > screen then
-      tip:ClearAllPoints()
-      tip:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, on and 0 or -2)
-    end
+    PlaceAbove(tip, anchor, on and 0 or 2)
   end
   hover.on = on
 end
@@ -420,7 +438,79 @@ SafeDraw = function()
     A:Debug("error", { where = "tooltip", message = tostring(err) })
   end
 end
-Redraw = SafeDraw
+
+---------------------------------------------------------------------------
+-- Quest links in chat
+---------------------------------------------------------------------------
+
+-- Above the window a clicked quest link opens (ItemRefTooltip, filled by the game or by Questie): the same content
+-- as with Shift held, for as long as that window shows the quest. A tooltip of its own, so hovering a quest
+-- meanwhile doesn't take it away.
+local linkTip, linkID, linkWatch = nil, nil, 0
+
+local function HideLink()
+  linkID = nil
+  if linkTip then linkTip:Hide() end
+end
+
+local function LinkFailed(err)
+  HideLink()
+  A:Debug("error", { where = "link tooltip", message = tostring(err) })
+end
+
+local function DrawLink()
+  local people, lines = Known(People(linkID)), {}
+  for _, p in ipairs(people) do Progress(lines, p, linkID) end
+  local chain = {}
+  if Chain(chain, linkID, people) then
+    if #lines > 0 then lines[#lines + 1] = " " end
+    for _, line in ipairs(chain) do lines[#lines + 1] = line end
+  end
+  if #lines == 0 then return HideLink() end
+  if not linkTip then
+    linkTip = CreateFrame("GameTooltip", "QuestTogetherApartLinkTooltip", UIParent, "GameTooltipTemplate")
+    linkTip:SetScript("OnUpdate", function(_, elapsed)
+      linkWatch = linkWatch + elapsed
+      if linkWatch < 0.1 then return end
+      linkWatch = 0
+      -- Gone with the window; the window can be dragged, so there may be no room above it any more.
+      if not linkID or not ItemRefTooltip:IsShown() then return HideLink() end
+      local ok, err = pcall(PlaceAbove, linkTip, ItemRefTooltip, 0)
+      if not ok then LinkFailed(err) end
+    end)
+  end
+  linkTip:SetOwner(ItemRefTooltip, "ANCHOR_NONE")
+  Heading(linkTip, linkID)
+  for _, line in ipairs(lines) do linkTip:AddLine(line, 0.85, 0.85, 0.85) end
+  PlaceAbove(linkTip, ItemRefTooltip, 0)
+end
+
+local function SafeDrawLink()
+  local ok, err = pcall(DrawLink)
+  if not ok then LinkFailed(err) end
+end
+
+-- Links that leave the window as it is.
+local OTHER_LINKS = { player = true, playerCommunity = true, playerGM = true, BNplayer = true,
+  BNplayerCommunity = true, channel = true }
+
+-- After the game has handled a click on a link in chat: "quest:<id>:<level>", or Questie's "questie:<id>:<guid>".
+local function LinkClicked(link)
+  local secret = rawget(_G, "issecretvalue")
+  if (secret and secret(link)) or type(link) ~= "string" or IsModifiedClick() then return end
+  local kind = link:match("^(%a+)")
+  if OTHER_LINKS[kind] then return end
+  local id = (kind == "quest" or kind == "questie") and tonumber(link:match("^%a+:(%d+)"))
+  -- A second click on the same link closes the window.
+  if not id or not ItemRefTooltip:IsShown() then return HideLink() end
+  linkID = id
+  SafeDrawLink()
+end
+
+Redraw = function()
+  SafeDraw()
+  if linkID then SafeDrawLink() end
+end
 
 -- `owner`: the hovered line; `main`: the tooltip shown for it by Blizzard or Questie, if any; `people` (the party
 -- quest log's columns) replaces the default list, `title` the quest's own title (a version group's row title);
@@ -511,6 +601,7 @@ A:On("PLAYER_LOGIN", function()
       Hover(block, id, GameTooltip:IsShown() and GameTooltip:GetOwner() == block and GameTooltip or nil)
     end, A)
   end
+  hooksecurefunc("SetItemRef", LinkClicked)
   HookQuestie()
   for _, delay in ipairs({ 5, 15, 30, 60 }) do C_Timer.After(delay, HookQuestie) end
 end)
