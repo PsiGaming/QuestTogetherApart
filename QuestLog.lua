@@ -77,9 +77,26 @@ function A:QuestRecord(id)
   return EncodeQuests({ quest })
 end
 function A:QuestFromRecord(text) return DecodeQuests(text)[1] end
+function A:QuestsFromText(text) return DecodeQuests(text) end
 
+-- Each quest of a snapshot as message text: { [id] = text }.
+function A:QuestTexts(s)
+  local texts = {}
+  for _, q in ipairs(s.quests or {}) do texts[q.id] = EncodeQuests({ q }) end
+  return texts
+end
+
+-- The hashes of a snapshot's turned-in list and of its quest log (whatever the order of its quests): two copies of it
+-- are the same when both are. SnapshotHash, of the whole snapshot, is made from them.
+function A:PartHashes(s)
+  local list = {}
+  for _, text in pairs(self:QuestTexts(s)) do list[#list + 1] = text end
+  table.sort(list)
+  return U.Hash(s.completed or ""), U.Hash(table.concat(list, "~"))
+end
 function A:SnapshotHash(s)
-  return U.Hash(table.concat({ s.class or "", tostring(s.level or ""), s.completed or "", EncodeQuests(s.quests) }, "^"))
+  local done, log = self:PartHashes(s)
+  return U.Hash(table.concat({ s.class or "", tostring(s.level or ""), done, log }, "^"))
 end
 
 ---------------------------------------------------------------------------
@@ -190,6 +207,7 @@ end
 -- returns none.
 function A:ReadSnapshot(stored)
   if InCombatLockdown() then return nil end
+  self.captureDue = nil
   local _, class = UnitClass("player")
   local snapshot = { class = class, level = UnitLevel("player"), quests = ReadQuestLog(), syncedAt = time() }
   local ids = U.Try(C_QuestLog.GetAllCompletedQuestIDs)
@@ -228,6 +246,8 @@ function A:CaptureSoon(reason)
     if reason == "progress" then return end
     captureTimer:Cancel()
   end
+  -- A quest came or went: what we have is known to be out of date until it's read (Sync.lua waits for it).
+  if reason ~= "progress" then self.captureDue = true end
   captureTimer = C_Timer.NewTimer(reason == "progress" and 3 or 2, function()
     captureTimer = nil
     A:OutOfCombat(function() A:Capture(reason) end)

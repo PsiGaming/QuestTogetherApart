@@ -5,7 +5,7 @@
 - **Turn-ins, pickups and dropped quests reach your party at once**, also during a fight, instead of after several seconds or not at all. Everyone needs this version for that.
 - **Fixed: a party member's turned-in quests could stay out of date for the rest of the session.** The long message with their list sometimes got lost, and everything after it relied on it. Messages the game refuses are now sent again, and a list that doesn't match is asked for again, also from party members on an older version.
 - **The escort window now covers nearby party members without QuestTogetherApart**: "hasn't turned in yet" while the game shows them on the quest before the escort, "ready" once they no longer are. Dropping that quest looks the same.
-- **Less addon traffic**: party members no longer get extra full copies of every change.
+- **Much less addon traffic**: a change sends only the quests that changed, with a check that lets everyone see whether their copy still matches; only a part that doesn't is sent whole. A turn-in took up to 18 messages, now 2. The game appears to limit addons to 10 messages at once and then 1 a second, which is very likely why the long lists got lost; QuestTogetherApart now stays within that.
 - Fixed: in a busy party, your own quest changes could be picked up late.
 
 ## 0.1-test.07e
