@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1-test.07k
+
+- **The final 0.1-test.07i under a new name.** 07i was replaced shortly after its release, and whoever already had it wouldn't have been offered the better one: a turn-in now takes 2 addon messages instead of up to 18, which keeps them from getting lost. Nothing else is new.
+
 ## 0.1-test.07i
 
 - **Turn-ins, pickups and dropped quests reach your party at once**, also during a fight, instead of after several seconds or not at all. Everyone needs this version for that.
