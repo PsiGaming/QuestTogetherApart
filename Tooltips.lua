@@ -193,6 +193,7 @@ end
 
 -- A long chain without stages shows a window around this part.
 local BEFORE, AFTER, LONG = 3, 6, 12
+local SPLITS = 5 -- other chains listed at most
 
 local titlesAsked = {}
 -- Adds quest `id`'s chain to `lines`; true when it has one.
@@ -219,7 +220,7 @@ local function Chain(lines, id, people)
       r.v, r.closed = A:VersionFor(mine, WhoOf(p), log, done)
       if r.v then
         r.theirs = A:QuestChain(r.v, WhoOf(p)) or chain
-        r.at, r.have, r.count = A:ChainReach(r.theirs, done, log)
+        r.at, r.have, r.count, r.gap = A:ChainReach(r.theirs, done, log)
         if r.have and r.at > 0 then
           onPart[r.at] = onPart[r.at] or {}
           table.insert(onPart[r.at], p)
@@ -245,13 +246,20 @@ local function Chain(lines, id, people)
   local function Part(n)
     local q = chain.parts[n]
     shown[#shown + 1] = q
-    local colour, tick = TODO, ""
-    if myLog[q] then colour = HAVE
-    elseif myDone and myDone[q] then colour, tick = DONE, " " .. TICK end
-    lines[#lines + 1] = string.format("    %s%s%d. %s|r%s", n == here and "> " or "", colour, n, Title(q), tick)
+    local colour, tick, title = TODO, "", Title(q)
+    if A:ChainPart(chain, n, myLog) then colour = HAVE
+    elseif A:ChainPart(chain, n, myDone) then colour, tick = DONE, " " .. TICK end
+    -- Any one of several is enough.
+    local others = #(chain.either[q] or {})
+    if others == 1 then
+      shown[#shown + 1] = chain.either[q][1]
+      if Title(chain.either[q][1]) ~= title then title = title .. " or " .. Title(chain.either[q][1]) end
+    elseif others > 1 then title = title .. " (or " .. others .. " others)" end
+    lines[#lines + 1] = string.format("    %s%s%d. %s|r%s", n == here and "> " or "", colour, n, title, tick)
       .. OnIt(n)
   end
-  lines[#lines + 1] = string.format("%s%s|r: part %d of %d", CHAIN, chain.label or "Quest chain", here, total)
+  lines[#lines + 1] = string.format("%s%s|r", CHAIN, chain.label or "Quest chain")
+    .. (total > 1 and string.format(": part %d of %d", here, total) or "")
   if #chain.stages > 0 then
     -- Named stages: the one this part is in, listed; the others one line each.
     for s, stage in ipairs(chain.stages) do
@@ -271,6 +279,17 @@ local function Chain(lines, id, people)
     if to < total then lines[#lines + 1] = string.format("%s    ... %d more quests|r", GREY, total - to) end
   else
     for n = 1, total do Part(n) end
+  end
+  -- Where it splits: other chains that start from this quest or from the chain's last one.
+  local splits = A:ChainSplits(chain, mine, me)
+  if #splits > 0 then
+    lines[#lines + 1] = STAGE .. (#splits == 1 and "Also leads to:|r" or "Leads on to separate chains:|r")
+    for n, split in ipairs(splits) do
+      if n > SPLITS then lines[#lines + 1] = GREY .. "    ... and " .. (#splits - SPLITS) .. " more|r"; break end
+      shown[#shown + 1] = split.id
+      lines[#lines + 1] = string.format("    %s%s|r%s", TODO, Title(split.id),
+        split.count > 1 and ("  " .. GREY .. "(" .. split.count .. " quests)|r") or "")
+    end
   end
   -- Titles the game hasn't given yet: asked for once, the tooltip redrawn when they're in.
   local unknown = {}
@@ -294,7 +313,7 @@ local function Chain(lines, id, people)
         if r.at == 0 then
           text = r.done and "not started" or "none in log"
         else
-          local where = r.have and ("part " .. r.at) or (r.at == #r.theirs.parts and "chain done")
+          local where = r.gap and (r.count .. " of " .. #r.theirs.parts .. " done") or r.have and ("part " .. r.at) or (r.at == #r.theirs.parts and "chain done")
             or ("done to part " .. r.at)
           local diff = r.count - myCount
           text = where .. ", " .. (diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind")
@@ -369,8 +388,8 @@ local function Draw()
     local mine = A:VersionFor(hover.id, me) or hover.id
     local chain = A:QuestChain(mine, me)
     if chain then
-      lines[#lines + 1] = string.format("%sShift: %s, part %d of %d|r", GREY, chain.label or "quest chain",
-        chain.index[mine], #chain.parts)
+      lines[#lines + 1] = GREY .. "Shift: " .. (chain.label or "quest chain") .. (#chain.parts > 1
+        and string.format(", part %d of %d", chain.index[mine], #chain.parts) or "") .. "|r"
     end
   end
   if #lines == 0 then

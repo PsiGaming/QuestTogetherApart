@@ -11,7 +11,7 @@
 local _, A = ...
 local U = A.U
 
-local MAX = 40
+local MAX = 80
 local EMPTY = {}
 local CLASS_BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, SHAMAN = 64, MAGE = 128,
   WARLOCK = 256, DRUID = 1024 }
@@ -171,33 +171,95 @@ end
 -- Chains
 ---------------------------------------------------------------------------
 
--- The quests joined to `q` as chain parts for `who` (prerequisites, any-one-of, the quests it unlocks; lead-ins and
--- quests not open to them aren't parts).
-function A:ChainLinks(q, who)
-  local d = Data()
-  if not d or d.crumb[q] then return EMPTY end
-  local out = {}
-  for _, list in ipairs({ Before(d, q), After(d, q) }) do
-    for _, r in ipairs(list) do
-      if not d.crumb[r] and self:QuestOpenTo(r, who) then out[#out + 1] = r end
-    end
+-- A chain is one line of quests: everything needed before its last quest. It never holds two branches that only share
+-- a beginning: where a quest opens several others that don't come together again, the chain ends and A:ChainSplits says
+-- what it opens. Quests of which any one is enough are one part (chain.either).
+
+-- The quests `q` opens for `who`, lead-ins left out.
+local function Opens(q, who)
+  local d, out = Data(), {}
+  for _, r in ipairs(After(d, q)) do
+    if not d.crumb[r] and A:QuestOpenTo(r, who) then out[#out + 1] = r end
   end
   return out
 end
 
--- Every quest joined to `ids` for `who` (at most MAX), as a set and a count.
-function A:ChainAround(ids, who)
-  local seen, queue, count = {}, {}, 0
-  for _, id in ipairs(ids) do queue[#queue + 1] = id end
-  while #queue > 0 and count < MAX do
-    local id = table.remove(queue, 1)
-    if not seen[id] then
-      seen[id] = true
-      count = count + 1
-      for _, r in ipairs(self:ChainLinks(id, who)) do if not seen[r] then queue[#queue + 1] = r end end
+-- Everything that comes after `q` for `who`, as a set.
+local function Later(q, who)
+  local seen, queue, count = {}, { q }, 0
+  while #queue > 0 and count < 200 do
+    for _, r in ipairs(Opens(table.remove(queue, 1), who)) do
+      if not seen[r] then seen[r] = true; count = count + 1; queue[#queue + 1] = r end
     end
   end
-  return seen, count
+  return seen
+end
+
+-- What's needed before `last` for `who`, `last` included: a list, and for a part with alternatives its others
+-- ({ [part] = { quests } }). `via`: a quest to prefer among alternatives (the one asked about).
+local function Needed(last, who, via)
+  local d = Data()
+  local later = via and Later(via, who) or EMPTY
+  local set, out, either, queue = {}, {}, {}, { last }
+  while #queue > 0 and #out < MAX do
+    local q = table.remove(queue, 1)
+    if not set[q] then
+      set[q] = true
+      out[#out + 1] = q
+      local f = Fallback(q)
+      for _, p in ipairs(f and f.preGroup or d.pre[q] or EMPTY) do
+        if not d.crumb[p] and A:QuestOpenTo(p, who) then queue[#queue + 1] = p end
+      end
+      local open, pick = {}, nil
+      for _, p in ipairs(f and f.preSingle or d.any[q] or EMPTY) do
+        if not d.crumb[p] and A:QuestOpenTo(p, who) then
+          open[#open + 1] = p
+          if p == via or later[p] or set[p] then pick = p end
+        end
+      end
+      pick = pick or open[1]
+      if pick then
+        queue[#queue + 1] = pick
+        for _, p in ipairs(open) do
+          if p ~= pick then
+            either[pick] = either[pick] or {}
+            table.insert(either[pick], p)
+          end
+        end
+      end
+    end
+  end
+  return out, either
+end
+
+-- The last quest of the line `q` is in: on while there's one way to go, or while the ways come together again.
+local function LastOf(q, who)
+  local passed = {}
+  while not passed[q] do
+    passed[q] = true
+    local opens = Opens(q, who)
+    if #opens == 0 then return q end
+    if #opens == 1 then
+      q = opens[1]
+    else
+      local common
+      for _, r in ipairs(opens) do
+        local later = Later(r, who)
+        later[r] = true
+        if common then for x in pairs(common) do if not later[x] then common[x] = nil end end
+        else common = later end
+      end
+      -- The first quest all the ways lead to.
+      local best, size
+      for x in pairs(common) do
+        local n = #Needed(x, who)
+        if not best or n < size or (n == size and x < best) then best, size = x, n end
+      end
+      if not best then return q end
+      q = best
+    end
+  end
+  return q
 end
 
 -- `members` in the order they're done: prerequisites first (within the group), then by Level(id).
@@ -240,37 +302,33 @@ end
 
 local function Key(who) return (who and who.class or "") .. ":" .. (who and who.faction or "") end
 
+local function Build(last, who, via)
+  local members, either = Needed(last, who, via)
+  local chain = { parts = A:ChainOrder(members, Level), index = {}, either = either, stages = {}, last = last }
+  for n, q in ipairs(chain.parts) do chain.index[q] = n end
+  for q, others in pairs(either) do
+    for _, o in ipairs(others) do chain.index[o] = chain.index[o] or chain.index[q] end
+  end
+  return chain
+end
+
 -- A named chain for `who`: the quests leading to their version of its last quest, in order.
 local labelled = {}
 local function LabelChain(label, who)
   local key = label.last .. "|" .. Key(who)
   if labelled[key] ~= nil then return labelled[key] end
   local last = A:VersionFor(label.last, who)
-  local chain = false
-  if last then
-    local d = Data()
-    local set, members, queue = {}, {}, { last }
-    while #queue > 0 and #members < MAX do
-      local q = table.remove(queue, 1)
-      if not set[q] then
-        set[q] = true
-        members[#members + 1] = q
-        for _, p in ipairs(Before(d, q)) do
-          if not d.crumb[p] and A:QuestOpenTo(p, who) then queue[#queue + 1] = p end
-        end
-      end
-    end
-    if #members > 1 then
-      chain = { parts = A:ChainOrder(members, Level), index = {}, label = label.name, stages = {} }
-      for n, q in ipairs(chain.parts) do chain.index[q] = n end
-      local from = 1
-      for _, s in ipairs(label.stages or EMPTY) do
-        local stageLast = A:VersionFor(s.last, who)
-        local to = stageLast and chain.index[stageLast]
-        if to and to >= from then
-          chain.stages[#chain.stages + 1] = { name = s.name, from = from, to = to }
-          from = to + 1
-        end
+  local chain = last and Build(last, who) or false
+  if chain and #chain.parts < 2 then chain = false end
+  if chain then
+    chain.label = label.name
+    local from = 1
+    for _, s in ipairs(label.stages or EMPTY) do
+      local stageLast = A:VersionFor(s.last, who)
+      local to = stageLast and chain.index[stageLast]
+      if to and to >= from then
+        chain.stages[#chain.stages + 1] = { name = s.name, from = from, to = to }
+        from = to + 1
       end
     end
   end
@@ -278,8 +336,9 @@ local function LabelChain(label, who)
   return chain
 end
 
--- The chain of quest `id` for `who` (default: you): { parts = IDs in order, index = { [id] = position }, label =
--- its name or nil, stages = { { name, from, to } } }; false for a quest on its own; nil without our table.
+-- The chain of quest `id` for `who` (default: you): { parts = IDs in order, index = { [id] = position }, either = {
+-- [part] = quests that do as well }, last = its last quest, label = its name or nil, stages = { { name, from, to } } };
+-- false for a quest on its own; nil without our table.
 local chains = {}
 function A:QuestChain(id, who)
   local d = Data()
@@ -292,27 +351,53 @@ function A:QuestChain(id, who)
     local c = LabelChain(label, who)
     if c and c.index[id] then chain = c; break end
   end
-  if not chain then
-    local set = self:ChainAround({ id }, who)
-    local members = {}
-    for q in pairs(set) do members[#members + 1] = q end
-    if #members > 1 then
-      chain = { parts = self:ChainOrder(members, Level), index = {}, stages = {} }
-      for n, q in ipairs(chain.parts) do chain.index[q] = n end
-    end
+  -- A lead-in belongs to no chain.
+  if not chain and not d.crumb[id] then
+    chain = Build(LastOf(id, who), who, id)
+    if #chain.parts < 2 and #Opens(id, who) == 0 then chain = false end
   end
   chains[key] = chain
   return chain
 end
 
+-- What quest `id` and the chain's last quest open outside the chain: { { id, count = quests from there on } }.
+function A:ChainSplits(chain, id, who)
+  local out, seen = {}, {}
+  who = who or self:Me()
+  for _, q in ipairs({ id, chain.last }) do
+    for _, r in ipairs(Opens(q, who)) do
+      if not chain.index[r] and not seen[r] then
+        seen[r] = true
+        out[#out + 1] = { id = r, count = U.Count(Later(r, who)) + 1 }
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.count ~= b.count then return a.count > b.count end
+    return a.id < b.id
+  end)
+  return out
+end
+
+-- Is part `n` of `chain` in `set` (it, or a quest that does as well)? Returns that quest.
+function A:ChainPart(chain, n, set)
+  local q = chain.parts[n]
+  if not set then return nil end
+  if set[q] then return q end
+  for _, o in ipairs(chain.either[q] or EMPTY) do if set[o] then return o end end
+end
+
 -- How far someone is in `chain`: the furthest part they have in their log or have turned in. `done` and `log` are
 -- sets of quest IDs (`done` nil when their turned-in quests aren't known). Returns the part's position (0: none),
--- whether it's in their log, and the number of parts they've turned in up to it.
+-- whether it's in their log, the number of parts they've turned in, and whether one before it is missing (a chain can
+-- need two quests that don't need each other).
 function A:ChainReach(chain, done, log)
-  local at, have = 0, false
-  for n, q in ipairs(chain.parts) do
-    if log and log[q] then at, have = n, true
-    elseif done and done[q] then at, have = n, false end
+  local at, have, count = 0, false, 0
+  for n = 1, #chain.parts do
+    if self:ChainPart(chain, n, done) then at, have, count = n, false, count + 1
+    elseif self:ChainPart(chain, n, log) then at, have = n, true end
   end
-  return at, have, have and at - 1 or at
+  local gap = done ~= nil and count < (have and at - 1 or at)
+  if not done then count = have and at - 1 or at end
+  return at, have, count, gap
 end

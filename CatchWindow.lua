@@ -32,8 +32,9 @@ local function Standing(m, pick, chain)
   if not v then return GREY .. (closed == "faction" and "other faction" or "other class") .. "|r", nil end
   if chain then
     local theirs = A:QuestChain(v, m.who) or chain
-    local at, have, count = A:ChainReach(theirs, m.done, m.log)
+    local at, have, count, gap = A:ChainReach(theirs, m.done, m.log)
     if at == 0 then return m.done and "not started" or "none in log", 0 end
+    if gap then return count .. " of " .. #theirs.parts .. " done", count end
     return have and ("part " .. at) or (at == #theirs.parts and "chain done") or ("done to part " .. at), count
   end
   local q = m.log and m.log[v]

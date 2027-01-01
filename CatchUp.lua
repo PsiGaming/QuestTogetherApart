@@ -37,25 +37,13 @@ function A:CatchUpPlan(who, to, ids)
     end
   end
 
-  -- Chains: quests in the list joined by their relations (union-find).
-  local parent = {}
-  local function Find(x)
-    while parent[x] and parent[x] ~= x do x = parent[x] end
-    return x
-  end
-  for _, id in ipairs(list) do parent[id] = id end
+  -- Chains: the quests in the list that are in the same one (A:QuestChain); a branch is an entry of its own.
+  local groups, order, chainOf = {}, {}, {}
   for _, id in ipairs(list) do
-    for _, r in ipairs(self:ChainLinks(id, who.who)) do
-      if set[r] then
-        local a, b = Find(id), Find(r)
-        if a ~= b then parent[b] = a end
-      end
-    end
-  end
-  local groups, order = {}, {}
-  for _, id in ipairs(list) do
-    local root = Find(id)
+    local chain = self:QuestChain(id, who.who)
+    local root = chain and ((chain.label or "") .. chain.last) or id
     if not groups[root] then groups[root] = {}; order[#order + 1] = root end
+    chainOf[root] = chain
     table.insert(groups[root], id)
   end
 
@@ -85,15 +73,9 @@ function A:CatchUpPlan(who, to, ids)
   end
 
   -- The whole chain (also parts outside the list), for the progress counts.
-  local function WholeChain(members)
-    local seen = self:ChainAround(members, who.who)
-    local total, toDone, whoDoneCount = 0, 0, 0
-    for id in pairs(seen) do
-      total = total + 1
-      if to.done and to.done[id] then toDone = toDone + 1 end
-      if Done(id) then whoDoneCount = whoDoneCount + 1 end
-    end
-    return total, toDone, whoDoneCount
+  local function WholeChain(chain)
+    return #chain.parts, (select(3, self:ChainReach(chain, to.done or {}, {}))),
+      (select(3, self:ChainReach(chain, whoDone, {})))
   end
 
   for _, root in ipairs(order) do
@@ -107,7 +89,7 @@ function A:CatchUpPlan(who, to, ids)
       local parts = self:ChainOrder(members, Level)
       local first = parts[1]
       local state, missing = State(first)
-      local total, toDone, whoDoneCount = WholeChain(members)
+      local total, toDone, whoDoneCount = WholeChain(chainOf[root])
       entry = { kind = "chain", id = first, parts = parts, state = state, missing = missing, level = Level(first),
         total = total, toDone = toDone, whoDone = whoDoneCount, partState = {} }
       for _, id in ipairs(parts) do entry.partState[id] = State(id) end

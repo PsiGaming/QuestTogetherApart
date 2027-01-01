@@ -3,6 +3,7 @@
 ## 0.1-test.07k
 
 - **The final 0.1-test.07i under a new name.** 07i was replaced shortly after its release, and whoever already had it wouldn't have been offered the better one: a turn-in now takes 2 addon messages instead of up to 18, which keeps them from getting lost.
+- **Quest chains no longer mix separate chains**: when a quest opened several chains, all of them were shown as one long chain, with people seemingly far ahead on parts they hadn't reached (Clear the Way in the Western Plaguelands leads to both the Scholomance key and the Scourge Cauldrons). Each is now its own chain, and the tooltip says what else a quest leads to. Either-or quests count as one part, and when quests that can be done in any order are missing, it says "9 of 11 done". Catch up lists each branch as its own entry.
 - **Joining an escort**: the game's own question now stays for 2 seconds after QuestTogetherApart joined for you (it was 1).
 
 ## 0.1-test.07i

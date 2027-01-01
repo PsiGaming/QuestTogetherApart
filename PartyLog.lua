@@ -400,7 +400,7 @@ function A:CatchUpPick(who)
     local chain = self:ChainsAvailable() and self:QuestChain(pick, who.who) or nil
     local nextPart
     for n = (chain and chain.index[pick] or math.huge) + 1, chain and #chain.parts or 0 do
-      if not who.done[chain.parts[n]] then nextPart = chain.parts[n]; break end
+      if not self:ChainPart(chain, n, who.done) then nextPart = chain.parts[n]; break end
     end
     s.picks[who.name], pick = nextPart, nextPart
   end
