@@ -125,7 +125,7 @@ end
 -- the name isn't checked (it may not be written as the group's names are).
 -- The game's own question stays open until the quest is certainly in the log: if joining fails, you can still answer.
 local JOIN = 5 -- seconds until "couldn't join"
-local CLOSE_AFTER = 1 -- seconds the question stays once the quest is in the log
+local CLOSE_AFTER = 2 -- seconds the question stays once the quest is in the log
 local joining -- { id, name, title, till }
 local asked -- the last one asked about, the same table
 local function CheckJoined(this)

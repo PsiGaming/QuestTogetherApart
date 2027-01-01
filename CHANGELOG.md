@@ -2,7 +2,8 @@
 
 ## 0.1-test.07k
 
-- **The final 0.1-test.07i under a new name.** 07i was replaced shortly after its release, and whoever already had it wouldn't have been offered the better one: a turn-in now takes 2 addon messages instead of up to 18, which keeps them from getting lost. Nothing else is new.
+- **The final 0.1-test.07i under a new name.** 07i was replaced shortly after its release, and whoever already had it wouldn't have been offered the better one: a turn-in now takes 2 addon messages instead of up to 18, which keeps them from getting lost.
+- **Joining an escort**: the game's own question now stays for 2 seconds after QuestTogetherApart joined for you (it was 1).
 
 ## 0.1-test.07i
 
