@@ -183,17 +183,23 @@ for _, event in ipairs({ "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_IN
   A:On(event, OnPartyChat)
 end
 
--- A party member's new snapshot (Sync.lua); `before`: the one we had, nil for their first.
-function A:OnPartySnapshot(name, before, snapshot)
-  if not before or not Settings().news or IsInRaid() then return end
+local function PrintNews(self, name, class, news)
   if chatted[name] and GetTime() - chatted[name] < 10 then return end
-  local news = Changes(before, snapshot)
-  local who = U.ClassName(name, snapshot.class)
+  local who = U.ClassName(name, class)
   for n, item in ipairs(news) do
     if n > MAX_LINES then self:Print(who .. ": ... and " .. (#news - MAX_LINES) .. " more"); break end
     self:Print(item.kind == "progress" and string.format("%s: %s (%s)", who, Plain(item.text), Plain(item.title))
       or string.format("%s %s \"%s\"", who, VERBS[item.kind], Plain(item.title)))
   end
+end
+
+-- A party member's new snapshot (Sync.lua); `before`: the one we had, nil for their first. Printed a little later: their
+-- own line in party chat may still be coming.
+local WAIT = 4
+function A:OnPartySnapshot(name, before, snapshot)
+  if not before or not Settings().news or IsInRaid() then return end
+  local news = Changes(before, snapshot)
+  if #news > 0 then C_Timer.After(WAIT, function() PrintNews(self, name, snapshot.class, news) end) end
 end
 
 -- Questie announces in party chat itself: a note for the options page, or "".

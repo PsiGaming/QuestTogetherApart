@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1-test.07i
+
+- **Turn-ins, pickups and dropped quests reach your party at once**, also during a fight, instead of after several seconds or not at all. Everyone needs this version for that.
+- **Fixed: a party member's turned-in quests could stay out of date for the rest of the session.** The long message with their list sometimes got lost, and everything after it relied on it. Messages the game refuses are now sent again, and a list that doesn't match is asked for again, also from party members on an older version.
+- **The escort window now covers nearby party members without QuestTogetherApart**: "hasn't turned in yet" while the game shows them on the quest before the escort, "ready" once they no longer are. Dropping that quest looks the same.
+- **Less addon traffic**: party members no longer get extra full copies of every change.
+- Fixed: in a busy party, your own quest changes could be picked up late.
+
 ## 0.1-test.07e
 
 - **Quest links in chat show the chain**: click a quest link and, above the window with its description, you get the quest's chain and how far your party and friends are, as if you were holding Shift. It moves and closes with that window, and works with Questie's version of it too.

@@ -5,6 +5,7 @@
 --   orange  still working on the quest before it    red     further back in the chain
 --   grey    not known (no QuestTogetherApart, so no turned-in quests), or not concerned (done it already, too low a
 --           level, another class or faction, hasn't begun the chain)
+-- For party members without QuestTogetherApart the game itself is watched while they're nearby ("The others" below).
 -- It appears only when you or a party member (with QuestTogetherApart) talks to a quest giver who offers one, for
 -- quests you can still do yourself; having the quest before it in a log isn't enough. It goes when the quest is
 -- started, or STALE seconds after the last change. It turns red for everyone while someone is at the giver and not
@@ -48,19 +49,68 @@ local function Find(set, id)
   for _, v in ipairs(A:QuestVersions(id)) do if set[v] then return v end end
 end
 
+-- The others, without QuestTogetherApart: the game says which quests a nearby party member is on, not what they've turned
+-- in. Someone seen on the quest before an escort who then isn't any more has turned it in (or dropped it: no telling).
+local onQuest, handedIn = {}, {} -- party member -> { [quest] = looks since they were last on it }, { [quest] = true }
+local LOOK, LOOKS = 2, 2 -- seconds between looks; looks without the quest before it counts as turned in
+local function HasDone(m, id) return Find(m.done, id) or (not m.done and Find(handedIn[m.name], id)) end
+
+local leads -- the quests right before an escort or staged fight
+local function Leads()
+  if leads then return leads end
+  local d = A:QuestData()
+  leads = {}
+  for _, before in ipairs({ d.pre, d.any }) do
+    for id, list in pairs(before) do
+      if A:IsEscort(id) then for _, p in ipairs(list) do leads[p] = true end end
+    end
+  end
+  return leads
+end
+
+local function Look()
+  if not A.db or not (Settings().window or Settings().chat) or not IsInGroup() or IsInRaid() or not A:QuestData() then
+    return
+  end
+  local present, changed = {}, false
+  for i = 1, 4 do
+    local unit = "party" .. i
+    local name = UnitExists(unit) and U.Name(GetUnitName(unit, true))
+    if name then present[name] = true end
+    if name and not A.party[name] and UnitIsConnected(unit) and UnitIsVisible(unit) then
+      onQuest[name], handedIn[name] = onQuest[name] or {}, handedIn[name] or {}
+      local on, handed = onQuest[name], handedIn[name]
+      for id in pairs(Leads()) do
+        if U.Try(C_QuestLog.IsUnitOnQuest, unit, id) == true then
+          if not on[id] then changed = true end
+          on[id], handed[id] = 0, nil
+        elseif on[id] then
+          on[id] = on[id] + 1
+          if on[id] >= LOOKS then on[id], handed[id], changed = nil, true, true end
+        end
+      end
+    end
+  end
+  for name in pairs(onQuest) do if not present[name] then onQuest[name], handedIn[name] = nil, nil end end
+  if changed then A:EscortSoon() end
+end
+A:On("PLAYER_LOGIN", function()
+  if not A.off and A.db then C_Timer.NewTicker(LOOK, Look) end
+end)
+
 -- The quests right before `id` that `m` hasn't turned in ({} when they're past them all).
 local function Missing(m, id)
   local d = A:QuestData()
   local missing = {}
   for _, p in ipairs(d.pre[id] or {}) do
-    if not Find(m.done, p) then missing[#missing + 1] = p end
+    if not HasDone(m, p) then missing[#missing + 1] = p end
   end
   local any = d.any[id]
   if any then
     -- One of these is enough: the one they're on, else the first.
     local pick = any[1]
     for _, p in ipairs(any) do
-      if Find(m.done, p) then pick = nil; break end
+      if HasDone(m, p) then pick = nil; break end
       if Find(m.log, p) then pick = p end
     end
     if pick then missing[#missing + 1] = pick end
@@ -111,7 +161,13 @@ local function Standing(m, id)
       return "working", "still working on it" .. (need > 0 and (", " .. done .. "/" .. need) or ""), v
     end
   end
-  if not m.done then return "unknown", "not known (no QTA)" end
+  if not m.done then
+    if #missing == 0 then return "ready", "ready" end
+    for _, p in ipairs(missing) do
+      if Find(onQuest[m.name], p) then return "turnin", "hasn't turned in yet", p end
+    end
+    return "unknown", "not known (no QTA)"
+  end
   if #missing == 0 then return "ready", "ready" end
   local count, begun = Behind(m, id)
   if not begun and count > 1 then return "out", "hasn't begun this chain" end
@@ -125,7 +181,7 @@ local function Assess(id, members)
   local others, mine = false, false
   for _, m in ipairs(members) do
     local state, text, quest = "unknown", "not known (no QTA)", nil
-    if m.snapshot then state, text, quest = Standing(m, id) end
+    if m.snapshot or onQuest[m.name] then state, text, quest = Standing(m, id) end
     if state == "started" then r.started = true end
     if state ~= "out" then
       if m.kind == "me" then mine = true else others = true end

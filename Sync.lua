@@ -16,6 +16,8 @@
 --   HI           accountID, version (to the party on joining a group or logging in; see "The party")
 --   PARTY        accountID, version, private, snapshot of the current character (to the party, kept only in
 --                memory unless the sender is paired); a completed list of "=" means unchanged
+--   QUEST        accountID, "T" turned in / "A" accepted / "R" dropped, quest ID, when, the quest as in a snapshot (A):
+--                to the party the moment it happens, ahead of everything else; the PARTY that follows has it all
 --   REQ / ACC    accountID, installID, version, aliases, characters (name`class`level, ~); DEC  accountID
 --   NOTPAIRED    accountID: "you aren't paired with me on the computer I'm on now"
 --   QUERY / ANSWER  one quest of one character, from anyone (Query.lua); FOCUS (Focus.lua) goes to the party
@@ -74,10 +76,16 @@ end
 -- Sending and receiving
 ---------------------------------------------------------------------------
 
+-- The queue: short messages to the group first, then PARTY, then whispers; each in the order they came.
 local queue, ticker, counter = {}, nil, math.random(0, 4095)
+-- What the game can answer when it doesn't send a message but will later: throttled (3, 8), no reason given (9), addon
+-- messages off during a boss fight (11). How often to try that piece again, and seconds in between.
+local REFUSED = { [3] = { 60, 1 }, [8] = { 60, 1 }, [9] = { 5, 1 }, [11] = { 400, 2 } }
+local pausedUntil = 0
 local whispered = {} -- character -> when we last whispered them (NotFoundFilter)
 
 local function Pump()
+  if GetTime() < pausedUntil then return end
   local item = table.remove(queue, 1)
   if not item then
     if ticker then ticker:Cancel(); ticker = nil end
@@ -85,6 +93,19 @@ local function Pump()
   end
   if item.channel == "WHISPER" then whispered[U.Name(item.target) or ""] = time() end
   local result = U.Try(C_ChatInfo.SendAddonMessage, PREFIX, item.text, item.channel, item.target)
+  local again = REFUSED[result]
+  if again then
+    item.tries = (item.tries or 0) + 1
+    if item.tries == 1 or item.tries > again[1] then
+      A:Debug("sync", { dir = item.tries == 1 and "refused" or "gave up", op = item.op, peer = item.target or item.channel,
+        pieces = item.total, result = tostring(result), queued = #queue })
+    end
+    if item.tries <= again[1] then
+      table.insert(queue, 1, item)
+      pausedUntil = GetTime() + again[2]
+      return
+    end
+  end
   if item.first then
     A:Debug("sync", { dir = "sent", op = item.op, peer = item.target or item.channel, pieces = item.total,
       bytes = item.bytes, result = tostring(result), queued = #queue })
@@ -99,9 +120,12 @@ local function Send(target, channel, op, ...)
   counter = counter + 1
   local id = string.format("%x", counter % 65536)
   local total = math.max(1, math.ceil(#text / PIECE))
+  local rank = channel == "WHISPER" and 3 or op == "PARTY" and 2 or 1
+  local at = #queue + 1
+  while at > 1 and queue[at - 1].rank > rank do at = at - 1 end
   for n = 1, total do
-    queue[#queue + 1] = { target = target, channel = channel, op = op, first = n == 1, total = total, bytes = #text,
-      text = id .. ":" .. n .. "/" .. total .. ":" .. text:sub((n - 1) * PIECE + 1, n * PIECE) }
+    table.insert(queue, at + n - 1, { rank = rank, target = target, channel = channel, op = op, first = n == 1, total = total, bytes = #text,
+      text = id .. ":" .. n .. "/" .. total .. ":" .. text:sub((n - 1) * PIECE + 1, n * PIECE) })
   end
   if not ticker then ticker = C_Timer.NewTicker(1 / SEND_RATE, Pump) end
 end
@@ -412,6 +436,43 @@ local function Peer(sender, version)
   A:PeersChanged()
 end
 
+-- The turned-in list a PARTY's "=" stands for: the one we have with as many quests as they say (`count`). Without one, a
+-- PARTY of theirs got lost: the newest we have, and false.
+local function ListOf(sender, person, count)
+  local newest
+  for _, s in pairs({ A.party[sender] or false, person and person.characters[sender] or false }) do
+    if s and s.completed then
+      if s.completedCount == count then return s, true end
+      if not newest or (s.syncedAt or 0) > (newest.syncedAt or 0) then newest = s end
+    end
+  end
+  return newest, false
+end
+
+-- Asks them for a PARTY with the whole list (a HI, which every version answers), a few times until it comes.
+local ASK_AGAIN, ASKS = 15, 4
+local asking = {} -- sender -> times asked
+local function AskForList(sender)
+  if asking[sender] then return end
+  asking[sender] = 0
+  local function Ask()
+    if not asking[sender] then return end
+    if asking[sender] >= ASKS or not U.GroupUnit(sender) then asking[sender] = nil; return end
+    asking[sender] = asking[sender] + 1
+    A:Debug("sync", { dir = "list missing, asked", peer = sender, times = asking[sender] })
+    Whisper(sender, "HI", A.db.accountID, A.version)
+    C_Timer.After(ASK_AGAIN, Ask)
+  end
+  Ask()
+end
+
+-- A party member's snapshot, newer than the one we have.
+local function SetParty(sender, snapshot)
+  A:OnPartySnapshot(sender, A.party[sender], snapshot)
+  A.party[sender] = snapshot
+  A:FriendDataChanged()
+end
+
 local answered = {} -- party members whose HI we answered with our PARTY: their PARTY needs no answer
 Handle = function(sender, channel, f)
   local op, accountID = f[2], f[3]
@@ -437,19 +498,22 @@ Handle = function(sender, channel, f)
     answered[sender] = nil
     local unchanged = f[10] == "="
     if unchanged then f[10] = "" end
-    local snapshot = A:SnapshotFromFields(f, 6)
+    local snapshot, before, person = A:SnapshotFromFields(f, 6), A.party[sender], PersonFor(accountID)
     if unchanged then
-      -- "=": the completed list they sent before.
-      local before = A.party[sender] or (PersonFor(accountID) or { characters = {} }).characters[sender]
-      snapshot.completed = before and before.completed
+      local list, same = ListOf(sender, person, snapshot.completedCount)
+      snapshot.completed, snapshot.completedCount = list and list.completed, list and list.completedCount
+      if not same then AskForList(sender) end
+    else
+      asking[sender] = nil
     end
-    A:OnPartySnapshot(sender, A.party[sender], snapshot)
-    A.party[sender] = snapshot
+    -- Older than what we have (a QUEST overtook it): the next PARTY has both. Only a little older: their clock may
+    -- have changed (another computer).
+    local age = before and (before.syncedAt or 0) - (snapshot.syncedAt or 0) or -1
+    if (age > 0 or (age == 0 and before.quick)) and age < 30 then return end
+    SetParty(sender, snapshot)
     for _, q in ipairs(snapshot.quests) do A:RememberQuest(q.id, q.title, q.level) end
     -- A private character's data is for the party view only, never stored.
-    local person = f[5] ~= "1" and PersonFor(accountID)
-    if person then Store(person, sender, snapshot) end
-    A:FriendDataChanged()
+    if person and f[5] ~= "1" then Store(person, sender, snapshot) end
     return
   end
   if op == "REQ" then
@@ -521,7 +585,12 @@ Handle = function(sender, channel, f)
     if not name then return end
     pulling[name] = nil
     person.known[name] = true
-    if Store(person, name, A:SnapshotFromFields(f, 5)) then A:FriendDataChanged() end
+    local snapshot = A:SnapshotFromFields(f, 5)
+    if Store(person, name, snapshot) then
+      local party = A.party[name]
+      if party and (snapshot.syncedAt or 0) > (party.syncedAt or 0) then SetParty(name, snapshot) end
+      A:FriendDataChanged()
+    end
   elseif op == "NOTPAIRED" then
     person.status = "notPairedThere"
     A:FriendsChanged()
@@ -614,7 +683,8 @@ function A:SyncSoon(delay)
   end)
 end
 
--- Pings every paired friend who is online now (at most once per PUSH_INTERVAL unless `now`).
+-- Pings every paired friend who is online now (at most once per PUSH_INTERVAL unless `now`). Those in our party get
+-- our changes as party messages: left out unless `now`.
 local lastPush = 0
 function A:PushToFriends(now)
   if not now and time() - lastPush < PUSH_INTERVAL then return end
@@ -622,7 +692,7 @@ function A:PushToFriends(now)
   local online = OnlineNames()
   for id, person in pairs(self.db.people) do
     for name in pairs(person.known) do
-      if online[name] then Ping(person, name, "PING", id) end
+      if online[name] and (now or not A.party[name]) then Ping(person, name, "PING", id) end
     end
   end
 end
@@ -665,7 +735,9 @@ end
 --          their PARTY, and we send ours when theirs arrives
 --   PARTY  our snapshot: in answer to a HI or to a new party member's PARTY ("full", completed list included),
 --          and on our own quest changes only while a party member runs QuestTogetherApart; the completed list
---          is sent as "=" ("unchanged since my last PARTY") unless it changed
+--          is sent as "=" ("unchanged since my last PARTY") unless it changed. Its length goes along, so whoever
+--          missed the last one notices and asks (ListOf)
+--   QUEST  one quest turned in, accepted or dropped, at once, also in combat
 -- Clients older than 0.1-test.03 ignore HI and keep sending PARTY on every change, which still reaches us.
 local function GroupHasPeer()
   local raid = IsInRaid()
@@ -703,6 +775,54 @@ function A:SendParty(delay, full)
     -- A full PARTY answers someone new: what other files share goes along (Focus.lua).
     if full and A.OnFullPartySent then A:OnFullPartySent() end
   end)
+end
+
+-- One quest of ours, the moment it's turned in ("T"), accepted ("A") or dropped ("R").
+local turnedIn = {} -- quest -> when
+A:On("QUEST_TURNED_IN", function(_, id)
+  if not id or not A.db then return end
+  turnedIn[id] = GetTime()
+  A:SendGroup("QUEST", "T", id, time(), "")
+end)
+A:On("QUEST_ACCEPTED", function(_, id)
+  if not id or not A.db or not IsInGroup() then return end
+  -- Its objectives are in a moment later.
+  C_Timer.After(0.3, function()
+    if U.Try(C_QuestLog.IsOnQuest, id) then A:SendGroup("QUEST", "A", id, time(), A:QuestRecord(id)) end
+  end)
+end)
+A:On("QUEST_REMOVED", function(_, id)
+  if not id or not A.db or not IsInGroup() then return end
+  -- Also fired for a turn-in, before or after its own event.
+  C_Timer.After(0.5, function()
+    if GetTime() - (turnedIn[id] or -60) < 10 or U.Try(C_QuestLog.IsOnQuest, id) then return end
+    A:SendGroup("QUEST", "R", id, time(), "")
+  end)
+end)
+
+A.partyOps.QUEST = function(sender, f)
+  local kind, id, at, before = f[4], tonumber(f[5]), tonumber(f[6]), A.party[sender]
+  -- Without their PARTY there's nothing to change yet.
+  if not id or not at or not before then return end
+  local now = {}
+  for k, v in pairs(before) do now[k] = v end
+  now.quests, now.syncedAt, now.quick = {}, at, at
+  for _, q in ipairs(before.quests or {}) do if q.id ~= id then now.quests[#now.quests + 1] = q end end
+  if kind == "A" then
+    local quest = A:QuestFromRecord(f[7])
+    if not quest then return end
+    if quest.title == "" then quest.title = A:QuestTitle(id) end
+    now.quests[#now.quests + 1] = quest
+    A:RememberQuest(id, quest.title, quest.level)
+  elseif kind == "T" and before.completed then
+    local ids, had = U.DecodeIDs(before.completed), false
+    for _, done in ipairs(ids) do if done == id then had = true end end
+    if not had then
+      ids[#ids + 1] = id
+      now.completed, now.completedCount = U.EncodeIDs(ids)
+    end
+  end
+  SetParty(sender, now)
 end
 
 local groupSize = 0

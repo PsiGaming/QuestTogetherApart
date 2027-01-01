@@ -3,7 +3,7 @@
 -- file, QuestTogetherApart_Debug.lua (written on /reload or logout), apart from QuestTogetherApart's own data.
 -- Switched off after loading, nothing more is recorded.
 --
--- What it keeps (each kind capped at LIMIT entries, oldest dropped):
+-- What it keeps (each kind capped at LIMIT entries, sync at SYNC_LIMIT, oldest dropped):
 --   session     at load: client build, version, character, level, class, faction, the import's result, whether
 --               QuestTogether is loaded, whether the game gives a BattleTag (only yes or no, never the tag)
 --   bnet        the Battle.net friends list at login: per friend the kind of entry (isFriend, isBattleTagFriend,
@@ -24,7 +24,8 @@
 --               QuestTogether3 / QTApart1 / questie are registered and how many prefixes this client has in all
 --   groupTraffic (not a log: db.groupTraffic[prefix][sender]) every addon message from a group member that
 --               reaches us, any prefix: count, bytes, channels, first and last time
---   sync        QuestTogetherApart's sync messages sent and received: op, peer, pieces, bytes, delay
+--   sync        QuestTogetherApart's sync messages sent and received: op, peer, pieces, bytes, delay; refused by the game
+--               ("refused", "gave up"), and turned-in lists that got lost ("list missing, asked")
 --   snapshot    each save of your own character: reason, completed count, quests, hash, changed or not
 --   error       errors QuestTogetherApart reported
 
@@ -32,7 +33,7 @@ local ADDON = ...
 local A = _G.QuestTogetherApart
 if not A then return end
 
-local LIMIT = 200
+local LIMIT, SYNC_LIMIT = 200, 1000
 local SAMPLE = 5
 local TEXT = 2000
 -- QuestTogether2: QuestTogether 7.x/8.x's prefix (9.0 changed it to QuestTogether3), listened to only to rule out
@@ -63,7 +64,7 @@ local function Add(kind, entry)
   local list = db.log[kind] or {}
   db.log[kind] = list
   list[#list + 1] = entry
-  while #list > LIMIT do table.remove(list, 1) end
+  while #list > (kind == "sync" and SYNC_LIMIT or LIMIT) do table.remove(list, 1) end
 end
 
 local function Pack(...)

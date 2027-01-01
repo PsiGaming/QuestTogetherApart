@@ -63,6 +63,21 @@ function A:SnapshotFromFields(f, first)
     quests = DecodeQuests(f[first + 5]), hash = f[first + 6] }
 end
 
+-- One quest of ours as message text, and back (Sync.lua, QUEST).
+function A:QuestRecord(id)
+  local index = U.Try(C_QuestLog.GetLogIndexForQuestID, id)
+  local info = index and U.Try(C_QuestLog.GetInfo, index)
+  if type(info) == "table" then self:RememberQuest(id, info.title, info.level) end
+  local quest = { id = id, title = self:QuestTitle(id), level = self:QuestLevel(id), objectives = {},
+    complete = U.Try(C_QuestLog.IsComplete, id) == true }
+  for _, o in ipairs(U.Try(C_QuestLog.GetQuestObjectives, id) or {}) do
+    quest.objectives[#quest.objectives + 1] = { text = o.text, finished = o.finished, current = o.numFulfilled,
+      required = o.numRequired }
+  end
+  return EncodeQuests({ quest })
+end
+function A:QuestFromRecord(text) return DecodeQuests(text)[1] end
+
 function A:SnapshotHash(s)
   return U.Hash(table.concat({ s.class or "", tostring(s.level or ""), s.completed or "", EncodeQuests(s.quests) }, "^"))
 end
@@ -205,11 +220,15 @@ function A:Capture(reason)
   return self.db.mine[name], changed
 end
 
--- Captures soon after a quest change (several changes at once count as one), never in combat.
+-- Captures soon after a quest change (several changes at once count as one), never in combat. "progress" never puts off
+-- a capture that's already due: in a busy party those events don't stop.
 local captureTimer
-function A:CaptureSoon(reason, delay)
-  if captureTimer then captureTimer:Cancel() end
-  captureTimer = C_Timer.NewTimer(delay or 3, function()
+function A:CaptureSoon(reason)
+  if captureTimer then
+    if reason == "progress" then return end
+    captureTimer:Cancel()
+  end
+  captureTimer = C_Timer.NewTimer(reason == "progress" and 3 or 2, function()
     captureTimer = nil
     A:OutOfCombat(function() A:Capture(reason) end)
   end)
