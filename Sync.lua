@@ -1040,7 +1040,7 @@ function A:StartSync()
     if not s.hash then s.hash = self:SnapshotHash(s) end
   end
   C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
-  if ChatFrame_AddMessageEventFilter then ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", NotFoundFilter) end
+  U.AddChatFilter("CHAT_MSG_SYSTEM", NotFoundFilter)
   C_Timer.After(5, function() A:OutOfCombat(function() A:Capture("login") end) end)
   C_Timer.After(15, function() A:SyncRound() end)
   C_Timer.NewTicker(60, function() A:SyncRound() end)

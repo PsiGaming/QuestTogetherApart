@@ -2,6 +2,8 @@
 -- window with a search box: the ten best matches while you type, by name or quest ID. Hovering one shows who's how far
 -- (the quest tooltip, Shift for its chain); Enter or a click puts its link into your current chat, for you to send.
 -- The search looks through our quest table (QuestTogetherApart_Quests) and the titles seen in game (db.quests).
+-- The server takes the link out of a message when the sender isn't on the quest (seen in game), so such a quest goes out as
+-- text, "[Name (ID)]", which everyone's QuestTogetherApart shows as a link; so does Questie.
 
 local _, A = ...
 local U = A.U
@@ -68,15 +70,46 @@ end
 -- The link
 ---------------------------------------------------------------------------
 
--- The game's own link, else one written the same way (a quest the game doesn't know yet).
-function A:QuestLink(id)
-  local link = U.Try(rawget(_G, "GetQuestLink"), id)
-  if type(link) == "string" and link:find("|Hquest:" .. id .. ":", 1, true) then return link end
-  local facts = self:QuestFacts(id)
-  local name = self:QuestTitle(id) or (facts and facts.name)
-  if not name then return nil end
-  return string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, self:QuestLevel(id) or (facts and facts.level) or 0, name)
+local function NameOf(id)
+  local facts = A:QuestFacts(id)
+  return (facts and facts.name) or A:QuestTitle(id), A:QuestLevel(id) or (facts and facts.level) or 0
 end
+
+-- What to write in chat for a quest: the game's link while you're on it, else the text.
+function A:QuestLink(id)
+  if U.Try(C_QuestLog.IsOnQuest, id) == true then
+    local link = U.Try(rawget(_G, "GetQuestLink"), id)
+    if type(link) == "string" and link:find("|Hquest:" .. id .. ":", 1, true) then return link end
+  end
+  local name = NameOf(id)
+  return name and string.format("[%s (%d)]", name, id) or nil
+end
+
+-- "[Name (ID)]" in a chat message -> a link, when that is the quest's name; also with its level first, "[[60] Name (ID)]".
+local function Linked(name, id)
+  local ours, level = NameOf(tonumber(id))
+  if not ours or ours:lower() ~= name:lower() then return nil end
+  return string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, level, ours)
+end
+function A:LinkQuestTexts(text)
+  if not text:find("%(%d+%)%]") then return text end
+  text = text:gsub("%[%[%d+[^%[%]|]*%] ([^%[%]|]+) %((%d+)%)%]", Linked)
+  return (text:gsub("%[([^%[%]|]+) %((%d+)%)%]", Linked))
+end
+
+local function Filter(_, _, text, ...)
+  if issecretvalue and issecretvalue(text) or type(text) ~= "string" then return false end
+  local linked = A:LinkQuestTexts(text)
+  if linked == text then return false end
+  return false, linked, ...
+end
+A:On("PLAYER_LOGIN", function()
+  if A.off or not A.db then return end
+  for _, kind in ipairs({ "SAY", "YELL", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "INSTANCE_CHAT",
+      "INSTANCE_CHAT_LEADER", "GUILD", "OFFICER", "WHISPER", "WHISPER_INFORM", "BN_WHISPER", "BN_WHISPER_INFORM", "CHANNEL" }) do
+    U.AddChatFilter("CHAT_MSG_" .. kind, Filter)
+  end
+end)
 
 -- Into the chat box you're writing in, else a newly opened one on your current channel.
 function A:LinkQuest(id)

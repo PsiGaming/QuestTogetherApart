@@ -14,6 +14,14 @@ function U.Try(fn, ...)
   A:Debug("error", { where = "call", message = tostring(result[2]) })
 end
 
+-- Registers a chat message filter. ChatFrame_AddMessageEventFilter only exists on Forever while a setting for deprecated
+-- functions is on.
+function U.AddChatFilter(event, filter)
+  local util = rawget(_G, "ChatFrameUtil")
+  local add = util and util.AddMessageEventFilter or rawget(_G, "ChatFrame_AddMessageEventFilter")
+  if add then add(event, filter) end
+end
+
 -- Text inside messages: the separators (and "|", which the chat system treats specially) are percent-escaped.
 function U.Esc(text)
   return (tostring(text or ""):gsub("[%%%^~`;,|\r\n]", function(c) return string.format("%%%02X", c:byte()) end))

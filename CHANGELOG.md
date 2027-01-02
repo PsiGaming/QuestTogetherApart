@@ -2,6 +2,8 @@
 
 ## 0.1-test.08a
 
+- **Linking a quest you aren't on works now**: the game removes links to such quests from your message, so only the name arrived. They're now sent as "[Name (ID)]", which QuestTogetherApart shows as a clickable link, in every chat channel. Questie does the same for its users; anyone with neither sees the name and ID. Everyone needs this version to see them without Questie.
+- Fixed: "No player named ... is currently playing" could appear in chat when QuestTogetherApart looked for an offline friend.
 - **The arrow in a chain now means "you are here"**: it marks the quest you're on, in yellow, and both of them when you're on two paths of a chain. It marked the quest you were looking at, which read as your own place. A quest you look at without being on it (a link in chat, for example) says "<- viewing".
 - **The chain's first line says where you are**: "you're on part 1 of 29", "you're on parts 7 and 10 of 17", "not started" or "all done".
 - **Optional lead-in quests connect their stories**: Pamela's Doll says it also leads to Defenders of Darrowshire (through Uncle Carlin, optional), and Defenders of Darrowshire says what it comes after. It said "No quest chain".
@@ -10,7 +12,7 @@
 
 ## 0.1-test.08
 
-- **Link a quest**: type part of a quest's name, or its ID, and pick from the ten best matches, also for quests you don't have. `/qta link`, or "Link quest..." in the minimap button's right-click menu. Hover a match to see who's how far on it (Shift for its chain); Enter or a click puts its link into your current chat, ready to send. Not known yet: whether the game lets you send links for quests you don't have.
+- **Link a quest**: type part of a quest's name, or its ID, and pick from the ten best matches, also for quests you don't have. `/qta link`, or "Link quest..." in the minimap button's right-click menu. Hover a match to see who's how far on it (Shift for its chain); Enter or a click puts its link into your current chat, ready to send.
 - **Newer quest data** (AllTheThings and QuestieDB of January 1 and December 31): 31 more quests, updated chains, and dozens of quests with their faction put right (Learning to Ride and The Great Outdoors, for example).
 
 ## 0.1-test.07r
