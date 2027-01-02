@@ -62,7 +62,10 @@ end
 A:On("PLAYER_REGEN_ENABLED", function()
   local list = afterCombat
   afterCombat = {}
-  for _, fn in ipairs(list) do fn() end
+  for _, fn in ipairs(list) do
+    local ok, err = pcall(fn)
+    if not ok then A:Debug("error", { where = "after combat", message = tostring(err) }) end
+  end
 end)
 
 ---------------------------------------------------------------------------

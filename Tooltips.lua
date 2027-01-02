@@ -195,6 +195,50 @@ end
 local BEFORE, AFTER, LONG = 3, 6, 12
 local SPLITS = 5 -- other chains listed at most
 
+-- Your own log and turned-in quests (sets, changed here) as the game has them now, for quests `ids`: the saved ones are
+-- behind in combat and for a moment after each change.
+local function Live(ids, log, done)
+  local stale
+  for _, q in ipairs(ids) do
+    local on, turnedIn = U.Try(C_QuestLog.IsOnQuest, q), U.Try(C_QuestLog.IsQuestFlaggedCompleted, q)
+    if (on == true) ~= (log[q] ~= nil) or (turnedIn == true and done and not done[q]) then stale = stale or q end
+    if on == true then log[q] = log[q] or true elseif on == false then log[q] = nil end
+    if turnedIn == true and done then done[q] = true end
+  end
+  if stale and not InCombatLockdown() then
+    A:Debug("stale", { quest = stale, due = A.captureDue, syncedAt = (A.db.mine[U.MyName()] or {}).syncedAt, now = time() })
+    A:CaptureSoon("progress")
+  end
+end
+
+-- The quests a lead-in connects `id` with. True when there are any.
+local function LeadInLines(lines, id, who)
+  local any = false
+  for _, l in ipairs(A:LeadIns(id, who)) do
+    any = true
+    if l.lead == id then
+      lines[#lines + 1] = STAGE .. "Optional, leads to:|r " .. Title(l.to)
+      if l.after then lines[#lines + 1] = STAGE .. "Comes after:|r " .. Title(l.after) end
+    else
+      lines[#lines + 1] = STAGE .. "Comes after:|r " .. Title(l.after) .. ", " .. Title(l.lead) .. " " .. GREY .. "(optional)|r"
+    end
+  end
+  return any
+end
+
+-- Where you are in `chain`, for its first line: `yours` your parts in your log, `closed`: you can't do this chain.
+local function Where(chain, yours, done, closed)
+  local total = #chain.parts
+  if #yours > 0 and not closed then
+    return "you're on part" .. (#yours > 1 and "s " or " ") .. table.concat(yours, ", ", 1, math.max(1, #yours - 1))
+      .. (#yours > 1 and (" and " .. yours[#yours]) or "") .. " of " .. total
+  end
+  if closed or not done then return total .. " parts" end
+  local count = select(3, A:ChainReach(chain, done, {}))
+  if count == total then return total .. " parts, all done" end
+  return count == 0 and (total .. " parts, not started") or (count .. " of " .. total .. " parts done")
+end
+
 local titlesAsked = {}
 -- Adds quest `id`'s chain to `lines`; true when it has one.
 local function Chain(lines, id, people)
@@ -205,11 +249,23 @@ local function Chain(lines, id, people)
   local me = A:Me()
   local own = A.db.mine[U.MyName()] or {}
   local myLog, myDone = Sets(own)
+  Live(A:QuestVersions(id), myLog, myDone)
   local mine = A:VersionFor(id, me, myLog, myDone)
   -- A quest you can't take (another class's, say): its chain as those who can take it have it.
+  local taker = me
   if not mine then mine, me = id, A:TakerOf(id) end
   local chain = A:QuestChain(mine, me)
-  if not chain then lines[#lines + 1] = "No quest chain"; return end
+  if not chain then
+    if LeadInLines(lines, mine, me) then return true end
+    lines[#lines + 1] = "No quest chain"
+    return
+  end
+  local all = {}
+  for _, q in ipairs(chain.parts) do
+    all[#all + 1] = q
+    for _, o in ipairs(chain.either[q] or {}) do all[#all + 1] = o end
+  end
+  Live(all, myLog, myDone)
   local here, total = chain.index[mine], #chain.parts
   -- Where each of the others is in their own version of the chain; who has which part in their log.
   local reach, onPart = {}, {}
@@ -244,8 +300,15 @@ local function Chain(lines, id, people)
     return "  " .. GREY .. "(|r" .. table.concat(names, GREY .. ", |r") .. GREY .. ")|r"
   end
   local shown, pathShown = {}, nil
-  -- Each part in the colour of where you are with it: turned in (with a tick), in your log, or still to do; the
-  -- hovered one marked with ">".
+  -- Your own parts, in your log: one, or several where the chain has more than one way.
+  local yours = {}
+  for n = 1, total do if A:ChainPart(chain, n, myLog) then yours[#yours + 1] = n end end
+  local function Yours(from, to)
+    for _, n in ipairs(yours) do if n >= from and n <= to then return HAVE .. "> |r" end end
+    return ""
+  end
+  -- Each part in the colour of where you are with it: turned in (with a tick), in your log (with an arrow: you are
+  -- here), or still to do. The part looked at says so when it isn't one you're on (a link in chat, say).
   local function Part(n)
     local q, path = chain.parts[n], chain.paths[n]
     shown[#shown + 1] = q
@@ -257,7 +320,8 @@ local function Chain(lines, id, people)
     end
     pathShown = path and path.from
     local colour, tick, title = TODO, "", Title(q)
-    if A:ChainPart(chain, n, myLog) then colour = HAVE
+    local on = A:ChainPart(chain, n, myLog)
+    if on then colour = HAVE
     elseif A:ChainPart(chain, n, myDone) then colour, tick = DONE, " " .. TICK end
     -- Any one of several is enough.
     local others = #(chain.either[q] or {})
@@ -265,11 +329,11 @@ local function Chain(lines, id, people)
       shown[#shown + 1] = chain.either[q][1]
       if Title(chain.either[q][1]) ~= title then title = title .. " or " .. Title(chain.either[q][1]) end
     elseif others > 1 then title = title .. " (or " .. others .. " others)" end
-    lines[#lines + 1] = string.format("    %s%s%s%d. %s|r%s", path and "  " or "", n == here and "> " or "", colour, n, title, tick)
-      .. OnIt(n)
+    lines[#lines + 1] = string.format("    %s%s%s%d. %s|r%s", path and "  " or "", on and (HAVE .. "> |r") or "", colour, n, title, tick)
+      .. (n == here and not on and ("  " .. STAGE_NAME .. "<- viewing|r") or "") .. OnIt(n)
   end
   lines[#lines + 1] = string.format("%s%s|r", CHAIN, chain.label or "Quest chain")
-    .. (total > 1 and string.format(": part %d of %d", here, total) or "")
+    .. (total > 1 and ": " .. Where(chain, yours, myDone, me ~= taker) or "")
   if #chain.stages > 0 then
     -- Named stages: the one this part is in, listed; the others one line each.
     for s, stage in ipairs(chain.stages) do
@@ -278,8 +342,8 @@ local function Chain(lines, id, people)
         lines[#lines + 1] = string.format("%sStage %d of %d:|r %s%s|r", STAGE, s, #chain.stages, STAGE_NAME, stage.name)
         for n = stage.from, stage.to do Part(n) end
       else
-        lines[#lines + 1] = string.format("%s    Stage %d: %s (%d %s)|r", GREY, s, stage.name, count,
-          count == 1 and "quest" or "quests")
+        lines[#lines + 1] = string.format("    %s%sStage %d: %s (%d %s)|r", Yours(stage.from, stage.to), GREY, s, stage.name,
+          count, count == 1 and "quest" or "quests")
       end
     end
   elseif total > LONG then
@@ -289,9 +353,9 @@ local function Chain(lines, id, people)
     if path and path.last - path.first < LONG then
       from, to = math.max(1, math.min(from, path.first - 1)), math.min(total, math.max(to, path.last + 1))
     end
-    if from > 1 then lines[#lines + 1] = string.format("%s    ... %d earlier quests|r", GREY, from - 1) end
+    if from > 1 then lines[#lines + 1] = string.format("    %s%s... %d earlier quests|r", Yours(1, from - 1), GREY, from - 1) end
     for n = from, to do Part(n) end
-    if to < total then lines[#lines + 1] = string.format("%s    ... %d more quests|r", GREY, total - to) end
+    if to < total then lines[#lines + 1] = string.format("    %s%s... %d more quests|r", Yours(to + 1, total), GREY, total - to) end
   else
     for n = 1, total do Part(n) end
   end
@@ -303,9 +367,11 @@ local function Chain(lines, id, people)
       if n > SPLITS then lines[#lines + 1] = GREY .. "    ... and " .. (#splits - SPLITS) .. " more|r"; break end
       shown[#shown + 1] = split.id
       lines[#lines + 1] = string.format("    %s%s|r%s", TODO, Title(split.id),
-        split.count > 1 and ("  " .. GREY .. "(" .. split.count .. " quests)|r") or "")
+        (split.count > 1 and ("  " .. GREY .. "(" .. split.count .. " quests)|r") or "")
+        .. (split.via and ("  " .. GREY .. "(through " .. Title(split.via) .. ", optional)|r") or ""))
     end
   end
+  LeadInLines(lines, mine, me)
   -- Titles the game hasn't given yet: asked for once, the tooltip redrawn when they're in.
   local unknown = {}
   for _, q in ipairs(shown) do

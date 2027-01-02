@@ -126,12 +126,18 @@ function A:QuestVersions(q)
 end
 
 -- `who`'s version of quest `q`: the version in their log or turned in (log, done: sets), else the one they can take.
+-- Turning in one version can mark the others as turned in too, so the ones they can take come first.
 -- nil and "class" / "faction" when no version is open to them.
 function A:VersionFor(q, who, log, done)
   local versions = self:QuestVersions(q)
+  local other
   for _, v in ipairs(versions) do
-    if (log and log[v]) or (done and done[v]) then return v end
+    if (log and log[v]) or (done and done[v]) then
+      if self:QuestOpenTo(v, who) then return v end
+      other = other or v
+    end
   end
+  if other then return other end
   if self:QuestOpenTo(q, who) then return q end
   for _, v in ipairs(versions) do
     if self:QuestOpenTo(v, who) then return v end
@@ -446,7 +452,37 @@ function A:QuestChain(id, who)
   return chain
 end
 
--- What quest `id` and the chain's last quest open outside the chain: { { id, count = quests from there on } }.
+-- Where a lead-in leads, for `who`.
+local function LeadsTo(crumb, who)
+  local d = Data()
+  local target = d.crumbFor[crumb]
+  if target and A:QuestOpenTo(target, who) then return target end
+  return Opens(crumb, who)[1]
+end
+
+-- The optional quests around `id`, which are no parts of a chain: for a lead-in the quest it leads to, and what comes
+-- before it; for another quest the lead-ins to it that come after something: { { lead = lead-in, to, after = quest
+-- before the lead-in or nil } }.
+function A:LeadIns(id, who)
+  local d, out = Data(), {}
+  who = who or self:Me()
+  local function Add(crumb, to)
+    local after
+    for _, p in ipairs(Before(d, crumb)) do
+      if not d.crumb[p] and self:QuestOpenTo(p, who) then after = after or p end
+    end
+    if to and (after or crumb == id) then out[#out + 1] = { lead = crumb, to = to, after = after } end
+  end
+  if d.crumb[id] then
+    Add(id, LeadsTo(id, who))
+  else
+    for _, p in ipairs(Before(d, id)) do if d.crumb[p] and self:QuestOpenTo(p, who) then Add(p, id) end end
+  end
+  return out
+end
+
+-- What quest `id` and the chain's last quest open outside the chain: { { id, count = quests from there on, via = the
+-- lead-in it goes through or nil } }.
 function A:ChainSplits(chain, id, who)
   local out, seen = {}, {}
   who = who or self:Me()
@@ -455,6 +491,13 @@ function A:ChainSplits(chain, id, who)
       if not chain.index[r] and not seen[r] then
         seen[r] = true
         out[#out + 1] = { id = r, count = U.Count(Later(r, who)) + 1 }
+      end
+    end
+    for _, r in ipairs(After(Data(), q)) do
+      local to = Data().crumb[r] and self:QuestOpenTo(r, who) and LeadsTo(r, who)
+      if to and not chain.index[to] and not seen[to] then
+        seen[to] = true
+        out[#out + 1] = { id = to, count = U.Count(Later(to, who)) + 1, via = r }
       end
     end
   end

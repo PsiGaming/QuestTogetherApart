@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1-test.08a
+
+- **The arrow in a chain now means "you are here"**: it marks the quest you're on, in yellow, and both of them when you're on two paths of a chain. It marked the quest you were looking at, which read as your own place. A quest you look at without being on it (a link in chat, for example) says "<- viewing".
+- **The chain's first line says where you are**: "you're on part 1 of 29", "you're on parts 7 and 10 of 17", "not started" or "all done".
+- **Optional lead-in quests connect their stories**: Pamela's Doll says it also leads to Defenders of Darrowshire (through Uncle Carlin, optional), and Defenders of Darrowshire says what it comes after. It said "No quest chain".
+- Fixed: for most classes, hovering a class quest you had turned in (An Earnest Proposition, for example) could show nothing, as the game marks every class's version as turned in.
+- Fixed: your own place in a chain could be behind during a fight.
+
 ## 0.1-test.08
 
 - **Link a quest**: type part of a quest's name, or its ID, and pick from the ten best matches, also for quests you don't have. `/qta link`, or "Link quest..." in the minimap button's right-click menu. Hover a match to see who's how far on it (Shift for its chain); Enter or a click puts its link into your current chat, ready to send. Not known yet: whether the game lets you send links for quests you don't have.
