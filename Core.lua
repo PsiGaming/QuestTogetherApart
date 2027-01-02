@@ -111,10 +111,6 @@ A:On("PLAYER_LOGIN", function()
   end
   A.db, A.importInfo = A:PrepareDB(QuestTogetherApartDB)
   QuestTogetherApartDB = A.db
-  if A.importInfo.kind == "fork" then
-    A:Print("carried over your sync data from the earlier QuestTogetherApart; its other settings were dropped. "
-      .. "/qta status for details.")
-  end
   if A.db.debug then A:LoadDebug() end
   A:StartSync()
   A:SetupOptions()
@@ -133,13 +129,6 @@ end
 
 local function Status()
   A:Print("version " .. A.version .. ".")
-  local info = A.db.importInfo
-  if info and info.kind == "fork" then
-    print(string.format("   Carried over from the earlier QuestTogetherApart (%s): %d paired friend(s) with %d "
-      .. "character(s), %d of your characters (%d without completed quests), %d private.",
-      date("%Y-%m-%d %H:%M", info.at), info.people, info.friendCharacters, info.mine, info.emptyCompleted,
-      info.private))
-  end
   print("   Paired friends: " .. Count(A.db.people) .. ", your characters saved: " .. Count(A.db.mine))
   print("   Debug data: " .. (A.db.debug and "on (/qta debug off)" or "off (/qta debug on)"))
 end

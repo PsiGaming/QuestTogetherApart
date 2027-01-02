@@ -27,7 +27,7 @@ local function ChainText(id, who)
   local chain = A:QuestChain(id, who)
   if chain == nil then return "unknown (needs QuestTogetherApart Chains, which comes with QuestTogetherApart)" end
   if not chain then return "not part of a chain" end
-  return string.format("part %d of %d%s, starting with %s", chain.index[id], #chain.parts,
+  return string.format("step %d of %d%s, starting with %s", chain.index[id], #chain.parts,
     chain.label and (" of " .. chain.label) or "", Label(chain.parts[1]))
 end
 

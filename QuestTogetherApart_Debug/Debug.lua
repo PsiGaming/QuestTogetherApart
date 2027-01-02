@@ -4,7 +4,7 @@
 -- Switched off after loading, nothing more is recorded.
 --
 -- What it keeps (each kind capped at LIMIT entries, sync at SYNC_LIMIT, oldest dropped):
---   session     at load: client build, version, character, level, class, faction, the import's result, whether
+--   session     at load: client build, version, character, level, class, faction, whether the saved data was new, whether
 --               QuestTogether is loaded, whether the game gives a BattleTag (only yes or no, never the tag)
 --   bnet        the Battle.net friends list at login: per friend the kind of entry (isFriend, isBattleTagFriend,
 --               friendLevel, whether an account name and a BattleTag are there: yes or no only) and per game
@@ -16,7 +16,7 @@
 --   completed   how many completed quests the game returns (GetAllCompletedQuestIDs) and how long it took: at load,
 --               25 seconds later, every 5 minutes and at logout
 --   unitOnQuest in a group: for each party member, which of your quests C_QuestLog.IsUnitOnQuest says they have
---   addonMessage  addon messages on QuestTogether's prefixes (QuestTogether3; QuestTogether2 of 7.x/8.x) and the
+--   addonMessage  addon messages on QuestTogether's prefixes (QuestTogether3) and the
 --               earlier QuestTogetherApart's: prefix, message
 --               type, channel, sender, length and the full text (first SAMPLE per prefix and type), counts for all
 --   friendList  also read directly 12 seconds after loading (FRIENDLIST_UPDATE may not come)
@@ -36,9 +36,7 @@ if not A then return end
 local LIMIT, SYNC_LIMIT = 200, 1000
 local SAMPLE = 5
 local TEXT = 2000
--- QuestTogether2: QuestTogether 7.x/8.x's prefix (9.0 changed it to QuestTogether3), listened to only to rule out
--- party members on a version that old; to be removed once ruled out.
-local PREFIXES = { "QuestTogether3", "QTApart1", "QTApartDev1", "QuestTogether2" }
+local PREFIXES = { "QuestTogether3", "QTApart1", "QTApartDev1" }
 local WATCHED = {}
 for _, prefix in ipairs(PREFIXES) do WATCHED[prefix] = true end
 -- Quests spread over Forever's quest table (wago.tools QuestV2, wowf 1.60.1.71542), the newest Forever quests
@@ -102,11 +100,11 @@ local function Session()
   Add("session", {
     build = { version = version, build = build, date = buildDate, interface = interface },
     addonVersion = A.version, character = GetUnitName("player", true), level = UnitLevel("player"), class = class,
-    faction = UnitFactionGroup("player"), import = Copy(A.importInfo), importedEarlier = Copy(A.db.importInfo),
+    faction = UnitFactionGroup("player"), import = Copy(A.importInfo),
     questTogetherLoaded = C_AddOns.IsAddOnLoaded("QuestTogether"),
     questTogetherExists = C_AddOns.DoesAddOnExist("QuestTogether"),
     hasBattleTag = Has(battleTag), realIDEnabled = realIDEnabled,
-    wowProjectID = WOW_PROJECT_ID, accountIDKind = A.importInfo and A.importInfo.keptAccountID and "fork" or "new",
+    wowProjectID = WOW_PROJECT_ID,
   })
 end
 
@@ -270,7 +268,7 @@ end
 
 -- Whether the prefixes QuestTogetherApart listens on are registered here (a client can register only so many;
 -- an unregistered prefix's messages never arrive), with how many this client has registered in all.
-local LISTENED = { "QuestTogether3", "QTApart1", "questie", "QuestTogether2" }
+local LISTENED = { "QuestTogether3", "QTApart1", "questie" }
 local function Prefixes(when)
   local registered = Try(C_ChatInfo.GetRegisteredAddonMessagePrefixes)
   local entry = { when = when, total = type(registered) == "table" and #registered or nil, registered = {} }

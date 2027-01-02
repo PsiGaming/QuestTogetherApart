@@ -5055,7 +5055,7 @@ QuestTogetherApartQuestsData = {
   },
   labels = {
     { name = "Onyxia's Lair attunement (Alliance)", last = 6502, stages = { { name = "Before the Dungeons", last = 4241 }, { name = "The Dungeons", last = 6502 } } },
-    { name = "Tier 0.5 set", last = 84195, stages = { { name = "An Earnest Proposition to Just Compensation", last = 84163 }, { name = "Anthion", last = 84179 }, { name = "Lord Valthalak's Amulet", last = 84195 } } },
+    { name = "Tier 0.5 set", last = 84195, stages = { { name = "Bracers, Gloves & Belt", last = 84163, part = "1 & 2" }, { name = "Boots, Legs & Shoulders", last = 84179, part = "3" }, { name = "Helm & Chest", last = 84195, part = "4" } } },
     { name = "Onyxia's Lair attunement (Horde)", last = 6602, stages = {  } },
     { name = "Scholomance attunement (Alliance)", last = 5505, stages = {  } },
     { name = "Scholomance attunement (Horde)", last = 5511, stages = {  } },

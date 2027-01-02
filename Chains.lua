@@ -419,7 +419,7 @@ local function LabelChain(label, who)
       local stageLast = A:VersionFor(s.last, who)
       local to = stageLast and chain.index[stageLast]
       if to and to >= from then
-        chain.stages[#chain.stages + 1] = { name = s.name, from = from, to = to }
+        chain.stages[#chain.stages + 1] = { name = s.name, part = s.part or tostring(#chain.stages + 1), from = from, to = to }
         from = to + 1
       end
     end
@@ -429,7 +429,8 @@ local function LabelChain(label, who)
 end
 
 -- The chain of quest `id` for `who` (default: you): { parts = IDs in order, index = { [id] = position }, either = {
--- [part] = quests that do as well }, paths = where ways run side by side (FindPaths), last = its last quest, label = its name or nil, stages = { { name, from, to } } };
+-- [part] = quests that do as well }, paths = where ways run side by side (FindPaths), last = its last quest, label = its name or nil, stages = { { name, part, from, to } } (shown as
+-- "Part <part>: <name>", and the chain's parts as steps) };
 -- false for a quest on its own; nil without our table.
 local chains = {}
 function A:QuestChain(id, who)

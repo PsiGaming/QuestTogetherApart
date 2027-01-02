@@ -26,7 +26,7 @@ local _, A = ...
 local U = A.U
 
 local GREY, GREEN = "|cff999999", "|cff66dd66"
--- Chains (Shift): the chain's name in the game's gold; the current stage as "Stage 1 of 2:" in light blue and its
+-- Chains (Shift): the chain's name in the game's gold; the current stage as "Part 1:" in light blue and its
 -- name in white; each part turned in (green, with the ready-check tick), in your log (yellow) or still to do
 -- (light grey).
 local CHAIN, STAGE, STAGE_NAME = "|cffffd100", "|cff8ec5ff", "|cffffffff"
@@ -230,13 +230,13 @@ end
 local function Where(chain, yours, done, closed)
   local total = #chain.parts
   if #yours > 0 and not closed then
-    return "you're on part" .. (#yours > 1 and "s " or " ") .. table.concat(yours, ", ", 1, math.max(1, #yours - 1))
+    return "you're on step" .. (#yours > 1 and "s " or " ") .. table.concat(yours, ", ", 1, math.max(1, #yours - 1))
       .. (#yours > 1 and (" and " .. yours[#yours]) or "") .. " of " .. total
   end
-  if closed or not done then return total .. " parts" end
+  if closed or not done then return total .. " steps" end
   local count = select(3, A:ChainReach(chain, done, {}))
-  if count == total then return total .. " parts, all done" end
-  return count == 0 and (total .. " parts, not started") or (count .. " of " .. total .. " parts done")
+  if count == total then return total .. " steps, all done" end
+  return count == 0 and (total .. " steps, not started") or (count .. " of " .. total .. " steps done")
 end
 
 local titlesAsked = {}
@@ -336,13 +336,13 @@ local function Chain(lines, id, people)
     .. (total > 1 and ": " .. Where(chain, yours, myDone, me ~= taker) or "")
   if #chain.stages > 0 then
     -- Named stages: the one this part is in, listed; the others one line each.
-    for s, stage in ipairs(chain.stages) do
+    for _, stage in ipairs(chain.stages) do
       local count = stage.to - stage.from + 1
       if here >= stage.from and here <= stage.to then
-        lines[#lines + 1] = string.format("%sStage %d of %d:|r %s%s|r", STAGE, s, #chain.stages, STAGE_NAME, stage.name)
+        lines[#lines + 1] = string.format("%sPart %s:|r %s%s|r", STAGE, stage.part, STAGE_NAME, stage.name)
         for n = stage.from, stage.to do Part(n) end
       else
-        lines[#lines + 1] = string.format("    %s%sStage %d: %s (%d %s)|r", Yours(stage.from, stage.to), GREY, s, stage.name,
+        lines[#lines + 1] = string.format("    %s%sPart %s: %s (%d %s)|r", Yours(stage.from, stage.to), GREY, stage.part, stage.name,
           count, count == 1 and "quest" or "quests")
       end
     end
@@ -394,8 +394,8 @@ local function Chain(lines, id, people)
         if r.at == 0 then
           text = r.done and "not started" or "none in log"
         else
-          local where = r.gap and (r.count .. " of " .. #r.theirs.parts .. " done") or r.have and ("part " .. r.at) or (r.at == #r.theirs.parts and "chain done")
-            or ("done to part " .. r.at)
+          local where = r.gap and (r.count .. " of " .. #r.theirs.parts .. " done") or r.have and ("step " .. r.at) or (r.at == #r.theirs.parts and "chain done")
+            or ("done to step " .. r.at)
           local diff = r.count - myCount
           local path = A:OnOtherPath(r.theirs, r.done, r.log, chain, myDone, myLog)
           text = where .. ", " .. (path and ("on path " .. path) or diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind")
@@ -471,7 +471,7 @@ local function Draw()
     local chain = A:QuestChain(mine, me)
     if chain then
       lines[#lines + 1] = GREY .. "Shift: " .. (chain.label or "quest chain") .. (#chain.parts > 1
-        and string.format(", part %d of %d", chain.index[mine], #chain.parts) or "") .. "|r"
+        and string.format(", step %d of %d", chain.index[mine], #chain.parts) or "") .. "|r"
     end
   end
   if #lines == 0 then

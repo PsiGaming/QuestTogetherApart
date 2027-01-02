@@ -35,7 +35,7 @@ local function Standing(m, pick, chain)
     local at, have, count, gap = A:ChainReach(theirs, m.done, m.log)
     if at == 0 then return m.done and "not started" or "none in log", 0 end
     if gap then return count .. " of " .. #theirs.parts .. " done", count end
-    return have and ("part " .. at) or (at == #theirs.parts and "chain done") or ("done to part " .. at), count
+    return have and ("step " .. at) or (at == #theirs.parts and "chain done") or ("done to step " .. at), count
   end
   local q = m.log and m.log[v]
   if q then return q.complete and (GREEN .. "ready to turn in|r") or "on it", 1 end
@@ -123,11 +123,11 @@ function A:UpdateCatchWindow()
   local lines = {}
   if chain then
     local here = chain.index[mine]
-    lines[#lines + 1] = string.format("%s: part %d of %d", chain.label or "Quest chain", here, #chain.parts)
-    for s, stage in ipairs(chain.stages or {}) do
+    lines[#lines + 1] = string.format("%s: step %d of %d", chain.label or "Quest chain", here, #chain.parts)
+    for _, stage in ipairs(chain.stages or {}) do
       if here >= stage.from and here <= stage.to then
         local c = A.STAGE_COLOURS
-        lines[#lines + 1] = string.format("%sStage %d of %d:|r %s%s|r", c[1], s, #chain.stages, c[2], stage.name)
+        lines[#lines + 1] = string.format("%sPart %s:|r %s%s|r", c[1], stage.part, c[2], stage.name)
       end
     end
   end

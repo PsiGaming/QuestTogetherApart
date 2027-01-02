@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0
+
+The first version without "test" in its name.
+
+- **Quest chains have parts and steps**: each quest of a chain is a step ("you're on step 10 of 29"), and well-known chains are split into parts. The Tier 0.5 set's are named by what you get: Part 1 & 2: Bracers, Gloves & Belt; Part 3: Boots, Legs & Shoulders; Part 4: Helm & Chest.
+- The one-time import from the old QuestTogetherApart (`10.5.x-apart.n`, a fork of QuestTogether) is gone. Data saved by any 0.1 test version is kept.
+- A new README, for people who don't know the addon yet.
+
 ## 0.1-test.08a
 
 - **Linking a quest you aren't on works now**: the game removes links to such quests from your message, so only the name arrived. They're now sent as "[Name (ID)]", which QuestTogetherApart shows as a clickable link, in every chat channel. Questie does the same for its users; anyone with neither sees the name and ID. Everyone needs this version to see them without Questie.

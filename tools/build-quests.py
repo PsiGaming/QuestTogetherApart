@@ -781,7 +781,7 @@ def read_labels():
         t = L.execute(fh.read())
     out = []
     for e in (t or {}).values():
-        stages = [{"name": s.name, "last": int(s.last)} for s in (e.stages or {}).values()]
+        stages = [{"name": s.name, "last": int(s.last), "part": s.part} for s in (e.stages or {}).values()]
         out.append({"name": e.name, "last": int(e.last), "stages": stages})
     return out
 
@@ -952,7 +952,8 @@ def write(merged, groups, labels, att_info, qdb_info, rates, entity_names):
     lines += [f"    {lua_list(g)}," for g in copies(merged)]
     lines += ["  },", "  labels = {"]
     for lb in labels:
-        stages = ", ".join(f"{{ name = {lua_str(s['name'])}, last = {s['last']} }}" for s in lb["stages"])
+        stages = ", ".join(f"{{ name = {lua_str(s['name'])}, last = {s['last']}"
+                           + (f", part = {lua_str(s['part'])}" if s.get("part") else "") + " }" for s in lb["stages"])
         lines.append(f"    {{ name = {lua_str(lb['name'])}, last = {lb['last']}, stages = {{ {stages} }} }},")
     lines += ["  },", "}", ""]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

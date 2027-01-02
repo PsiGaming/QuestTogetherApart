@@ -1,49 +1,88 @@
 # QuestTogetherApart
 
-Quest progress with your friends in World of Warcraft: Forever: see where a friend is in their quests, catch up to them, and keep their progress (and their alts') to look at while they're offline.
+Quest with your friends in World of Warcraft: Forever, even when you're apart. See where everyone is in their quests and quest chains, catch up with each other, and look at a friend's progress while they're offline or on another character.
 
-**Not a fork of QuestTogether.** QuestTogetherApart is written from scratch and shares no code with [QuestTogether](https://www.curseforge.com/wow/addons/questtogether) (by Chev, [source on GitHub](https://github.com/AlexAllocated/QuestTogether)); it is only inspired by it. The two can't be used at the same time: with QuestTogether installed, QuestTogetherApart stays off and offers to disable QuestTogether for the character.
+It works best when your friends have it too, and shows what it can for party members who use Questie.
 
-**Test build**, for a few friends.
+## What you get
 
-## What it does
+- **Everyone's quests side by side.** The Party Quest Log (`/qta`, or left-click the minimap button) shows your party's and friends' quests by zone, with each person's progress.
+- **Quest chains that make sense.** Hover a quest and hold **Shift**: which step you're on, what comes before and after it, where the chain splits, and how far your friends are. Tier 0.5 and Onyxia's attunement are split into parts you'll know.
+- **Progress wherever they are.** Hover a quest on the map or in the tracker to see who's on it, how far, or whether they've turned it in, across the world. In a party, turn-ins and new quests show up within a second or two.
+- **Catch up.** Pick a friend: what have they done that you haven't, what can you pick up now and where, and what needs another quest first.
+- **Friends who are offline, and their alts.** Pair once, and you keep a copy of each other's quests.
+- **Look up and link any quest** by part of its name or its ID (`/qta link`), also quests you don't have.
+- **Escorts together.** When someone in your party starts an escort, you join it automatically. A small window can show who's ready before it starts.
 
-- **Party Quest Log** (`/qta`, or left-click the minimap button): you, your party members and the friends' characters you choose, side by side. **Quests** lists every quest in anyone's log by zone, with each person's state: their progress, Completed (finished, still in their log: ready to turn in), Turned in, or neither; the window's **Legend** explains each. **Catch up** shows what a friend has in their log that you don't, and every quest they've turned in that you haven't, lowest level first. The list doesn't jump around while you read it: new data is drawn once per update, never piece by piece. Catch up leaves out what doesn't matter (options' Catch up page): quests far below the level you're catching up to, profession quests, other classes' and races' quests, and copies of the same quest; right-click a quest to hide it. With QuestieDB it sorts the rest into what you can pick up now (with where it starts), what needs another quest first, and what's above your level, and shows quest chains as one entry with their parts in order.
-- **Quest tooltips**: hover one of your quests in the world map's quest list or a quest tracker (Blizzard's or Questie's), and a small tooltip above the game's shows whether your party members and paired friends are on it and how far (or whether they've turned it in), wherever they are, names in class colours. The game's own party progress only covers members in range. Hold **Shift** for the quest's chain: its name (e.g. "Onyxia's Lair attunement"), which part you're on (an arrow, in yellow), the quests of this one's stage, numbered (the other stages one line each; a long chain without stages shows the quests around this one), and how far each of them is in their own version of it, ahead of or behind you. The party quest log's quests show the same tooltip, and so does a quest link you click in chat, above its window, with the chain shown right away. Party members the game's own tooltip already lists can be left out of ours (General page). For each paired friend you choose, per character of yours, which of their characters to show (Friends page): their online character comes first; otherwise the one you picked, or (automatic) those with the quest in their log, or none.
-- **Query a quest** (`/qta query <character name> <quest ID>`, or "Query quest..." in the minimap button's right-click menu): asks that character's QuestTogetherApart, wherever they are, whether they're on the quest (with their progress), whether they've turned it in, and which chain it belongs to and the chain's first quest. Anyone running QuestTogetherApart answers; a private character only says it's private.
-- **Link a quest** (`/qta link`, or "Link quest..." in the minimap button's right-click menu): type part of a quest's name or its ID and pick from the ten best matches, also quests you don't have. Hover one to see who's how far on it (Shift for its chain); Enter or a click puts it into your current chat, ready to send. A quest you aren't on goes out as "[Name (ID)]", as the game removes links to those; everyone with QuestTogetherApart or Questie sees it as a link.
-- **Quest data: QuestTogetherApart Quests**, a companion in the same download, loaded only when needed: QuestTogetherApart's own table of Forever's quests. It holds quest chains (what each quest needs first, lead-ins, either-or quests), which class, faction and race each quest is for, profession quests, levels, where each quest starts (the quest giver and their coordinates), copies of the same quest, the names of quest givers and of what objectives ask for, the quests that are one step for different classes or factions (e.g. every class's own "An Earnest Proposition" of the Tier 0.5 set), and named chains with stages. So QuestTogetherApart needs no other addon for any of its features. Thanks to it, a step a friend does in their class's version counts as the same step everywhere: one row in the party quest log, the same place in a chain, the same quest in Catch up; a quest no version of which is open to someone shows "Other class" or "Other faction". The table is built (`tools/build-quests.py`) from the facts in [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings)' Forever database (MIT, its notice in `QuestTogetherApart_Quests/LICENSE-ATT.txt`) and [QuestieDB](https://github.com/Questie/QuestieDB)'s Forever build, merged, and checked against players' turned-in quests (a requirement the game doesn't enforce is dropped). No code of either is copied. The names and stages of well-known chains are hand-written (`tools/chain-labels.lua`).
-- **QuestieDB** (on its own, or with [Questie](https://github.com/Questie/Questie), whose download has the same QuestieDB; used through its public interface, no Questie code is copied), when installed, fills in quests missing from our table, e.g. ones Forever added after our last build. Optional.
-- **Paired friends** keep a copy of each other's quests, also while one of you is offline: all your characters (alts included, the one you're playing first, then the highest levels), except the ones you make private. Pair once (`/qta pair <character name>` or the options' Friends page); the other side accepts. Your other computers pair by themselves with your Battle.net friends.
-- **Carrier Sync**: paired friends bring each other the saved quests of friends they share, so you get a friend's newer progress even when you're never online together. Only friends that person is paired with can get their quests, private characters are never passed on, and the person themselves is always tried first. Quests brought this way show an asterisk after their time ("1 hour*"). The options' Carrier Sync page turns receiving and carrying on or off, and limits who gets offers, how many friends are offered and how many friends a copy may pass through.
-- **Private characters** (`/qta private on`, or the Characters page): not saved or shared; your friends delete their copy.
-- **Works alongside QuestTogether and Questie, in priority order.** For each party member, QuestTogetherApart uses the best source they have:
-  1. **QuestTogetherApart**: their full quest log and completed quests, shared with the group while you're grouped (and kept between paired friends).
-  2. **QuestTogether**: party members running it are recognised as such, with their version, and you can ask them to share a quest (nothing else is sent to them, and QuestTogether's chat channels are never joined). Showing their quests is planned.
-  3. **Questie**: their quests and progress, read from what their Questie tells the party (only quests with objectives, no completed quests). With Questie installed on your side, your Questie does the asking and QuestTogetherApart only listens; without it, QuestTogetherApart asks for their quest logs the way Questie does.
+Nothing in it accepts, shares or announces quests for you unless you turn it on, except joining escorts your own party starts. That can be turned off as well.
 
-  Hover a party member's name to see which of the three they run. Party traffic only goes to party members who run QuestTogetherApart; a quest they turn in, accept or drop is known to all of them within a second or two, also during a fight (boss fights: right after).
-- **Party quest focus**: the quest each party member has focused (the one they track with the focus button) shows as a dot in their class colour beside the quest on Questie's tracker, and in the party quest log. Between QuestTogetherApart users.
-- **Escorts, ready together** (Automation page): escorts and staged fights one party member starts are joined for you, with a clear message. Optional, off by default: when someone talks to an escort's quest giver, a small window shows who in the party is ready, who still has to turn in the quest before it and to whom, and who is further behind, with buttons for the game's ready check and countdown; and a line in party chat for those without QuestTogetherApart. It can't stop anyone from accepting.
-- **Ask for a quest**: right-click a quest a party member has and you don't, in the party quest log or Catch up, to ask them to share it. Works with party members who run QuestTogetherApart or QuestTogether 10; they decide, or let their addon always or never share.
-- **Automation** (all off by default): accept quests from quest givers as soon as you talk to them (never escorts, staged fights or repeatable quests; hold Shift to read first); accept the quests your party shares with you (from everyone or paired friends only); share the quests you pick up; quest news (pickups, progress, turn-ins) in party chat, always or only while someone in the party doesn't run QuestTogetherApart; party members' news in your own chat; and let the party leader set your focused quest.
-- **Kept characters**: for friends who don't run QuestTogetherApart, keep a character's quests (right-click their name in the party quest log, or the Friends page): what their Questie shares while you're grouped is saved, so you can still look at it after they leave.
-- **Options** (`/qta options`, "Options" in the minimap button's right-click menu, or Options > AddOns): minimap button, quest tooltips, QuestTogether recognition, Questie users' quests, kept characters, theme (Apart, Dark, Light), accent colour (Forever blue, gold, class colour), window opacity and scale.
+## Getting started
 
-Installing it replaces an earlier QuestTogetherApart (the old fork of QuestTogether, versions `10.5.x-apart.n`): its sync data (paired friends, their saved progress, your characters) is carried over once, everything else (all of its settings) is dropped.
+1. Install it with [WowUp](https://wowup.io): Get Addons > Install from URL, with this page's address. Or unpack the zip of the [newest release](https://github.com/PsiGaming/QuestTogetherApart/releases) into `Interface/AddOns` (three folders).
+2. Pair with your friends: `/qta pair Their Name`, while they're online. They accept once, and you both keep each other's progress from then on.
+3. Hover a quest and hold Shift.
+
+Right-click the minimap button for the options and quest lookup.
+
+**With QuestTogether installed**, QuestTogetherApart stays off and offers to disable QuestTogether for that character, as the two can't run together. **Questie** works fine beside it, and neither Questie nor QuestieDB is needed.
+
+## In detail
+
+### Party Quest Log
+**Quests** lists every quest in anyone's log by zone: their progress, Completed (ready to turn in), Turned in, or neither. The **Legend** explains each state. Your own class's or faction's version of a quest counts as the same quest. Hover a name to see which addons that person runs.
+
+**Catch up** lists what a friend has done or is on that you haven't: what you can pick up now (with the quest giver and coordinates), what needs another quest first, and what's above your level, with chains as one entry. Quests far below your level, profession quests, other classes' and races' quests and copies are left out (options, Catch up page). Right-click a quest to hide it, or to pick it and follow it in a small window of its own.
+
+### Quest tooltips and chains
+- **>** and yellow: the quest you're on. Green with a tick: turned in. "<- viewing": the quest you're looking at, when you're not on it.
+- **Path 1, Path 2**: quests you can do side by side, all needed for the quest where they meet.
+- **Also leads to**: other chains that start here.
+- For friends who aren't in your party you choose which of their characters to show (Friends page).
+
+Clicking a quest link in chat shows the same above the quest's window.
+
+### Linking quests
+`/qta link` finds a quest while you type. Enter or a click puts it into your current chat, ready to send. The game removes links to quests you aren't on from your message, so those go out as "[Name (ID)]"; everyone with QuestTogetherApart or Questie sees them as a link.
+
+### Paired friends
+All your characters are shared with paired friends, except the ones you make private (`/qta private on`, or the Characters page): your friends delete their copy of those. Your other computers pair by themselves with your Battle.net friends.
+
+**Carrier Sync**: friends bring each other the quests of friends they share, so you get newer progress even when you're never online together. Only people that person is paired with can get their quests. An asterisk after the time ("1 hour*") marks quests brought by a friend.
+
+### Party members without QuestTogetherApart
+- **Questie**: their quests and progress, as their Questie tells the party (only quests with objectives, and not what they've turned in). Keep a character (right-click their name in the Party Quest Log) to look at it after they leave.
+- **QuestTogether**: recognised, and you can ask them to share a quest. Their quests aren't shown.
+
+### Escorts, sharing and automation
+All on the options' Automation page, and off unless it says otherwise:
+- Join escorts and staged fights your party members start (**on**), with a clear message on your screen.
+- The escort window: who's ready, and who still has to turn in the quest before it, with the game's ready check and countdown.
+- Accept quests from quest givers (never escorts, staged fights or repeatable quests; hold Shift to read first), and quests your party shares with you.
+- Share the quests you pick up. To ask for one, right-click it in the Party Quest Log; the other person decides.
+- Quest news in party chat or only in your own, and following the party leader's focused quest.
+
+### Privacy
+Your quests go to your party members who run QuestTogetherApart while you're grouped, and to friends you paired with. Nothing is sent anywhere outside the game, and your BattleTag is never sent or saved. A private character is only shown to the party you're in, and nobody keeps it.
 
 ## Commands
 
-- `/qta`: the party quest log. `/qta options`, `/qta status`.
-- `/qta pair [character name]`: send a pair request (your target without a name).
-- `/qta query <character name> <quest ID>`: ask a character about a quest (your target with only the quest ID).
+- `/qta`: the Party Quest Log. `/qta options`, `/qta status`.
+- `/qta link [quest name or ID]`: look up and link a quest.
+- `/qta pair [character name]`: send a pair request (to your target without a name).
+- `/qta query <character name> <quest ID>`: ask any character who runs QuestTogetherApart about a quest.
 - `/qta private on | off`: this character private or not.
-- `/qta debug on | off | clear`: collect debug data or not; empty the debug file (also the options' Debug page).
+- `/qta debug on | off | clear`: collect debug data, or empty the debug file.
 
-## QuestTogetherApart Debug
+## Quest data
 
-Comes in the same download: a companion that collects data to help develop QuestTogetherApart into its own file, `QuestTogetherApart_Debug.lua` in your SavedVariables (written on `/reload` or logout). It's only loaded while debug data is on; off by default. It records your characters' names and your friends' character names (from your friends list and group), so it stays on your computer unless you send it yourself. It never records BattleTags or account names, only whether they are there.
+The `QuestTogetherApart_Quests` folder holds our own table of Forever's quests. It's built (`tools/build-quests.py`) from facts in [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings)' Forever database (MIT, notice in `QuestTogetherApart_Quests/LICENSE-ATT.txt`) and [QuestieDB](https://github.com/Questie/QuestieDB)'s Forever build, and checked against quests players have turned in. No code of either is copied. If QuestieDB is installed, it fills in quests our table lacks.
 
-## Licence
+If a chain looks wrong, please [open an issue](https://github.com/PsiGaming/QuestTogetherApart/issues) with the quest's name.
 
-MIT (`LICENSE`).
+## Debug data
+
+The `QuestTogetherApart_Debug` folder is only loaded while you turn on debug data (off by default). It then records what helps to fix problems in `QuestTogetherApart_Debug.lua` in your SavedVariables. That includes character names of yours and your friends, so it stays on your computer unless you send it yourself. It never records BattleTags or account names.
+
+## Licence and thanks
+
+MIT (`LICENSE`). Written from scratch, and inspired by [QuestTogether](https://www.curseforge.com/wow/addons/questtogether) by Chev, with no code from it.
