@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1-test.08
+
+- **Link a quest**: type part of a quest's name, or its ID, and pick from the ten best matches, also for quests you don't have. `/qta link`, or "Link quest..." in the minimap button's right-click menu. Hover a match to see who's how far on it (Shift for its chain); Enter or a click puts its link into your current chat, ready to send. Not known yet: whether the game lets you send links for quests you don't have.
+- **Newer quest data** (AllTheThings and QuestieDB of January 1 and December 31): 31 more quests, updated chains, and dozens of quests with their faction put right (Learning to Ride and The Great Outdoors, for example).
+
 ## 0.1-test.07r
 
 - **Quest chains that split and come back together** are shown as paths: "Path 1 of 2", "Path 2 of 2" and "Both needed for" the quest where they meet (Taking to New Heights and Heading Up the Mountain, both needed for The Staff of the Mountain). They were numbered straight through, or the chain ended too early.

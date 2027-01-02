@@ -16,7 +16,8 @@ Sources (facts only are taken; neither database's code ships):
     on Forever and are dropped.
   Evidence, optional: QuestTogetherApart saved files (characters' class and turned-in quests). A claim that a
     character's turned-in quests contradict (B needs A, but B was turned in without A; a quest for one class turned
-    in by another) is dropped. Only counts go into the output, never names.
+    in by another) is dropped, except where several quests of one name are turned in (versions get marked together). Only
+    counts go into the output, never names.
 
 Merging: both agree -> kept; only one has it -> used; they disagree -> contradicted claims dropped, then the source
 with the lower measured error rate wins. Either-or and lead-in flags: either source. Labels: tools/chain-labels.lua
@@ -323,10 +324,10 @@ QDB_FIELDS = ["name", "requiredClasses", "requiredRaces", "preQuestGroup", "preQ
 PARTY_ACCEPT = 2
 MORE_TOGETHER = {87491, 91696, 93125, 93585, 94556, 94969, 95056, 96811, 97331}
 # Which of those are escorts (or protecting someone) or staged fights: by their text. The flag is also on quests to
-# listen to someone, to explore (those have the flag EXPLORE too, as do battlegrounds) or to wait for something to be
-# made. MORE_ESCORTS: ones whose text says it in other words (Tooga's Quest: "Show Tooga the way back";
+# listen to someone, to explore or to wait for something to be made, and on battlegrounds: those can all be shared with the
+# party (flag SHARABLE), escorts and staged fights can't. MORE_ESCORTS: ones whose text says it in other words (Tooga's Quest: "Show Tooga the way back";
 # Questioning Reethe: "Go with Ogron").
-EXPLORE = 8
+SHARABLE = 8
 ESCORT_TEXT = re.compile(r"\b(escort(ed|ing)?|protect|defend|help|safe|safely|escape)\b", re.I)
 FIGHT_TEXT = re.compile(r"\b(defeat|slay|kill|subdue|beat|face)\b", re.I)
 MORE_ESCORTS = {1273, 1560}
@@ -457,8 +458,8 @@ def read_questiedb(path):
         texts += list(r[18].values()) if is_table(r[18]) else []
         text = " ".join(t.decode("utf-8", "replace") for t in texts if isinstance(t, bytes))
         extra = {"level": int(r[9] or 0), "req": int(r[10] or 0),
-                 "escort": q in MORE_ESCORTS or (not int(r[15] or 0) & EXPLORE and bool(ESCORT_TEXT.search(text))),
-                 "fight": not int(r[15] or 0) & EXPLORE and bool(FIGHT_TEXT.search(text)),
+                 "escort": q in MORE_ESCORTS or (not int(r[15] or 0) & SHARABLE and bool(ESCORT_TEXT.search(text))),
+                 "fight": not int(r[15] or 0) & SHARABLE and bool(FIGHT_TEXT.search(text)),
                  "prof": is_table(r[11]) or (sort < 0 and -sort in PROFESSION_SORT),
                  "zone": sort if sort > 0 else None, "races": int(races or 0), "start": start,
                  "objectives": objective_ids(r[13]), "objkey": objectives_key(r[13]),
@@ -570,28 +571,38 @@ def infer_factions(chars, agreed_faction):
             "H" if votes["H"] > 3 * votes["A"] and votes["H"] >= 5 else None)
 
 
+def mark_certain(chars, names):
+    """c["certain"]: the turned-in quests that prove the character took that very quest. Turning in one class's or
+    faction's version can mark the others as turned in too, so of several with the same name none does."""
+    for c in chars:
+        count = {}
+        for q in c["done"]:
+            count[names.get(q)] = count.get(names.get(q), 0) + 1
+        c["certain"] = {q for q in c["done"] if names.get(q) and count[names[q]] == 1}
+
+
 def contradicted_pre(chars, q, p):
     """Someone turned in q without p."""
-    return any(q in c["done"] and p not in c["done"] for c in chars)
+    return any(q in c["certain"] and p not in c["done"] for c in chars)
 
 
 def contradicted_any(chars, q, ps):
-    return any(q in c["done"] and not (c["done"] & ps) for c in chars)
+    return any(q in c["certain"] and not (c["done"] & ps) for c in chars)
 
 
 def contradicted_class(chars, q, classes):
-    return any(q in c["done"] and c["class"] not in classes for c in chars)
+    return any(q in c["certain"] and c["class"] not in classes for c in chars)
 
 
 def contradicted_faction(chars, q, faction):
-    return any(q in c["done"] and c.get("faction") and c["faction"] != faction for c in chars)
+    return any(q in c["certain"] and c.get("faction") and c["faction"] != faction for c in chars)
 
 
 def error_rates(att, qdb, chars):
     stats = {"att": [0, 0], "qdb": [0, 0]}
     for key, src in (("att", att), ("qdb", qdb)):
         for q, e in src.items():
-            done_by = [c for c in chars if q in c["done"]]
+            done_by = [c for c in chars if q in c["certain"]]
             if not done_by:
                 continue
             anyof = e["pre"] if key == "att" and e["any"] else e.get("single", set())
@@ -612,6 +623,8 @@ def merge(att, qdb, chars, client):
     agreed_faction = {q: e["faction"] for q, e in att.items() if e["faction"] and qdb.get(q, {}).get("faction")
                       == e["faction"]}
     infer_factions(chars, agreed_faction)
+    mark_certain(chars, {**{q: e["name"] for q, e in att.items() if e["name"]},
+                         **{q: e["name"] for q, e in qdb.items() if e["name"]}})
     rates = error_rates(att, qdb, chars)
     better = "att" if rates["att"][0] <= rates["qdb"][0] else "qdb"
     out = {"pre": {}, "any": {}, "alt": {}, "crumb": set(), "classes": {}, "faction": {}, "names": {},
