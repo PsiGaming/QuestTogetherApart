@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1-test.07r
+
+- **Quest chains that split and come back together** are shown as paths: "Path 1 of 2", "Path 2 of 2" and "Both needed for" the quest where they meet (Taking to New Heights and Heading Up the Mountain, both needed for The Staff of the Mountain). They were numbered straight through, or the chain ended too early.
+- **Side quests no longer cut a chain short**: they're listed as "Leads on to" at the quest that opens them.
+- **Chain tooltips mark everyone on each quest they're on**, not only the furthest one.
+- Fixed: the turned-in quests of a party member on an older version could stay incomplete, with every later sync taking them for up to date.
+- **Nobody is "ahead" of you on another path**: when a party member or friend is on one path and you're on the other, it says which path they're on.
+
 ## 0.1-test.07k
 
 - **The final 0.1-test.07i under a new name.** 07i was replaced shortly after its release, and whoever already had it wouldn't have been offered the better one: a turn-in now takes 2 addon messages instead of up to 18, which keeps them from getting lost.

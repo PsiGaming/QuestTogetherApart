@@ -144,7 +144,9 @@ function A:UpdateCatchWindow()
     local text, count = Standing(m, pick, chain)
     if chain and count and myCount then
       local diff = count - myCount
-      text = text .. ", " .. (diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind") or "same as you")
+      local path = A:OnOtherPath(A:QuestChain(A:VersionFor(pick, m.who, m.log, m.done), m.who) or chain, m.done, m.log,
+        chain, who.done, who.log)
+      text = text .. ", " .. (path and ("on path " .. path) or diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind") or "same as you")
     end
     lines[#lines + 1] = A.TipName(m) .. ": " .. text
     if m == to then

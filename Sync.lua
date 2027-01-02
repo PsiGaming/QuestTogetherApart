@@ -489,10 +489,11 @@ local function ListOf(sender, person, count)
 end
 
 -- Asks them for what we lack, a few times until it comes: the whole of `parts` (NEED), or without `parts` a PARTY with
--- everything (a HI, which every version answers).
+-- everything (a HI, which every version answers). `paired`: their whole snapshot by whisper (PULL) instead, as versions
+-- without CHANGE can't get a long PARTY through the game's limit.
 local ASK_AGAIN, ASKS = 25, 4
 local asking = {} -- sender -> { times asked, parts }
-local function AskFor(sender, parts, delay)
+local function AskFor(sender, parts, delay, paired)
   local this = asking[sender]
   if this then this.parts = parts; return end
   this = { times = 0, parts = parts }
@@ -503,6 +504,7 @@ local function AskFor(sender, parts, delay)
     this.times = this.times + 1
     A:Debug("sync", { dir = "list missing, asked", parts = this.parts, peer = sender, times = this.times })
     if this.parts then Whisper(sender, "NEED", A.db.accountID, this.parts)
+    elseif paired then Whisper(sender, "PULL", A.db.accountID, U.Esc(sender))
     else Whisper(sender, "HI", A.db.accountID, A.version, "C") end
     C_Timer.After(ASK_AGAIN, Ask)
   end
@@ -549,7 +551,13 @@ Handle = function(sender, channel, f)
     if unchanged then
       local list, same = ListOf(sender, person, snapshot.completedCount)
       snapshot.completed, snapshot.completedCount = list and list.completed, list and list.completedCount
-      if same then asking[sender] = nil else AskFor(sender) end
+      if same then
+        asking[sender] = nil
+      else
+        -- Not what their hash stands for: the next ping finds it different and fetches it.
+        snapshot.hash = nil
+        AskFor(sender, nil, nil, person ~= nil)
+      end
     else
       asking[sender] = nil
     end
@@ -635,7 +643,12 @@ Handle = function(sender, channel, f)
     local snapshot = A:SnapshotFromFields(f, 5)
     if Store(person, name, snapshot) then
       local party = A.party[name]
-      if party and (snapshot.syncedAt or 0) > (party.syncedAt or 0) then SetParty(name, snapshot) end
+      local newer = party and (snapshot.syncedAt or 0) - (party.syncedAt or 0) or -1
+      if newer > 0 or (newer == 0 and not party.quick) then
+        -- All of it: nothing left to ask for. (Of the same time too: their PARTY may have said "=" for a list we lack.)
+        asking[name] = nil
+        SetParty(name, snapshot)
+      end
       A:FriendDataChanged()
     end
   elseif op == "NOTPAIRED" then

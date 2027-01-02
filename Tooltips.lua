@@ -216,14 +216,17 @@ local function Chain(lines, id, people)
   for _, p in ipairs(people) do
     if p.kind ~= "me" then
       local log, done = Sets(p.snapshot)
-      local r = { done = done }
+      local r = { done = done, log = log }
       r.v, r.closed = A:VersionFor(mine, WhoOf(p), log, done)
       if r.v then
         r.theirs = A:QuestChain(r.v, WhoOf(p)) or chain
         r.at, r.have, r.count, r.gap = A:ChainReach(r.theirs, done, log)
-        if r.have and r.at > 0 then
-          onPart[r.at] = onPart[r.at] or {}
-          table.insert(onPart[r.at], p)
+        -- On several at once where the chain has more than one way.
+        for n = 1, #r.theirs.parts do
+          if A:ChainPart(r.theirs, n, log) then
+            onPart[n] = onPart[n] or {}
+            table.insert(onPart[n], p)
+          end
         end
       end
       reach[p] = r
@@ -240,12 +243,19 @@ local function Chain(lines, id, people)
     end
     return "  " .. GREY .. "(|r" .. table.concat(names, GREY .. ", |r") .. GREY .. ")|r"
   end
-  local shown = {}
+  local shown, pathShown = {}, nil
   -- Each part in the colour of where you are with it: turned in (with a tick), in your log, or still to do; the
   -- hovered one marked with ">".
   local function Part(n)
-    local q = chain.parts[n]
+    local q, path = chain.parts[n], chain.paths[n]
     shown[#shown + 1] = q
+    -- Ways that run side by side: a heading each, and where they meet again.
+    if path and pathShown ~= path.from then
+      lines[#lines + 1] = string.format("    %sPath %d of %d:|r", STAGE, path.n, path.of)
+    elseif not path and pathShown then
+      lines[#lines + 1] = string.format("    %s%s needed for:|r", STAGE, chain.paths[n - 1].of == 2 and "Both" or "All")
+    end
+    pathShown = path and path.from
     local colour, tick, title = TODO, "", Title(q)
     if A:ChainPart(chain, n, myLog) then colour = HAVE
     elseif A:ChainPart(chain, n, myDone) then colour, tick = DONE, " " .. TICK end
@@ -255,7 +265,7 @@ local function Chain(lines, id, people)
       shown[#shown + 1] = chain.either[q][1]
       if Title(chain.either[q][1]) ~= title then title = title .. " or " .. Title(chain.either[q][1]) end
     elseif others > 1 then title = title .. " (or " .. others .. " others)" end
-    lines[#lines + 1] = string.format("    %s%s%d. %s|r%s", n == here and "> " or "", colour, n, title, tick)
+    lines[#lines + 1] = string.format("    %s%s%s%d. %s|r%s", path and "  " or "", n == here and "> " or "", colour, n, title, tick)
       .. OnIt(n)
   end
   lines[#lines + 1] = string.format("%s%s|r", CHAIN, chain.label or "Quest chain")
@@ -274,6 +284,11 @@ local function Chain(lines, id, people)
     end
   elseif total > LONG then
     local from, to = math.max(1, here - BEFORE), math.min(total, here + AFTER)
+    -- All of the paths this part is one of, and what's right before and after them.
+    local path = chain.paths[here]
+    if path and path.last - path.first < LONG then
+      from, to = math.max(1, math.min(from, path.first - 1)), math.min(total, math.max(to, path.last + 1))
+    end
     if from > 1 then lines[#lines + 1] = string.format("%s    ... %d earlier quests|r", GREY, from - 1) end
     for n = from, to do Part(n) end
     if to < total then lines[#lines + 1] = string.format("%s    ... %d more quests|r", GREY, total - to) end
@@ -316,7 +331,8 @@ local function Chain(lines, id, people)
           local where = r.gap and (r.count .. " of " .. #r.theirs.parts .. " done") or r.have and ("part " .. r.at) or (r.at == #r.theirs.parts and "chain done")
             or ("done to part " .. r.at)
           local diff = r.count - myCount
-          text = where .. ", " .. (diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind")
+          local path = A:OnOtherPath(r.theirs, r.done, r.log, chain, myDone, myLog)
+          text = where .. ", " .. (path and ("on path " .. path) or diff > 0 and (diff .. " ahead") or diff < 0 and (-diff .. " behind")
             or "same as you")
         end
         text = text .. VersionNote(r.v, mine)

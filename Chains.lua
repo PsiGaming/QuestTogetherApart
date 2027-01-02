@@ -232,7 +232,15 @@ local function Needed(last, who, via)
   return out, either
 end
 
--- The last quest of the line `q` is in: on while there's one way to go, or while the ways come together again.
+-- Is `r`, opened by `q`, a side quest: nothing comes after it and it needs nothing but `q`?
+local function IsSide(r, q, who)
+  if #Opens(r, who) > 0 then return false end
+  for _, p in ipairs(Before(Data(), r)) do if p ~= q and not Data().crumb[p] and A:QuestOpenTo(p, who) then return false end end
+  return true
+end
+
+-- The last quest of the line `q` is in: on while there's one way to go, or while two or more ways come
+-- together again, or while all others are single side quests.
 local function LastOf(q, who)
   local passed = {}
   while not passed[q] do
@@ -242,18 +250,31 @@ local function LastOf(q, who)
     if #opens == 1 then
       q = opens[1]
     else
-      local common
+      -- How many of the ways lead to each quest further on.
+      local ways = {}
       for _, r in ipairs(opens) do
         local later = Later(r, who)
         later[r] = true
-        if common then for x in pairs(common) do if not later[x] then common[x] = nil end end
-        else common = later end
+        for x in pairs(later) do ways[x] = (ways[x] or 0) + 1 end
       end
-      -- The first quest all the ways lead to.
-      local best, size
-      for x in pairs(common) do
-        local n = #Needed(x, who)
-        if not best or n < size or (n == size and x < best) then best, size = x, n end
+      -- Where most of them (two at least) meet; of those the first. A way that leads nowhere else is a side chain.
+      local best, most, size
+      for x, n in pairs(ways) do
+        if n > 1 and (not most or n >= most) then
+          local before = #Needed(x, who)
+          if not most or n > most or before < size or (before == size and x < best) then
+            best, most, size = x, n, before
+          end
+        end
+      end
+      -- Else on along the only way that isn't a single side quest.
+      if not best then
+        for _, r in ipairs(opens) do
+          if not IsSide(r, q, who) then
+            if best then return q end
+            best = r
+          end
+        end
       end
       if not best then return q end
       q = best
@@ -302,9 +323,74 @@ end
 
 local function Key(who) return (who and who.class or "") .. ":" .. (who and who.faction or "") end
 
+-- Where ways run side by side: between two quests that come before or after everything else, the quests that don't need
+-- each other form paths. Puts each path's quests together in `chain.parts` and fills chain.paths: { [position] = { n =
+-- which path, of = how many, from, to (its positions), first, last (of all its neighbours too) } }.
+local function FindPaths(chain)
+  local d, parts, place = Data(), chain.parts, {}
+  for n, q in ipairs(parts) do
+    place[q] = n
+    for _, o in ipairs(chain.either[q] or EMPTY) do place[o] = place[o] or n end
+  end
+  -- before[n]: the positions of everything n needs. related[n]: how many others are before or after it.
+  local before, related, direct = {}, {}, {}
+  for n, q in ipairs(parts) do
+    before[n], direct[n], related[n] = {}, {}, 0
+    for _, p in ipairs(Before(d, q)) do
+      local m = place[p]
+      if m and m < n then
+        direct[n][m], before[n][m] = true, true
+        for x in pairs(before[m]) do before[n][x] = true end
+      end
+    end
+  end
+  for n in ipairs(parts) do
+    for m in pairs(before[n]) do related[n], related[m] = related[n] + 1, related[m] + 1 end
+  end
+  local out, n = {}, 1
+  while n <= #parts do
+    if related[n] == #parts - 1 then
+      out[#out + 1] = parts[n]
+      n = n + 1
+    else
+      local first = n
+      while n <= #parts and related[n] < #parts - 1 do n = n + 1 end
+      local last = n - 1
+      -- The quests in between, joined by what they need.
+      local group = {}
+      for m = first, last do group[m] = m end
+      for m = first, last do
+        for x in pairs(direct[m]) do
+          if x >= first and group[x] ~= group[m] then
+            local old, new = math.max(group[x], group[m]), math.min(group[x], group[m])
+            for y = first, last do if group[y] == old then group[y] = new end end
+          end
+        end
+      end
+      local paths = {}
+      for g = first, last do
+        local path = {}
+        for m = first, last do if group[m] == g then path[#path + 1] = parts[m] end end
+        if #path > 0 then paths[#paths + 1] = path end
+      end
+      for k, path in ipairs(paths) do
+        local from = #out + 1
+        for _, q in ipairs(path) do
+          out[#out + 1] = q
+          if #paths > 1 then
+            chain.paths[#out] = { n = k, of = #paths, from = from, to = from + #path - 1, first = first, last = last }
+          end
+        end
+      end
+    end
+  end
+  chain.parts = out
+end
+
 local function Build(last, who, via)
   local members, either = Needed(last, who, via)
-  local chain = { parts = A:ChainOrder(members, Level), index = {}, either = either, stages = {}, last = last }
+  local chain = { parts = A:ChainOrder(members, Level), index = {}, either = either, stages = {}, paths = {}, last = last }
+  FindPaths(chain)
   for n, q in ipairs(chain.parts) do chain.index[q] = n end
   for q, others in pairs(either) do
     for _, o in ipairs(others) do chain.index[o] = chain.index[o] or chain.index[q] end
@@ -337,7 +423,7 @@ local function LabelChain(label, who)
 end
 
 -- The chain of quest `id` for `who` (default: you): { parts = IDs in order, index = { [id] = position }, either = {
--- [part] = quests that do as well }, last = its last quest, label = its name or nil, stages = { { name, from, to } } };
+-- [part] = quests that do as well }, paths = where ways run side by side (FindPaths), last = its last quest, label = its name or nil, stages = { { name, from, to } } };
 -- false for a quest on its own; nil without our table.
 local chains = {}
 function A:QuestChain(id, who)
@@ -400,4 +486,32 @@ function A:ChainReach(chain, done, log)
   local gap = done ~= nil and count < (have and at - 1 or at)
   if not done then count = have and at - 1 or at end
   return at, have, count, gap
+end
+
+-- The paths someone is on now ({ [n] = true }, and where these paths start), where ways run side by side: with the quests
+-- in their log, else the furthest they've turned in. nil when they aren't on any.
+local function PathsOn(chain, done, log)
+  local on, first
+  for n in pairs(chain.paths) do
+    if A:ChainPart(chain, n, log) then on = on or {}; on[chain.paths[n].n], first = true, chain.paths[n].first end
+  end
+  if not on then
+    local path = chain.paths[A:ChainReach(chain, done, log)]
+    if path then on, first = { [path.n] = true }, path.first end
+  end
+  return on, first
+end
+
+-- Are they on another of several ways than you, so that neither is ahead? Returns which path they're on. Each with their
+-- own version of the chain, turned-in quests and log.
+function A:OnOtherPath(theirs, done, log, mine, myDone, myLog)
+  local on, first = PathsOn(theirs, done, log)
+  local me, myFirst = PathsOn(mine, myDone, myLog)
+  if not on or not me or first ~= myFirst then return nil end
+  local path
+  for n in pairs(on) do
+    if me[n] then return nil end
+    path = math.min(path or n, n)
+  end
+  return path
 end
